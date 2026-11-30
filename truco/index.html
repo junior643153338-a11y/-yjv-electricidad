@@ -574,7 +574,7 @@ function liveUI(){const on=!!(G&&G.online);$('liveBtn').style.display=on?'':'non
  $('liveBox').classList.toggle('on',on&&!!LIVE.ms);const v=$('liveSelf');if(v.srcObject!==LIVE.ms){v.srcObject=LIVE.ms;if(LIVE.ms)v.play().catch(()=>{})}}
 function liveDrop(){LIVE.peers.forEach(P=>{try{P.pc.close()}catch(e){}});LIVE.peers.clear();LIVE.early=[];if(LIVE.ms)LIVE.ms.getTracks().forEach(t=>t.stop());LIVE.ms=null;LIVE.cam=LIVE.mic=true}
 function liveStop(send){if(!LIVE.k)return;if(send&&NET.mode==='h'){netSend({t:'live',x:'end',key:LIVE.k});liveSend({t:'end'})}else if(send&&LIVE.ans==='yes'){netSend({t:'live',x:'no'});liveSend({t:'cam',on:false})}
- liveSub(false);liveDrop();clearTimeout(LIVE.pt);Object.assign(LIVE,{on:false,k:null,ans:null,rival:'off'});if($('livePnl'))closeOv();if(G)liveUI()}
+ liveSub(false);liveDrop();clearTimeout(LIVE.pt);Object.assign(LIVE,{on:false,k:null,ans:null,rival:'off'});if(pnlOn())closeOv();if(G)liveUI()}
 async function liveStart(){if(!G||G.online!=='h'||LIVE.ms)return;
  try{LIVE.ms=await liveMedia()}catch(e){toastL('Permití la cámara y el micrófono para el directo',2800);return}
  if(!G||G.online!=='h'){liveDrop();return}
@@ -582,14 +582,14 @@ async function liveStart(){if(!G||G.online!=='h'||LIVE.ms)return;
 async function liveAccept(){const k=LIVE.k;if(!k||LIVE.ms||LIVE.busy)return;LIVE.busy=true;let ms;
  try{ms=await liveMedia()}catch(e){LIVE.busy=false;if(LIVE.k===k){toastL('No se pudo usar la cámara',2500);liveDecline()}return}
  LIVE.busy=false;if(LIVE.k!==k||LIVE.ms){ms.getTracks().forEach(t=>t.stop());return}LIVE.ms=ms;LIVE.ans='yes';liveSub(true);liveUI();netSend({t:'live',x:'yes'});liveSend({t:'cam',on:true});toastL('Tu cámara está en el directo',2000)}
-function liveDecline(){if(!LIVE.k)return;const was=LIVE.ans==='yes';LIVE.ans='no';liveSub(false);liveDrop();liveUI();netSend({t:'live',x:'no'});if(was)liveSend({t:'cam',on:false});if($('livePnl'))livePanel()}
+function liveDecline(){if(!LIVE.k)return;const was=LIVE.ans==='yes';LIVE.ans='no';liveSub(false);liveDrop();liveUI();netSend({t:'live',x:'no'});if(was)liveSend({t:'cam',on:false});if(pnlOn())livePanel()}
 function liveCtl(o){
  if(NET.mode==='g'){
   if(o.x==='ask'){if(LIVE.k===o.key){if(LIVE.ans)netSend({t:'live',x:LIVE.ans});return}
    liveStop(false);LIVE.k=o.key;LIVE.on=true;liveUI();
    overlay(`<h3>🔴 Directo</h3><p><b>${esc(G.opp.name)}</b> quiere retransmitir la partida.<br>¿Mostrás tu cámara y tu voz?</p><p><small>Tus cartas no se muestran. Podés dejar de mostrarte cuando quieras.</small></p><button class="mb" onclick="closeOv();liveAccept()">📷 Sí, mostrar mi cámara</button><button class="mb dark" onclick="closeOv();liveDecline()">No, gracias</button>`)}
   else if(o.x==='end'&&o.key===LIVE.k){liveStop(false);toastL('Terminó el directo',2000)}return}
- if(NET.mode==='h'&&LIVE.on&&(o.x==='yes'||o.x==='no')){const r=o.x==='yes'?'on':'off';if(r!==LIVE.rival){LIVE.rival=r;toastL(G.opp.name+(r==='on'?' se sumó al directo':' no muestra su cámara'),2200);livePub();if($('livePnl'))livePanel()}}}
+ if(NET.mode==='h'&&LIVE.on&&(o.x==='yes'||o.x==='no')){const r=o.x==='yes'?'on':'off';if(r!==LIVE.rival){LIVE.rival=r;toastL(G.opp.name+(r==='on'?' se sumó al directo':' no muestra su cámara'),2200);livePub();if(pnlOn())livePanel()}}}
 function livePub(){if(NET.mode!=='h'||!LIVE.on||!G||!G.hand)return;clearTimeout(LIVE.pt);LIVE.pt=setTimeout(()=>{if(!G||!G.hand||!LIVE.on)return;const R=x=>x==='p'?'h':x==='c'?'g':x;
  const s={names:{h:S.name||'Anfitrión',g:G.opp.name},score:{h:G.score.p,g:G.score.c},target:G.target,table:{h:G.table.p.map(c=>({n:c.n,s:c.s})),g:G.table.c.map(c=>({n:c.n,s:c.s}))},bz:G.bz.map(R),
   left:{h:G.hand.p.length,g:G.hand.c.length},mano:R(G.mano),turn:G.handOver||G.over?null:R(actor()),truco:G.truco.level,over:!!G.over,win:G.win?R(G.win):null,rival:LIVE.rival,gid:NET.gid};
@@ -598,6 +598,7 @@ function liveBeat(){if(!LIVE.k)return;if(LIVE.ms)liveSend({t:'cam',on:LIVE.cam})
 function liveTog(kind){if(!LIVE.ms)return;if(kind==='cam'){LIVE.cam=!LIVE.cam;LIVE.ms.getVideoTracks().forEach(t=>t.enabled=LIVE.cam);liveSend({t:'cam',on:LIVE.cam})}
  else{LIVE.mic=!LIVE.mic;LIVE.ms.getAudioTracks().forEach(t=>t.enabled=LIVE.mic)}livePanel()}
 function liveCopy(){const u=liveURL();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toastL('Enlace copiado')).catch(()=>{const i=$('lUrl');if(i){i.select();document.execCommand('copy');toastL('Enlace copiado')}})}
+const pnlOn=()=>$('ov').classList.contains('on')&&!!$('livePnl');
 function livePanel(){if(!G||!G.online)return;const tg=`<div class="lrow"><button class="mb dark" onclick="liveTog('cam')">📷 ${LIVE.cam?'Apagar cámara':'Encender cámara'}</button><button class="mb dark" onclick="liveTog('mic')">${LIVE.mic?'🔇 Silenciar':'🎙️ Activar micro'}</button></div>`,back=`<button class="mb dark" onclick="closeOv()">Volver a la mesa</button>`;let h;
  if(G.online==='h'&&!LIVE.ms)h=`<h3>🔴 Modo Directo</h3><p>Retransmití la partida en vertical: tu cámara en grande, la de ${esc(G.opp.name)} en pequeño, el marcador y las cartas ya jugadas. Las manos no se muestran.</p><p><small>${esc(G.opp.name)} elige si muestra su cámara. La vista se abre en otro dispositivo: PC con OBS, tablet o un segundo celular.</small></p><button class="mb" onclick="liveStart()">📷 Activar cámara y empezar</button><button class="mb dark" onclick="closeOv()">Cancelar</button>`;
  else if(G.online==='h'){const u=liveURL(),rv={wait:'esperando su permiso…',on:'muestra su cámara ✅',off:'sin cámara'}[LIVE.rival];
