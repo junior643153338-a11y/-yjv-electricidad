@@ -157,6 +157,7 @@ function start(){
 let ht;function wake(){if(OBS)return;$('ctl').classList.remove('off');clearTimeout(ht);ht=setTimeout(()=>$('ctl').classList.add('off'),4000)}
 if(OBS)$('ctl').style.display='none';else{addEventListener('pointermove',wake);addEventListener('pointerdown',wake);wake()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)clis.forEach(c=>{if(!c.connected)try{c.reconnect()}catch(e){}})});
+addEventListener('hashchange',()=>location.reload());
 sndUI();camUI();start();
 </script>
 </body>
