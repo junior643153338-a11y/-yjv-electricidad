@@ -135,6 +135,11 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
 .clog{max-height:84px;overflow-y:auto;font-size:12px;margin-bottom:8px;opacity:.9}.clog div{margin:2px 0}.clog b{color:var(--gold)}
 .bub{white-space:normal;max-width:70vw}
 .card{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));-webkit-user-drag:none}
+.chatbtn.live{border-color:var(--red);box-shadow:0 0 0 2px rgba(213,43,30,.5),0 0 12px var(--red)}
+.livebox{position:absolute;right:12px;top:104px;width:64px;height:86px;z-index:10;display:none;border-radius:10px;overflow:hidden;border:2px solid var(--red);background:#000;box-shadow:0 4px 12px rgba(0,0,0,.5)}.livebox.on{display:block}
+.livebox video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.livebox span{position:absolute;left:0;right:0;bottom:0;background:var(--red);color:#fff;font-size:9px;font-weight:900;text-align:center;letter-spacing:.5px}
+.lurl{width:100%;font-size:12px;padding:8px;border-radius:8px;border:1px solid #7a4d2c;background:#1a0d06;color:#f7e6b5;margin:4px 0}
+.lrow{display:flex;gap:6px}.lrow .mb{flex:1;font-size:15px;padding:11px 8px}
 </style>
 </head>
 <body>
@@ -162,7 +167,7 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
     <button class="mb dark" onclick="show('settings');renderSet()"><span class="ic">⚙️</span><span>Ajustes</span></button>
   </div>
   <div class="wal" id="wal"></div>
-  <div class="ver">Demo v0.7 · Truco Paraguayo</div>
+  <div class="ver">Demo v0.8 · Truco Paraguayo</div>
 </section>
 
 <!-- ONLINE -->
@@ -190,9 +195,10 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
   <div class="top">
     <button class="back" onclick="askQuit()">‹</button>
     <div class="score"><div class="sc"><b id="lblP">VOS</b><div class="n" id="scP">0</div><div id="fsP"></div></div><div class="sc"><b id="lblC">PC</b><div class="n" id="scC">0</div><div id="fsC"></div></div></div>
-    <button class="chatbtn" id="callBtn" onclick="callBtn()" style="display:none">📞</button><button class="chatbtn" onclick="toggleChat()">💬<span class="dot" id="chatDot"></span></button>
+    <button class="chatbtn" id="liveBtn" onclick="livePanel()" style="display:none" aria-label="Directo">🔴</button><button class="chatbtn" id="callBtn" onclick="callBtn()" style="display:none">📞</button><button class="chatbtn" onclick="toggleChat()">💬<span class="dot" id="chatDot"></span></button>
   </div>
   <div class="callbar" id="callBar"><span id="callTxt"></span><button class="ok" id="callAns" onclick="callAnswer()">Atender</button><button id="muteB" onclick="callMute()">🔇 Silenciar</button><button class="no" id="hangB" onclick="callEnd(true)">Colgar</button></div><audio id="rAudio" autoplay playsinline></audio>
+  <div class="livebox" id="liveBox" onclick="livePanel()"><video id="liveSelf" muted autoplay playsinline></video><span>EN VIVO</span></div>
   <div class="opp"><div class="av" id="oAv">🧔🏽</div><div class="ot"><div class="who" id="oName">Rival<small>—</small></div><div style="display:flex;align-items:center;gap:4px"><div class="tbar" id="tbC"><i></i></div><span class="tsec" id="tsC"></span></div><div class="pozo" id="pozo"></div></div><div class="bub" id="bubC"></div></div>
   <div class="ohand" id="oHand"></div>
   <div class="table">
@@ -228,6 +234,8 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
     <p>Solo en la primera baza. Dos cartas del mismo palo suman 20 + sus valores (las figuras valen 0). <b>Envido</b> 2 puntos, <b>Real envido</b> 3, <b>Falta envido</b> lo que le falta al que va ganando. Empate: gana el que es mano.</p>
     <h3>Truco</h3>
     <p><b>Truco</b> 2 puntos, <b>Retruco</b> 3, <b>Vale cuatro</b> 4. Si no se quiere, el que cantó suma lo que valía antes. Solo puede subir el que aceptó. "El envido va primero": si te cantan truco en la primera baza todavía podés cantar envido.</p>
+    <h3>Directo</h3>
+    <p>En una partida online, quien creó la sala toca <b>🔴</b> y activa su cámara. El rival elige si muestra la suya. La vista vertical para retransmitir se abre en otro dispositivo con el enlace del directo: muestra las cámaras, el marcador y las cartas ya jugadas, nunca las manos.</p>
     <h3>Pardas (empates)</h3>
     <p>Si se empata la primera, gana la segunda. Si se empata otra baza, gana quien ganó la primera. Si se empatan todas, gana el mano.</p>
     <p style="opacity:.6;font-size:12px">Cartas: baraja española de Basquetteur y Germarquezm (Wikimedia Commons), licencia CC BY-SA 3.0.</p>
@@ -396,7 +404,7 @@ function chooseCard(){const h=G.hand.c,k=G.bz.length;const idx=h.map((c,i)=>i).s
 
 // ---------- UI ----------
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-function say(w,t,sub,ms){sayL(w,t,sub,ms);if(G&&G.online==='h')netSend({t:'say',w:SW(w),x:t,sub})}
+function say(w,t,sub,ms){sayL(w,t,sub,ms);if(G&&G.online==='h'){netSend({t:'say',w:SW(w),x:t,sub});if(LIVE.on)liveSend({t:'say',w:w==='p'?'h':'g',x:t})}}
 function sayL(w,t,sub,ms=1800){const b=$(w==='c'?'bubC':'bubP');b.innerHTML=esc(t)+(sub?`<small>${esc(sub)}</small>`:'');b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),ms);if(w==='c'){speak(t);beep(440,.08)}else beep(620,.06)}
 function toast(t,ms,alt){toastL(t,ms);if(G&&G.online==='h')netSend({t:'toast',x:alt||t,ms})}
 let toT;function toastL(t,ms=1300){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toT);toT=setTimeout(()=>e.classList.remove('on'),ms)}
@@ -423,7 +431,7 @@ function render(){if(!G)return;
  else{if(canEnv('p'))a+=`<button class="ab en" onclick="callEnv('p','envido')">Envido</button><button class="ab en" onclick="callEnv('p','real')">Real env.</button><button class="ab en" onclick="callEnv('p','falta')">Falta env.</button>`;
   if(canTruco('p'))a+=`<button class="ab tr" onclick="callTruco('p')">${{2:'Truco',3:'Retruco',4:'Vale cuatro'}[G.truco.level+1]}</button>`;
   a+=`<button class="ab mz" onclick="mazo()">Mazo</button>`}
- $('acts').innerHTML=a;if(G.online==='h')netSend({t:'st',s:mirror(),v:++NET.ver})}
+ $('acts').innerHTML=a;if(G.online==='h'){netSend({t:'st',s:mirror(),v:++NET.ver});livePub()}}
 // ---------- cronómetro ----------
 const TURN=30;let TM={who:null,end:0,iv:null,last:-1};
 function stopTimer(){clearInterval(TM.iv);TM.iv=null;TM.who=null;for(const w of ['P','C']){$('tb'+w).classList.remove('on');$('ts'+w).classList.remove('on')}}
@@ -466,18 +474,18 @@ async function netOpen(mode,code){netClose();NET.mode=mode;NET.code=code;NET.got
  if(NET.mode!==mode||NET.code!==code)return;
  const tp=`trucopy/${code}/${mode==='h'?'g':'h'}`;
  NET.clis=BROKERS.map(u=>{const c=mqtt.connect(u,{clientId:'tpy'+Math.random().toString(36).slice(2,10),reconnectPeriod:1500,keepalive:15,connectTimeout:8000,resubscribe:true});
-  c.on('connect',()=>{c.subscribe(tp);lobby();if(mode==='g'&&G&&G.online==='g')netSend({t:'sync'})});
+  c.on('connect',()=>{c.subscribe(tp);if(LIVE.k)c.subscribe(liveTopic('p'));lobby();if(mode==='g'&&G&&G.online==='g')netSend({t:'sync'})});
   c.on('message',(t,m)=>{let o;try{o=JSON.parse(m)}catch(e){return}const key=o.sid+':'+o.k;if(NET.got.has(key))return;NET.got.add(key);if(NET.got.size>3000)NET.got=new Set([...NET.got].slice(-1500));
-   NET.seen=Date.now();if(NET.lost){NET.lost=0;toastL('Conexión recuperada')}netMsg(o)});
+   if(t.includes('/live/')){liveMsg(o);return}NET.seen=Date.now();if(NET.lost){NET.lost=0;toastL('Conexión recuperada')}netMsg(o)});
   c.on('error',()=>{});return c});
  setTimeout(()=>{if(NET.mode===mode&&!netOn())$('onSt').textContent='No se pudo conectar. Revisá tu internet.'},12000);
  clearInterval(NET.hb);NET.hb=setInterval(netBeat,3000)}
-function netBeat(){if(!G||!G.online||G.over)return;
+function netBeat(){liveBeat();if(!G||!G.online||G.over)return;
  if(G.online==='h'&&G.hand)netSend({t:'st',s:mirror(),v:++NET.ver});else netSend({t:'hb'});
  if(G.online==='g'&&G.busy&&NET.last&&Date.now()-G.busyAt>2500){G.busyAt=Date.now();netSend(Object.assign({},NET.last))}
  if(NET.seen&&Date.now()-NET.seen>12000&&!NET.lost){NET.lost=1;toastL('Se cortó la conexión con '+G.opp.name+'. Reconectando…',3000)}}
-function netClose(){if(CALL.st!=='idle')callEnd(false);clearInterval(NET.hb);clearInterval(NET.join);NET.join=null;const cs=NET.clis;setTimeout(()=>cs.forEach(c=>{try{c.end()}catch(e){}}),400);NET.clis=[];NET.mode=null;NET.lost=0;NET.seen=0;NET.last=null}
-function netLeave(){if(NET.mode)netSend({t:'bye'});netClose()}
+function netClose(){liveStop(false);if(CALL.st!=='idle')callEnd(false);clearInterval(NET.hb);clearInterval(NET.join);NET.join=null;const cs=NET.clis;setTimeout(()=>cs.forEach(c=>{try{c.end()}catch(e){}}),400);NET.clis=[];NET.mode=null;NET.lost=0;NET.seen=0;NET.last=null}
+function netLeave(){if(NET.mode){liveStop(true);netSend({t:'bye'})}netClose()}
 function hostRoom(){if(needName())return;NET.bet=NBET;netOpen('h',String(100000+Math.random()*900000|0))}
 function joinRoom(){if(needName())return;const c=$('onCode').value.replace(/\D/g,'');if(c.length!==6){toastL('El código tiene 6 números',1600);return}netOpen('g',c)}
 const netOpp=(n,net)=>({id:0,net,name:String(n||'Rival').slice(0,14),av:'🧑🏽',city:'Online',diff:1,lines:['','','¡Otra vez!']});
@@ -488,6 +496,7 @@ function mirror(){const sw=x=>({p:x.c,c:x.p});return{score:sw(G.score),hand:{p:G
  pending:G.pending&&Object.assign({},G.pending,{by:SW(G.pending.by)}),turn:SW(G.turn),mano:SW(G.mano),handOver:G.handOver,over:G.over,win:G.win?SW(G.win):null,seq:NET.seq,gid:NET.gid}}
 function netMsg(o){
  if(o.t==='rtc'&&G&&G.online){rtcMsg(o);return}
+ if(o.t==='live'&&G&&G.online){liveCtl(o);return}
  if(o.t==='chat'&&G&&G.online){sayL('c',o.x,null,2600);logChat('c',o.x);if(!$('chat').classList.contains('on'))$('chatDot').style.display='block';return}
  if(o.t==='bye'&&G&&G.online)callEnd(false);
  if(o.t==='bye'&&G&&G.online&&!G.over){clearT();stopTimer();G.over=true;G.shown=true;S.gs+=G.bet;save();wal();
@@ -519,11 +528,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden||!NET.mode)
 // ---------- llamada ----------
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
 const CALL={st:'idle',pc:null,ms:null,offer:null,ice:[],early:[],id:0,muted:false};
-function callUI(){const on=!!(G&&G.online),st=CALL.st;$('callBtn').style.display=on?'':'none';$('callBtn').textContent=st==='idle'?'📞':'📵';$('callBar').classList.toggle('on',on&&st!=='idle');if(!on)return;
+function callUI(){liveUI();const on=!!(G&&G.online),st=CALL.st;$('callBtn').style.display=on?'':'none';$('callBtn').textContent=st==='idle'?'📞':'📵';$('callBar').classList.toggle('on',on&&st!=='idle');if(!on)return;
  $('callTxt').textContent=st==='calling'?'Llamando a '+G.opp.name+'…':st==='ringing'?'📞 '+G.opp.name+' te llama':st==='connecting'?'Conectando…':'🎙️ En llamada';
  $('callAns').style.display=st==='ringing'?'':'none';$('muteB').style.display=st==='live'?'':'none';$('muteB').textContent=CALL.muted?'🎙️ Activar':'🔇 Silenciar';$('hangB').textContent=st==='ringing'?'Rechazar':'Colgar'}
 function callBtn(){if(!G||!G.online)return;if(CALL.st==='idle')callStart();else callEnd(true)}
-function mic(){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+function mic(){const a=LIVE.ms&&LIVE.ms.getAudioTracks()[0];if(a&&a.readyState==='live'){const t=a.clone();t.enabled=true;return Promise.resolve(new MediaStream([t]))}return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
 function ring(){stopRing();const f=()=>{beep(780,.18,'sine',.15);setTimeout(()=>beep(780,.18,'sine',.15),280)};f();CALL.rg=setInterval(f,1800)}
 function stopRing(){clearInterval(CALL.rg)}
 function mkPC(){const pc=new RTCPeerConnection({iceServers:ICE});CALL.pc=pc;
@@ -551,6 +560,64 @@ async function rtcMsg(o){
  if(o.id!==CALL.id){if(o.ice){CALL.early.push({id:o.id,ice:o.ice});if(CALL.early.length>60)CALL.early.shift()}return}
  if(o.sdp&&o.sdp.type==='answer'&&CALL.pc&&CALL.st==='calling'){clearTimeout(CALL.tmo);CALL.st='connecting';callUI();await CALL.pc.setRemoteDescription(o.sdp);await flushIce();return}
  if(o.ice){if(CALL.pc&&CALL.pc.remoteDescription)try{await CALL.pc.addIceCandidate(o.ice)}catch(e){}else CALL.ice.push(o.ice)}}
+// ---------- directo ----------
+const LIVE={on:false,k:null,ms:null,cam:true,mic:true,ans:null,rival:'off',peers:new Map(),early:[],v:0};
+const liveTopic=x=>`trucopy/${NET.code}/live/${LIVE.k}/${x}`;
+const liveURL=()=>new URL('directo.html',location.href).href.split('#')[0]+`#sala=${NET.code}&k=${LIVE.k}`;
+function liveSend(o){if(!LIVE.k||!NET.mode)return;o.sid=NET.sid;o.k=++NET.out;o.from=NET.mode;const m=JSON.stringify(o),tp=liveTopic('v');NET.clis.forEach(c=>{if(c.connected)c.publish(tp,m)})}
+function liveSub(on){if(!LIVE.k)return;const tp=liveTopic('p');NET.clis.forEach(c=>{try{on?c.subscribe(tp):c.unsubscribe(tp)}catch(e){}})}
+async function liveMedia(){const video={facingMode:'user',width:{ideal:720},height:{ideal:1280},frameRate:{ideal:24,max:30}};
+ const ca=CALL.ms&&CALL.ms.getAudioTracks()[0],useCall=ca&&ca.readyState==='live';
+ const ms=await navigator.mediaDevices.getUserMedia(useCall?{video}:{video,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+ if(useCall){const t=ca.clone();t.enabled=true;ms.addTrack(t)}return ms}
+function liveUI(){const on=!!(G&&G.online);$('liveBtn').style.display=on?'':'none';$('liveBtn').classList.toggle('live',!!LIVE.ms);
+ $('liveBox').classList.toggle('on',on&&!!LIVE.ms);const v=$('liveSelf');if(v.srcObject!==LIVE.ms){v.srcObject=LIVE.ms;if(LIVE.ms)v.play().catch(()=>{})}}
+function liveDrop(){LIVE.peers.forEach(P=>{try{P.pc.close()}catch(e){}});LIVE.peers.clear();LIVE.early=[];if(LIVE.ms)LIVE.ms.getTracks().forEach(t=>t.stop());LIVE.ms=null;LIVE.cam=LIVE.mic=true}
+function liveStop(send){if(!LIVE.k)return;if(send&&NET.mode==='h'){netSend({t:'live',x:'end',key:LIVE.k});liveSend({t:'end'})}else if(send&&LIVE.ans==='yes'){netSend({t:'live',x:'no'});liveSend({t:'cam',on:false})}
+ liveSub(false);liveDrop();clearTimeout(LIVE.pt);Object.assign(LIVE,{on:false,k:null,ans:null,rival:'off'});if($('livePnl'))closeOv();if(G)liveUI()}
+async function liveStart(){if(!G||G.online!=='h'||LIVE.ms)return;
+ try{LIVE.ms=await liveMedia()}catch(e){toastL('Permití la cámara y el micrófono para el directo',2800);return}
+ if(!G||G.online!=='h'){liveDrop();return}
+ LIVE.k=Math.random().toString(36).slice(2,12);LIVE.on=true;LIVE.rival='wait';liveSub(true);liveUI();netSend({t:'live',x:'ask',key:LIVE.k});livePub();livePanel()}
+async function liveAccept(){if(!LIVE.k||LIVE.ms)return;
+ try{LIVE.ms=await liveMedia()}catch(e){toastL('No se pudo usar la cámara',2500);liveDecline();return}
+ if(!LIVE.k){liveDrop();return}LIVE.ans='yes';liveSub(true);liveUI();netSend({t:'live',x:'yes'});liveSend({t:'cam',on:true});toastL('Tu cámara está en el directo',2000)}
+function liveDecline(){if(!LIVE.k)return;const was=LIVE.ans==='yes';LIVE.ans='no';liveSub(false);liveDrop();liveUI();netSend({t:'live',x:'no'});if(was)liveSend({t:'cam',on:false});if($('livePnl'))livePanel()}
+function liveCtl(o){
+ if(NET.mode==='g'){
+  if(o.x==='ask'){if(LIVE.k===o.key){if(LIVE.ans)netSend({t:'live',x:LIVE.ans});return}
+   liveStop(false);LIVE.k=o.key;LIVE.on=true;liveUI();
+   overlay(`<h3>🔴 Directo</h3><p><b>${esc(G.opp.name)}</b> quiere retransmitir la partida.<br>¿Mostrás tu cámara y tu voz?</p><p><small>Tus cartas no se muestran. Podés dejar de mostrarte cuando quieras.</small></p><button class="mb" onclick="closeOv();liveAccept()">📷 Sí, mostrar mi cámara</button><button class="mb dark" onclick="closeOv();liveDecline()">No, gracias</button>`)}
+  else if(o.x==='end'&&o.key===LIVE.k){liveStop(false);toastL('Terminó el directo',2000)}return}
+ if(NET.mode==='h'&&LIVE.on&&(o.x==='yes'||o.x==='no')){const r=o.x==='yes'?'on':'off';if(r!==LIVE.rival){LIVE.rival=r;toastL(G.opp.name+(r==='on'?' se sumó al directo':' no muestra su cámara'),2200);livePub();if($('livePnl'))livePanel()}}}
+function livePub(){if(NET.mode!=='h'||!LIVE.on||!G||!G.hand)return;clearTimeout(LIVE.pt);LIVE.pt=setTimeout(()=>{if(!G||!G.hand||!LIVE.on)return;const R=x=>x==='p'?'h':x==='c'?'g':x;
+ const s={names:{h:S.name||'Anfitrión',g:G.opp.name},score:{h:G.score.p,g:G.score.c},target:G.target,table:{h:G.table.p.map(c=>({n:c.n,s:c.s})),g:G.table.c.map(c=>({n:c.n,s:c.s}))},bz:G.bz.map(R),
+  left:{h:G.hand.p.length,g:G.hand.c.length},mano:R(G.mano),turn:G.handOver||G.over?null:R(actor()),truco:G.truco.level,over:!!G.over,win:G.win?R(G.win):null,rival:LIVE.rival,gid:NET.gid};
+ liveSend({t:'pub',s,v:++LIVE.v})},120)}
+function liveBeat(){if(!LIVE.k)return;if(LIVE.ms)liveSend({t:'cam',on:LIVE.cam});if(NET.mode==='h'&&LIVE.on){livePub();if(LIVE.rival==='wait')netSend({t:'live',x:'ask',key:LIVE.k})}}
+function liveTog(kind){if(!LIVE.ms)return;if(kind==='cam'){LIVE.cam=!LIVE.cam;LIVE.ms.getVideoTracks().forEach(t=>t.enabled=LIVE.cam);liveSend({t:'cam',on:LIVE.cam})}
+ else{LIVE.mic=!LIVE.mic;LIVE.ms.getAudioTracks().forEach(t=>t.enabled=LIVE.mic)}livePanel()}
+function liveCopy(){const u=liveURL();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toastL('Enlace copiado')).catch(()=>{const i=$('lUrl');if(i){i.select();document.execCommand('copy');toastL('Enlace copiado')}})}
+function livePanel(){if(!G||!G.online)return;const tg=`<div class="lrow"><button class="mb dark" onclick="liveTog('cam')">📷 ${LIVE.cam?'Apagar cámara':'Encender cámara'}</button><button class="mb dark" onclick="liveTog('mic')">${LIVE.mic?'🔇 Silenciar':'🎙️ Activar micro'}</button></div>`,back=`<button class="mb dark" onclick="closeOv()">Volver a la mesa</button>`;let h;
+ if(G.online==='h'&&!LIVE.ms)h=`<h3>🔴 Modo Directo</h3><p>Retransmití la partida en vertical: tu cámara en grande, la de ${esc(G.opp.name)} en pequeño, el marcador y las cartas ya jugadas. Las manos no se muestran.</p><p><small>${esc(G.opp.name)} elige si muestra su cámara. La vista se abre en otro dispositivo: PC con OBS, tablet o un segundo celular.</small></p><button class="mb" onclick="liveStart()">📷 Activar cámara y empezar</button><button class="mb dark" onclick="closeOv()">Cancelar</button>`;
+ else if(G.online==='h'){const u=liveURL(),rv={wait:'esperando su permiso…',on:'muestra su cámara ✅',off:'sin cámara'}[LIVE.rival];
+  h=`<h3>🔴 En directo</h3><p><small>${esc(G.opp.name)}: <b>${rv}</b></small></p><input class="lurl" id="lUrl" readonly value="${esc(u)}" onclick="this.select()"><div class="lrow"><button class="mb" onclick="liveCopy()">📋 Copiar</button><a class="mb" target="_blank" href="${esc(u)}">↗ Abrir vista</a></div><a class="mb dark" target="_blank" href="https://wa.me/?text=${encodeURIComponent('Directo de Truco Paraguayo: '+u)}">📲 Enviar enlace por WhatsApp</a><p><small>Abrí el enlace en el equipo que retransmite. Para OBS: fuente Navegador de 1080 × 1920 con el enlace terminado en <b>&amp;obs</b>.</small></p>${tg}<button class="mb dark" style="border-color:var(--red)" onclick="liveStop(true);toastL('Directo terminado')">⏹ Terminar directo</button>${back}`}
+ else if(!LIVE.k){toastL('El directo lo inicia quien creó la sala',2200);return}
+ else if(LIVE.ms)h=`<h3>🔴 En directo</h3><p>Tu cámara y tu voz se ven en el directo de ${esc(G.opp.name)}. Tus cartas no se muestran.</p>${tg}<button class="mb dark" style="border-color:var(--red)" onclick="liveDecline()">Dejar de mostrarme</button>${back}`;
+ else h=`<h3>🔴 Directo</h3><p>${esc(G.opp.name)} está retransmitiendo la partida. Tu cámara no se muestra.</p><button class="mb" onclick="closeOv();liveAccept()">📷 Mostrar mi cámara</button>${back}`;
+ overlay(`<div id="livePnl">${h}</div>`)}
+function livePeer(vid){const old=LIVE.peers.get(vid);if(old)try{old.pc.close()}catch(e){}
+ if(!old&&LIVE.peers.size>=3){const [id,P0]=LIVE.peers.entries().next().value;try{P0.pc.close()}catch(e){}LIVE.peers.delete(id)}
+ const pc=new RTCPeerConnection({iceServers:ICE}),P={pc,n:Date.now()+'-'+Math.random().toString(36).slice(2,6),at:Date.now(),ice:[]};LIVE.peers.set(vid,P);
+ LIVE.ms.getTracks().forEach(t=>pc.addTrack(t,LIVE.ms));
+ pc.onicecandidate=e=>{if(e.candidate)liveSend({t:'ice',vid,n:P.n,ice:e.candidate.toJSON()})};
+ pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)&&LIVE.peers.get(vid)===P)LIVE.peers.delete(vid)};
+ pc.createOffer().then(d=>pc.setLocalDescription(d)).then(()=>liveSend({t:'sdp',vid,n:P.n,sdp:pc.localDescription.toJSON(),cam:LIVE.cam})).catch(()=>{})}
+async function liveMsg(o){if(!LIVE.ms||!o.vid)return;const me=NET.mode;
+ if(o.t==='hi'){if(!(o.need||[]).includes(me))return;const P=LIVE.peers.get(o.vid);if(P&&Date.now()-P.at<9000)return;livePeer(o.vid);return}
+ if(o.to!==me)return;const P=LIVE.peers.get(o.vid);if(!P||o.n!==P.n)return;
+ if(o.sdp&&o.sdp.type==='answer'){if(P.pc.signalingState!=='have-local-offer')return;try{await P.pc.setRemoteDescription(o.sdp);for(const c of P.ice.splice(0))await P.pc.addIceCandidate(c).catch(()=>{})}catch(e){}}
+ else if(o.ice){if(P.pc.remoteDescription)P.pc.addIceCandidate(o.ice).catch(()=>{});else P.ice.push(o.ice)}}
 if(window.speechSynthesis)speechSynthesis.getVoices();
 </script>
 </body>
