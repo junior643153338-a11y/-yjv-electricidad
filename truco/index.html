@@ -579,9 +579,9 @@ async function liveStart(){if(!G||G.online!=='h'||LIVE.ms)return;
  try{LIVE.ms=await liveMedia()}catch(e){toastL('Permití la cámara y el micrófono para el directo',2800);return}
  if(!G||G.online!=='h'){liveDrop();return}
  LIVE.k=Math.random().toString(36).slice(2,12);LIVE.on=true;LIVE.rival='wait';liveSub(true);liveUI();netSend({t:'live',x:'ask',key:LIVE.k});livePub();livePanel()}
-async function liveAccept(){if(!LIVE.k||LIVE.ms)return;
- try{LIVE.ms=await liveMedia()}catch(e){toastL('No se pudo usar la cámara',2500);liveDecline();return}
- if(!LIVE.k){liveDrop();return}LIVE.ans='yes';liveSub(true);liveUI();netSend({t:'live',x:'yes'});liveSend({t:'cam',on:true});toastL('Tu cámara está en el directo',2000)}
+async function liveAccept(){const k=LIVE.k;if(!k||LIVE.ms||LIVE.busy)return;LIVE.busy=true;let ms;
+ try{ms=await liveMedia()}catch(e){LIVE.busy=false;if(LIVE.k===k){toastL('No se pudo usar la cámara',2500);liveDecline()}return}
+ LIVE.busy=false;if(LIVE.k!==k||LIVE.ms){ms.getTracks().forEach(t=>t.stop());return}LIVE.ms=ms;LIVE.ans='yes';liveSub(true);liveUI();netSend({t:'live',x:'yes'});liveSend({t:'cam',on:true});toastL('Tu cámara está en el directo',2000)}
 function liveDecline(){if(!LIVE.k)return;const was=LIVE.ans==='yes';LIVE.ans='no';liveSub(false);liveDrop();liveUI();netSend({t:'live',x:'no'});if(was)liveSend({t:'cam',on:false});if($('livePnl'))livePanel()}
 function liveCtl(o){
  if(NET.mode==='g'){
