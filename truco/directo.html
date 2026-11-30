@@ -110,7 +110,9 @@ function camUI(){
  const nh=S?S.names.h:'Anfitrión',ng=S?S.names.g:'Rival';$('iniH').textContent=initial(nh);$('iniG').textContent=initial(ng);
  $('phH').classList.toggle('hide',!!(R.h.v.srcObject&&R.h.cam));$('phHt').textContent=R.h.v.srcObject&&!R.h.cam?nh+' apagó la cámara':'Esperando la cámara de '+nh+'…';
  const gOn=S&&S.rival==='on'&&R.g.v.srcObject&&R.g.cam;$('phG').classList.toggle('hide',!!gOn);status()}
-function slots(cards,role){return [0,1,2].map(i=>{const c=cards[i];const win=S.bz[i]===role;return `<div class="slot ${c?'full':''} ${win?'win':''}">${c?`<img src="cartas/${c.s}-${c.n}.webp" alt="${c.n} de ${c.s}">`:''}</div>`}).join('')}
+const SUITS=['espada','basto','oro','copa'],NUMS=[1,2,3,4,5,6,7,10,11,12];
+const okCard=c=>c&&SUITS.includes(c.s)&&NUMS.includes(c.n);
+function slots(cards,role){cards=Array.isArray(cards)?cards:[];return [0,1,2].map(i=>{const c=okCard(cards[i])?cards[i]:null;const win=S.bz[i]===role;return `<div class="slot ${c?'full':''} ${win?'win':''}">${c?`<img src="cartas/${c.s}-${c.n}.webp" alt="${c.n} de ${c.s}">`:''}</div>`}).join('')}
 let lastT={h:'',g:''};
 function render(){if(!S)return;const s=S;
  $('nH').textContent=$('mH').textContent=s.names.h;$('nG').textContent=$('mG').textContent=$('lG').textContent=s.names.g;
