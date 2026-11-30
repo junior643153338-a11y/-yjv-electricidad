@@ -110,7 +110,9 @@ function camUI(){
  const nh=S?S.names.h:'Anfitrión',ng=S?S.names.g:'Rival';$('iniH').textContent=initial(nh);$('iniG').textContent=initial(ng);
  $('phH').classList.toggle('hide',!!(R.h.v.srcObject&&R.h.cam));$('phHt').textContent=R.h.v.srcObject&&!R.h.cam?nh+' apagó la cámara':'Esperando la cámara de '+nh+'…';
  const gOn=S&&S.rival==='on'&&R.g.v.srcObject&&R.g.cam;$('phG').classList.toggle('hide',!!gOn);status()}
-function slots(cards,role){return [0,1,2].map(i=>{const c=cards[i];const win=S.bz[i]===role;return `<div class="slot ${c?'full':''} ${win?'win':''}">${c?`<img src="cartas/${c.s}-${c.n}.webp" alt="${c.n} de ${c.s}">`:''}</div>`}).join('')}
+const SUITS=['espada','basto','oro','copa'],NUMS=[1,2,3,4,5,6,7,10,11,12];
+const okCard=c=>c&&SUITS.includes(c.s)&&NUMS.includes(c.n);
+function slots(cards,role){cards=Array.isArray(cards)?cards:[];return [0,1,2].map(i=>{const c=okCard(cards[i])?cards[i]:null;const win=S.bz[i]===role;return `<div class="slot ${c?'full':''} ${win?'win':''}">${c?`<img src="cartas/${c.s}-${c.n}.webp" alt="${c.n} de ${c.s}">`:''}</div>`}).join('')}
 let lastT={h:'',g:''};
 function render(){if(!S)return;const s=S;
  $('nH').textContent=$('mH').textContent=s.names.h;$('nG').textContent=$('mG').textContent=$('lG').textContent=s.names.g;
@@ -133,12 +135,12 @@ async function offer(o){const r=R[o.from];if(!r)return;if(r.pc)try{r.pc.close()}
  pc.onconnectionstatechange=()=>{if(r.pc!==pc)return;const st=pc.connectionState;if(st==='failed'||st==='closed'){r.pc=null;r.v.srcObject=null}camUI()};
  try{await pc.setRemoteDescription(o.sdp);for(const c of r.ice.splice(0))await pc.addIceCandidate(c).catch(()=>{});
   await pc.setLocalDescription(await pc.createAnswer());send({t:'sdp',to:o.from,n:o.n,sdp:pc.localDescription.toJSON()})}catch(e){}}
-function onMsg(o){seen=Date.now();
- if(o.t==='pub'){if(o.sid===VS&&o.v<=V)return;VS=o.sid;V=o.v;S=o.s;ended=false;render();
+function onMsg(o){const host=!!VS&&o.from==='h'&&o.sid===VS;
+ if(o.t==='pub'){if(o.from!=='h'||(VS&&o.sid!==VS)||o.v<=V||!o.s||!o.s.names||!o.s.score)return;VS=o.sid;V=o.v;S=o.s;seen=Date.now();ended=false;render();
   if(S.rival!=='on'&&R.g.pc){try{R.g.pc.close()}catch(e){}R.g.pc=null;R.g.v.srcObject=null;camUI()}}
- else if(o.t==='say')bubble(o.w,o.x);
+ else if(o.t==='say'){if(host)bubble(o.w,String(o.x).slice(0,40))}
  else if(o.t==='cam'&&R[o.from]){if(R[o.from].cam!==o.on){R[o.from].cam=o.on;camUI()}}
- else if(o.t==='end'){ended=true;['h','g'].forEach(r=>{if(R[r].pc)try{R[r].pc.close()}catch(e){}R[r].pc=null;R[r].v.srcObject=null});camUI();msg('El directo terminó.<br><small>Gracias por mirar Truco Paraguayo.</small>')}
+ else if(o.t==='end'){if(!host)return;ended=true;['h','g'].forEach(r=>{if(R[r].pc)try{R[r].pc.close()}catch(e){}R[r].pc=null;R[r].v.srcObject=null});camUI();msg('El directo terminó.<br><small>Gracias por mirar Truco Paraguayo.</small>')}
  else if(o.vid===VID){if(o.t==='sdp'&&o.sdp.type==='offer')offer(o);
   else if(o.t==='ice'){const r=R[o.from];if(!r)return;if(o.n!==r.n){early.push({n:o.n,ice:o.ice});if(early.length>80)early.shift();return}
    if(r.pc&&r.pc.remoteDescription)r.pc.addIceCandidate(o.ice).catch(()=>{});else r.ice.push(o.ice)}}}
