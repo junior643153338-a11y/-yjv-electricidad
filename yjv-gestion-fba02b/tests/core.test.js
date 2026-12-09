@@ -74,7 +74,10 @@ t('presupuesto por voz: pregunta modelo, corrige y envía', () => {
   assert.strictEqual(o.effects.find(e => e.type === 'saveQuote').quote.spec.equipoId, 'eq-haier-fp35', o.say);
   o = apply(d, Y.process('añade dos metros de canaleta y la bomba de condensados', o.session, d, NOW));
   const q4 = o.effects.find(e => e.type === 'saveQuote').quote; assert.strictEqual(q4.calc.base, 690 + 250 + 50 + 24 + 85, o.say);
-  o = Y.process('envíalo', o.session, d, NOW);
+  for (const text of ['No digas «envíalo»', 'De momento no, envíalo solo mañana', 'Cambia la tubería y luego envíalo']) {
+    assert.ok(!Y.process(text, o.session, d, NOW).effects.some(e => e.type === 'sendQuote'), text);
+  }
+  o = Y.process('Sí, envíalo.', o.session, d, NOW);
   assert.deepStrictEqual(o.effects[0], { type: 'sendQuote', quoteId: q1.id, version: q4.version });
 });
 t('presupuesto: falta instalación y cliente nuevo con correo', () => {

@@ -6,7 +6,10 @@ function env() {
   const file = id => ({ getId: () => id, getBlob: () => ({ getDataAsString: () => files[id] }), setContent: c => { files[id] = c; }, getUrl: () => 'https://drive/' + id });
   const folder = { getId: () => 'fold', createFile: (a, b) => { const id = 'f' + (++fid); files[id] = typeof a === 'string' ? b : 'pdf'; return file(id); } };
   const ev = id => ({ getId: () => id, setTime: (s, e) => Object.assign(events[id], { s, e }), setTitle: t => events[id].t = t, setDescription: d => events[id].d = d,
-    removeAllReminders: () => events[id].rem = [], addPopupReminder: m => events[id].rem.push(m), deleteEvent: () => { delete events[id]; } });
+    removeAllReminders: () => events[id].rem = [], addPopupReminder: m => {
+      assert.ok(m >= 5 && m <= 40320);
+      events[id].rem.push(m);
+    }, deleteEvent: () => { delete events[id]; } });
   const cal = { getId: () => 'cal', createEvent: (t, s, e, o) => { const id = 'e' + (++eid); events[id] = { t, s, e, d: o.description, rem: [] }; return ev(id); }, getEventById: id => events[id] ? ev(id) : null };
   const ctx = {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
@@ -44,6 +47,19 @@ t('envío idempotente y registro', () => {
   const r3 = E.post({ action: 'push', changes: { presupuestos: [Object.assign({}, quote, { updatedAt: 5 })] } });
   assert.strictEqual(r3.presupuestos[0].estado, 'enviado');
 });
+t('un envío de resultado incierto no vuelve a llamar al servicio de correo', () => {
+  const E = env();
+  E.post({ action: 'push', changes: { presupuestos: [quote] } });
+  const req = { action: 'sendQuote', key: 'pre1-v1', quoteId: 'pre1', version: 1,
+    to: 'yo@gmail.com', subject: 's', body: 'b', pdfBase64: 'JVBERg==' };
+  E.ctx.MailApp.sendEmail = mail => {
+    E.mails.push(mail);
+    throw new Error('La ejecución se interrumpió tras aceptar el correo');
+  };
+  assert.strictEqual(E.post(req).ok, false);
+  assert.match(E.post(req).error, /no se pudo confirmar/);
+  assert.strictEqual(E.mails.length, 1);
+});
 t('cita → Calendar + llamada, cambio y cancelación', () => {
   const E = env();
   E.post({ action: 'setPhone', phone: '600 123 456' });
@@ -79,6 +95,7 @@ t('seguimiento: no llama si el presupuesto ya no está pendiente', () => {
   const past = new Date(Date.now() - 30e3).toISOString();
   const seg = { id: 'seg1', tipo: 'seguimiento', persona: 'Juan', inicio: past, llamada: past, mensaje: 'Sigue pendiente', condicion: 'presupuesto_pendiente', presupuestoId: 'pre1', updatedAt: 1 };
   E.post({ action: 'push', changes: { presupuestos: [Object.assign({}, quote, { estado: 'aceptado' })], citas: [seg] } });
+  assert.deepStrictEqual(Object.values(E.events)[0].rem, [5]);
   E.ctx.tick(); assert.strictEqual(E.calls.length, 0);
   assert.strictEqual(E.post({ action: 'pull' }).llamadas[0].estado, 'omitida');
   const E2 = env(); E2.post({ action: 'setPhone', phone: '600123456' }); Object.assign(E2.props, { TWILIO_SID: 'AC1', TWILIO_TOKEN: 'tok', TWILIO_FROM: '+1' });

@@ -6,7 +6,7 @@ var COLS = ['clientes', 'equipos', 'instalaciones', 'extras', 'presupuestos', 'c
 var CAL_NAME = 'YJV Gestión (prueba)';
 
 function setup() {
-  if (!PROPS.getProperty('TOKEN')) PROPS.setProperty('TOKEN', Utilities.getUuid().slice(0, 8));
+  if (!PROPS.getProperty('TOKEN')) PROPS.setProperty('TOKEN', Utilities.getUuid());
   var folder = getFolder_();
   if (!PROPS.getProperty('STATE_FILE')) {
     var f = folder.createFile('yjv-gestion-datos.json', JSON.stringify({ rev: 0 }), 'application/json');
@@ -19,7 +19,6 @@ function setup() {
   }
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'tick') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('tick').timeBased().everyMinutes(1).create();
-  Logger.log('Clave de la app: ' + PROPS.getProperty('TOKEN'));
 }
 
 function getFolder_() {
@@ -33,6 +32,7 @@ function load_() {
   var s = JSON.parse(DriveApp.getFileById(PROPS.getProperty('STATE_FILE')).getBlob().getDataAsString() || '{}');
   COLS.forEach(function (c) { s[c] = s[c] || []; });
   s.llamadas = s.llamadas || []; s.cal = s.cal || {}; s.rev = s.rev || 0;
+  s.enviosPendientes = s.enviosPendientes || {};
   return s;
 }
 function save_(s) { s.rev++; DriveApp.getFileById(PROPS.getProperty('STATE_FILE')).setContent(JSON.stringify(s)); }
@@ -101,19 +101,29 @@ function normPhone_(p) {
 /* ---------- correo ---------- */
 function sendQuote_(s, req) {
   var key = String(req.key || '');
-  if (!key) return { ok: false, error: 'Falta la clave de envío' };
+  if (!req.quoteId || !Number.isInteger(req.version) || key !== req.quoteId + '-v' + req.version) {
+    return { ok: false, error: 'El identificador del envío no coincide con el presupuesto' };
+  }
   var prev = s.envios.filter(function (e) { return e.key === key; })[0];
   if (prev) return Object.assign(state_(s), { duplicado: true, envio: prev });
+  if (s.enviosPendientes[key]) {
+    return { ok: false, error: 'El envío anterior no se pudo confirmar. Revisa los correos enviados para evitar un duplicado.' };
+  }
   var q = s.presupuestos.filter(function (p) { return p.id === req.quoteId; })[0];
   if (!q) return { ok: false, error: 'El presupuesto no está guardado todavía. Reintenta.' };
+  if (q.version !== req.version) return { ok: false, error: 'El presupuesto ha cambiado. Confirma el envío de la versión actual.' };
   var to = String(req.to || '').trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { ok: false, error: 'Correo de destino no válido' };
   var blob = Utilities.newBlob(Utilities.base64Decode(req.pdfBase64), 'application/pdf', req.filename || 'presupuesto.pdf');
-  MailApp.sendEmail({ to: to, subject: req.subject, body: req.body, name: (s.config && s.config.empresa) || 'YJV Clima y Confort', attachments: [blob] });
   var file = getFolder_().createFile(blob);
+  // Si Google interrumpe la ejecución después del envío, un reintento conserva esta reserva.
+  s.enviosPendientes[key] = true;
+  save_(s);
+  MailApp.sendEmail({ to: to, subject: req.subject, body: req.body, name: (s.config && s.config.empresa) || 'YJV Clima y Confort', attachments: [blob] });
   var now = new Date().toISOString();
   var envio = { id: 'env-' + key.replace(/[^\w-]/g, '_'), key: key, quoteId: q.id, version: req.version, clienteId: q.clienteId, to: to, numero: q.numero || '', total: q.calc ? q.calc.total : null, fecha: now, pdfUrl: file.getUrl(), updatedAt: Date.now() };
   s.envios.push(envio);
+  delete s.enviosPendientes[key];
   q.estado = q.estado === 'borrador' ? 'enviado' : q.estado; q.enviadoEn = now; q.enviadoA = to; q.enviadoVersion = req.version; q.updatedAt = Date.now();
   save_(s);
   return Object.assign(state_(s), { envio: envio });
@@ -137,7 +147,10 @@ function reconcile_(s) {
       if (ev) { ev.setTime(start, end); ev.setTitle(title); ev.setDescription(desc); }
       else ev = cal.createEvent(title, start, end, { description: desc });
       ev.removeAllReminders();
-      if (c.llamada) ev.addPopupReminder(Math.max(0, Math.round((start - new Date(c.llamada)) / 60000)));
+      if (c.llamada) {
+        var reminderMinutes = Math.round((start - new Date(c.llamada)) / 60000);
+        ev.addPopupReminder(Math.min(40320, Math.max(5, reminderMinutes)));
+      }
       s.cal[c.id] = { eventId: ev.getId(), upd: c.updatedAt };
     }
     var id = 'call-' + c.id, l = s.llamadas.filter(function (x) { return x.id === id; })[0];
