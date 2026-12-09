@@ -18,7 +18,7 @@ function env() {
     ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyMinutes: () => ({ create: () => {} }) }) }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
     ContentService: { createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }), MimeType: {} },
-    MailApp: { sendEmail: o => mails.push(o) },
+    MailApp: { getRemainingDailyQuota: () => 100, sendEmail: o => mails.push(o) },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'yo@gmail.com' }) },
     Utilities: { getUuid: () => 'abcdefgh-1234', base64Decode: s => Buffer.from(s, 'base64'), base64Encode: s => Buffer.from(s).toString('base64'), newBlob: (b, t, n) => ({ n }),
       formatDate: (d, tz, f) => d.toLocaleTimeString('es-ES', { timeZone: tz, hour: '2-digit', minute: '2-digit' }) },
@@ -58,6 +58,19 @@ t('un envío de resultado incierto no vuelve a llamar al servicio de correo', ()
   };
   assert.strictEqual(E.post(req).ok, false);
   assert.match(E.post(req).error, /no se pudo confirmar/);
+  assert.strictEqual(E.mails.length, 1);
+});
+t('un envío sin cuota se puede reintentar cuando vuelve a haber cuota', () => {
+  const E = env();
+  E.post({ action: 'push', changes: { presupuestos: [quote] } });
+  const req = { action: 'sendQuote', key: 'pre1-v1', quoteId: 'pre1', version: 1,
+    to: 'yo@gmail.com', subject: 's', body: 'b', pdfBase64: 'JVBERg==' };
+  E.ctx.MailApp.getRemainingDailyQuota = () => 0;
+  assert.match(E.post(req).error, /cuota diaria/);
+  assert.strictEqual(E.mails.length, 0);
+  E.ctx.MailApp.getRemainingDailyQuota = () => 1;
+  assert.ok(E.post(req).ok);
+  assert.ok(E.post(req).duplicado);
   assert.strictEqual(E.mails.length, 1);
 });
 t('cita → Calendar + llamada, cambio y cancelación', () => {

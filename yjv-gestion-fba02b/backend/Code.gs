@@ -114,6 +114,7 @@ function sendQuote_(s, req) {
   if (q.version !== req.version) return { ok: false, error: 'El presupuesto ha cambiado. Confirma el envío de la versión actual.' };
   var to = String(req.to || '').trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { ok: false, error: 'Correo de destino no válido' };
+  if (MailApp.getRemainingDailyQuota() < 1) return { ok: false, error: 'Se agotó la cuota diaria de correo. Reintenta cuando se restablezca.' };
   var blob = Utilities.newBlob(Utilities.base64Decode(req.pdfBase64), 'application/pdf', req.filename || 'presupuesto.pdf');
   var file = getFolder_().createFile(blob);
   // Si Google interrumpe la ejecución después del envío, un reintento conserva esta reserva.
