@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Oficina 3D YJV">
+  <meta name="theme-color" content="#11161d">
+  <title>Oficina 3D de YJV — Demo interactiva</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hud-top">
+    <div class="hud-brand-row">
+      <div class="brand-lockup">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Oficina 3D de YJV <span class="demo-chip">DEMO</span></div>
+          <div class="brand-sub">YJV Gestión · Datos y actividad simulados</div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-reset" id="btnResetDemo" title="Reiniciar el caso de prueba">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+        <span>Reiniciar demo</span>
+      </button>
+    </div>
+
+    <div class="hud-kpis" aria-label="Resumen general de la oficina">
+      <button type="button" class="kpi-pill" data-open-room="agenda">
+        <span class="kpi-label">Visitas hoy</span>
+        <strong class="kpi-value" id="kpiVisitsToday">0</strong>
+      </button>
+      <button type="button" class="kpi-pill" data-open-room="presupuestos">
+        <span class="kpi-label">Presup. pendientes</span>
+        <strong class="kpi-value" id="kpiPendingQuotes">0</strong>
+      </button>
+      <button type="button" class="kpi-pill" data-open-room="cobros">
+        <span class="kpi-label">Pendiente cobro</span>
+        <strong class="kpi-value kpi-ice" id="kpiPendingCash">0 €</strong>
+      </button>
+    </div>
+
+    <nav class="quick-rooms" id="quickRooms" aria-label="Acceso rápido a salas"></nav>
+  </header>
+
+  <div class="workspace">
+    <section class="stage-wrap" aria-label="Plano isométrico 3D de la oficina">
+      <div class="mission-bar" id="missionBar"></div>
+
+      <div class="stage-viewport" id="stageViewport">
+        <div class="stage-transform" id="stageTransform">
+          <div id="office3dMount"></div>
+        </div>
+      </div>
+
+      <div class="stage-controls" aria-label="Controles de cámara">
+        <button type="button" class="ctrl-btn" id="btnZoomIn" aria-label="Acercar">+</button>
+        <button type="button" class="ctrl-btn" id="btnZoomOut" aria-label="Alejar">−</button>
+        <button type="button" class="ctrl-btn ctrl-text" id="btnZoomReset" aria-label="Centrar vista">Centrar</button>
+      </div>
+
+      <div class="stage-hint" id="stageHint">Toca una sala · Arrastra para mover · Pellizca para zoom</div>
+    </section>
+
+    <aside class="room-sheet" id="roomSheet" aria-live="polite" hidden>
+      <div class="sheet-handle-bar" id="sheetHandleBar">
+        <span class="sheet-handle"></span>
+      </div>
+      <div class="sheet-header">
+        <div>
+          <div class="sheet-eyebrow" id="sheetEyebrow">SALA · DEMO</div>
+          <h2 class="sheet-title" id="sheetTitle">Recepción</h2>
+        </div>
+        <button type="button" class="sheet-close" id="btnCloseSheet" aria-label="Cerrar panel y volver al plano">
+          <span>Cerrar</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </aside>
+  </div>
+
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+
+  <div class="photo-modal" id="photoModal" hidden>
+    <div class="photo-modal-card" role="dialog" aria-modal="true">
+      <div class="photo-modal-head">
+        <strong id="photoModalTitle">Foto de ejemplo (Demo)</strong>
+        <button type="button" class="sheet-close" id="btnClosePhoto" aria-label="Cerrar foto">×</button>
+      </div>
+      <div id="photoModalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <script src="jspdf.umd.min.js"></script>
+  <script src="office3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
