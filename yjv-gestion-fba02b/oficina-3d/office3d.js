@@ -313,10 +313,10 @@
     function fitInitial() {
       const vw = viewportEl.clientWidth || 390;
       const vh = viewportEl.clientHeight || 520;
-      const s = Math.min(vw / 940, vh / 580);
-      cam.scale = Math.max(0.46, Math.min(1.15, s * 1.12));
+      const s = Math.min(vw / 740, vh / 460);
+      cam.scale = Math.max(0.56, Math.min(1.22, s * (vw < 640 ? 1.18 : 1.05)));
       cam.x = 0;
-      cam.y = vw < 640 ? 12 : 0;
+      cam.y = vw < 640 ? 22 : 10;
       apply();
     }
 
