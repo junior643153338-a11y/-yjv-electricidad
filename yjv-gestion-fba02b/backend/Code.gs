@@ -39,8 +39,12 @@ function save_(s) { s.rev++; DriveApp.getFileById(PROPS.getProperty('STATE_FILE'
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function mask_(p) { return p ? p.slice(0, 3) + ' ••• ' + p.slice(-3) : ''; }
 
-function doGet() { return out_({ ok: true, app: 'YJV Gestión (prueba)' }); }
+function doGet(e) {
+  if (e && e.parameter && e.parameter.voice) return voiceReply_(e.parameter);
+  return out_({ ok: true, app: 'YJV Gestión (prueba)' });
+}
 function doPost(e) {
+  if (e.parameter && e.parameter.voice) return voiceReply_(e.parameter);
   var req; try { req = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, error: 'Petición no válida' }); }
   if (!PROPS.getProperty('TOKEN') || req.token !== PROPS.getProperty('TOKEN')) return out_({ ok: false, error: 'Clave incorrecta' });
   var lock = LockService.getScriptLock();
@@ -176,7 +180,7 @@ function tick() {
           var q = s.presupuestos.filter(function (p) { return p.id === l.presupuestoId; })[0];
           if (!q || q.deleted || (q.estado !== 'borrador' && q.estado !== 'enviado')) { l.estado = 'omitida'; l.detalle = 'El presupuesto ya no está pendiente (' + (q ? q.estado : 'borrado') + ')'; return; }
         }
-        var r = call_(l.mensaje);
+        var r = call_(l);
         l.intento = new Date().toISOString();
         if (r.ok) { l.estado = 'llamando'; l.sid = r.sid; } else { l.estado = 'error'; l.detalle = r.error; }
       } else if (l.estado === 'llamando' && l.sid) {
@@ -194,17 +198,31 @@ function tick() {
 
 function telefonia_() { return PROPS.getProperty('TWILIO_SID') && PROPS.getProperty('TWILIO_TOKEN') && PROPS.getProperty('TWILIO_FROM') ? 'Twilio' : 'sin configurar'; }
 function esc_(x) { return String(x).replace(/[<>&"']/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]; }); }
-function call_(msg) {
+function voiceSignature_(l) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(JSON.stringify([l.id, l.when, l.upd, l.mensaje]), PROPS.getProperty('TOKEN'))).replace(/=+$/, '');
+}
+function voiceReply_(params) {
+  var l = params.sig && load_().llamadas.find(function (x) { return x.id === params.voice; });
+  var age = l ? Date.now() - new Date(l.when).getTime() : NaN;
+  var twiml = '<Response><Hangup/></Response>';
+  if (l && age >= 0 && age <= 30 * 60000 && (l.estado === 'pendiente' || l.estado === 'llamando') && params.sig === voiceSignature_(l)) {
+    var voice = esc_(PROPS.getProperty('TWILIO_VOICE') || 'Polly.Lucia');
+    var say = '<Say language="es-ES" voice="' + voice + '">' + esc_(l.mensaje) + '</Say>';
+    twiml = '<Response>' + say + '</Response>';
+  }
+  return ContentService.createTextOutput(twiml).setMimeType(ContentService.MimeType.XML);
+}
+function call_(l) {
   var phone = PROPS.getProperty('PHONE');
   if (!phone) return { ok: false, error: 'Falta tu número habitual en Ajustes' };
   if (telefonia_() !== 'Twilio') return { ok: false, error: 'Telefonía sin configurar' };
-  var sid = PROPS.getProperty('TWILIO_SID'), voice = PROPS.getProperty('TWILIO_VOICE') || 'Polly.Lucia';
-  var say = '<Say language="es-ES" voice="' + voice + '">' + esc_(msg) + '</Say>';
-  var twiml = '<Response><Pause length="1"/>' + say + '<Pause length="1"/><Say language="es-ES" voice="' + voice + '">Repito.</Say>' + say + '</Response>';
+  var webhook = PROPS.getProperty('TWILIO_WEBHOOK_URL') || ScriptApp.getService().getUrl();
+  if (!webhook) return { ok: false, error: 'Falta la URL pública del servidor de llamadas' };
+  var sid = PROPS.getProperty('TWILIO_SID');
   var r = UrlFetchApp.fetch('https://api.twilio.com/2010-04-01/Accounts/' + sid + '/Calls.json', {
     method: 'post', muteHttpExceptions: true,
     headers: { Authorization: 'Basic ' + Utilities.base64Encode(sid + ':' + PROPS.getProperty('TWILIO_TOKEN')) },
-    payload: { To: phone, From: PROPS.getProperty('TWILIO_FROM'), Twiml: twiml, Timeout: '40' }
+    payload: { To: phone, From: PROPS.getProperty('TWILIO_FROM'), Url: webhook + '?voice=' + encodeURIComponent(l.id) + '&sig=' + voiceSignature_(l) }
   });
   var j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
   return r.getResponseCode() < 300 ? { ok: true, sid: j.sid } : { ok: false, error: (j.message || r.getContentText()).slice(0, 300) };

@@ -1,5 +1,5 @@
 // Prueba del servidor (Code.gs) con simulaciones de los servicios de Google y de Twilio.
-const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const fs = require('fs'), vm = require('vm'), assert = require('assert'), { createHmac } = require('crypto');
 const src = fs.readFileSync(__dirname + '/../backend/Code.gs', 'utf8');
 function env() {
   const props = {}, files = {}, events = {}, mails = [], calls = []; let fid = 0, eid = 0, callStatus = 'completed';
@@ -15,12 +15,13 @@ function env() {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
     DriveApp: { getFolderById: () => folder, createFolder: () => folder, getFileById: id => file(id) },
     CalendarApp: { getCalendarsByName: () => [], createCalendar: () => cal, getCalendarById: () => cal, Color: {} },
-    ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyMinutes: () => ({ create: () => {} }) }) }) },
+    ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/test/exec' }), getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyMinutes: () => ({ create: () => {} }) }) }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
-    ContentService: { createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }), MimeType: {} },
+    ContentService: { createTextOutput: s => ({ setMimeType: m => m === 'xml' ? s : JSON.parse(s) }), MimeType: { XML: 'xml' } },
     MailApp: { getRemainingDailyQuota: () => 100, sendEmail: o => mails.push(o) },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'yo@gmail.com' }) },
     Utilities: { getUuid: () => 'abcdefgh-1234', base64Decode: s => Buffer.from(s, 'base64'), base64Encode: s => Buffer.from(s).toString('base64'), newBlob: (b, t, n) => ({ n }),
+      computeHmacSha256Signature: (value, key) => createHmac('sha256', key).update(value).digest(), base64EncodeWebSafe: b => b.toString('base64url'),
       formatDate: (d, tz, f) => d.toLocaleTimeString('es-ES', { timeZone: tz, hour: '2-digit', minute: '2-digit' }) },
     UrlFetchApp: { fetch: (url, o) => { if (o && o.method === 'post') { calls.push(o.payload); return { getResponseCode: () => 201, getContentText: () => '{"sid":"CA1"}' }; } return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ status: callStatus, duration: '12' }) }; } },
     Logger: { log: () => {} }, Date, JSON, Math, String, Object, Buffer
@@ -97,7 +98,11 @@ t('tick llama a su hora con el mensaje y registra el resultado', () => {
   const past = new Date(Date.now() - 30e3).toISOString();
   E.post({ action: 'push', changes: { citas: [Object.assign({}, cita, { llamada: past })] } });
   E.ctx.tick(); assert.strictEqual(E.calls.length, 1);
-  assert.strictEqual(E.calls[0].To, '+34600123456'); assert.ok(E.calls[0].Twiml.includes('A las tres tienes visita con Laura.'));
+  assert.strictEqual(E.calls[0].To, '+34600123456');
+  assert.deepStrictEqual(Object.keys(E.calls[0]).sort(), ['From', 'To', 'Url']);
+  const parameter = Object.fromEntries(new URL(E.calls[0].Url).searchParams);
+  assert.match(E.ctx.doPost({ parameter }), /<Say language="es-ES" voice="Polly.Lucia">A las tres tienes visita con Laura\.<\/Say>/);
+  assert.match(E.ctx.doGet({ parameter: { ...parameter, sig: 'incorrecta' } }), /<Hangup\/>/);
   E.ctx.tick(); assert.strictEqual(E.calls.length, 1);
   const r = E.post({ action: 'pull' }); assert.strictEqual(r.llamadas[0].estado, 'contestada');
 });
