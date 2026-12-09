@@ -458,7 +458,7 @@
   function detectIntent(t, session) {
     if (/^(cancela|olvidalo|dejalo|para|stop|nada|olvida)\b.{0,20}$/.test(t) && !/\b(cita|visita|reunion|llamada|aviso|seguimiento|revision|mantenimiento)\b/.test(t) && session && session.mode) return 'abort';
     if (session && session.mode === 'quote' && session.ready &&
-        /^(si )?(envialo|enviala|mandalo|mandala|confirmo el envio|envia el presupuesto|manda el presupuesto)( ya)?( por favor)?( \.)?$/.test(t)) return 'send';
+        /^(si )?(por favor )?(envialo|enviala|mandalo|mandala|confirmo el envio|envia el presupuesto|manda el presupuesto)( ya)?( por favor)?( \.)?$/.test(t)) return 'send';
     if (/\b(ha aceptado|acepta|aceptado|ha rechazado|rechaza|rechazado|no lo quiere)\b/.test(t) && /presupuesto/.test(t) && !/^si /.test(t)) return 'estado';
     if (/^si\b.*\b(sigue|esta|continua)( todavia| aun)? pendiente|^si\b.*no (ha )?(contestado|aceptado|respondido)/.test(t)) return 'seguimiento';
     if (/\b(cancela|anula|borra|elimina|quita)\b/.test(t) && /\b(cita|visita|reunion|llamada|aviso|seguimiento|instalacion con|revision|mantenimiento)\b/.test(t)) return 'cancelar';

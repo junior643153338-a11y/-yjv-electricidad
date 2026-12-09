@@ -77,8 +77,10 @@ t('presupuesto por voz: pregunta modelo, corrige y envía', () => {
   for (const text of ['No digas «envíalo»', 'De momento no, envíalo solo mañana', 'Cambia la tubería y luego envíalo']) {
     assert.ok(!Y.process(text, o.session, d, NOW).effects.some(e => e.type === 'sendQuote'), text);
   }
-  o = Y.process('Sí, envíalo.', o.session, d, NOW);
-  assert.deepStrictEqual(o.effects[0], { type: 'sendQuote', quoteId: q1.id, version: q4.version });
+  for (const text of ['envíalo', 'Sí, envíalo.', 'Por favor, envía el presupuesto']) {
+    const result = Y.process(text, o.session, d, NOW);
+    assert.deepStrictEqual(result.effects[0], { type: 'sendQuote', quoteId: q1.id, version: q4.version });
+  }
 });
 t('presupuesto: falta instalación y cliente nuevo con correo', () => {
   const d = data();
