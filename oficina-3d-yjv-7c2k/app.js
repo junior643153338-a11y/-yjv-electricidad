@@ -1,27 +1,36 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "yjv_oficina_3d_demo_v1";
-  const TODAY = new Date().toISOString().slice(0, 10);
-  const TOMORROW = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-
-  const ROOM_META = {
-    recepcion: { title: "Recepción", eyebrow: "SALA 01 · SOLICITUDES NUEVAS · DEMO" },
-    presupuestos: { title: "Presupuestos", eyebrow: "SALA 02 · BORRADORES, ENVIADOS Y ACEPTADOS · DEMO" },
-    agenda: { title: "Agenda", eyebrow: "SALA 03 · VISITAS DE HOY E INSTALACIONES · DEMO" },
-    taller: { title: "Taller", eyebrow: "SALA 04 · TRABAJOS, MATERIALES Y FOTOS · DEMO" },
-    cobros: { title: "Cobros", eyebrow: "SALA 05 · ANTICIPOS, PAGOS Y SALDO PENDIENTE · DEMO" }
+  const DEMO_KEY = "yjv_oficina_3d_demo_v1";
+  const REAL_KEY = "yjv_oficina_3d_real_v1";
+  const SRV_KEY = "yjv_oficina_3d_srv_v1";
+  const COMPANY = {
+    name: "YJV Clima y Confort",
+    address: "Calle Ribadavia 31, Local 4, 28029 Madrid",
+    phoneDisplay: "643 153 338",
+    phoneRaw: "34643153338"
   };
 
-  function seedState() {
+  const TODAY = new Date().toISOString().slice(0, 10);
+
+  const ROOM_META = {
+    recepcion: { title: "Recepción", eyebrowDemo: "SALA 01 · SOLICITUDES NUEVAS · DEMO", eyebrowReal: "SALA 01 · SOLICITUDES NUEVAS · REAL" },
+    presupuestos: { title: "Presupuestos", eyebrowDemo: "SALA 02 · BORRADORES, ENVIADOS Y ACEPTADOS · DEMO", eyebrowReal: "SALA 02 · PRESUPUESTOS REALES · YJV GESTIÓN" },
+    agenda: { title: "Agenda", eyebrowDemo: "SALA 03 · VISITAS DE HOY E INSTALACIONES · DEMO", eyebrowReal: "SALA 03 · AGENDA Y GOOGLE CALENDAR" },
+    taller: { title: "Taller", eyebrowDemo: "SALA 04 · TRABAJOS, MATERIALES Y FOTOS · DEMO", eyebrowReal: "SALA 04 · TRABAJOS EN CURSO Y MATERIALES" },
+    cobros: { title: "Cobros", eyebrowDemo: "SALA 05 · ANTICIPOS, PAGOS Y SALDO PENDIENTE · DEMO", eyebrowReal: "SALA 05 · COBROS Y ANTICIPOS" },
+    furgoneta: { title: "Furgoneta · Ruta del día", eyebrowDemo: "EXTERIOR · RUTA DEL DÍA EN MAPS · DEMO", eyebrowReal: "EXTERIOR · RUTA DEL DÍA EN MAPS · REAL" }
+  };
+
+  function seedDemoState() {
     return {
-      // Haier 2x1 flagship test case stage: "reception" | "draft" | "accepted" | "scheduled" | "done"
       haierStage: "reception",
       leads: [
         {
           id: "SOL-HAIER-2X1",
           isHaierCase: true,
           client: "Alejandro Ruiz (Demo)",
+          phone: "600 111 222",
           zone: "Barrio del Pilar, Madrid",
           equipment: "Instalación Haier 2×1 (salón + dormitorio)",
           channel: "Solicitud web (Demo)",
@@ -32,6 +41,7 @@
           id: "SOL-DEMO-102",
           isHaierCase: false,
           client: "Beatriz Navarro (Demo)",
+          phone: "600 333 444",
           zone: "Chamartín, Madrid",
           equipment: "Revisión split 1×1 salón",
           channel: "Teléfono (Demo)",
@@ -44,6 +54,7 @@
           id: "PRES-DEMO-198",
           isHaierCase: false,
           client: "Carlos Vega (Demo)",
+          phone: "600 555 666",
           zone: "Mirasierra, Madrid",
           title: "Instalación básica Split 1×1",
           status: "Enviado",
@@ -56,6 +67,7 @@
           id: "PRES-DEMO-195",
           isHaierCase: false,
           client: "Marta Gómez (Demo)",
+          phone: "600 777 888",
           zone: "Fuencarral, Madrid",
           title: "Mantenimiento anual conductos",
           status: "Aceptado",
@@ -70,6 +82,7 @@
           id: "CITA-DEMO-01",
           isHaierCase: false,
           client: "Marta Gómez (Demo)",
+          phone: "600 777 888",
           zone: "Fuencarral, Madrid",
           title: "Mantenimiento anual conductos",
           date: TODAY,
@@ -98,6 +111,7 @@
           id: "COB-DEMO-01",
           isHaierCase: false,
           client: "Marta Gómez (Demo)",
+          phone: "600 777 888",
           concept: "Mantenimiento anual conductos (PRES-DEMO-195)",
           total: 169.40,
           advance: 50.00,
@@ -108,28 +122,58 @@
     };
   }
 
-  function loadState() {
+  function seedRealState() {
+    return {
+      haierStage: "done",
+      leads: [],
+      quotes: [],
+      appointments: [],
+      workshopJobs: [],
+      payments: []
+    };
+  }
+
+  function loadSrvConfig() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return seedState();
+      const raw = localStorage.getItem(SRV_KEY);
+      if (raw) return JSON.parse(raw);
+      // Also read YJV Gestión saved config if present on same origin
+      const yjv = JSON.parse(localStorage.getItem("yjv_gestion_v1") || "null");
+      if (yjv && yjv.srv && yjv.srv.url) return { url: yjv.srv.url, token: yjv.srv.token || "" };
+    } catch {
+      // ignore
+    }
+    return { url: "", token: "" };
+  }
+
+  function loadModeState(m) {
+    const key = m === "real" ? REAL_KEY : DEMO_KEY;
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return m === "real" ? seedRealState() : seedDemoState();
       const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.leads)) return seedState();
+      if (!parsed || !Array.isArray(parsed.leads)) return m === "real" ? seedRealState() : seedDemoState();
       return parsed;
     } catch {
-      return seedState();
+      return m === "real" ? seedRealState() : seedDemoState();
     }
   }
 
-  let state = loadState();
+  let appMode = "demo"; // "demo" | "real"
+  let state = loadModeState(appMode);
+  let srvConfig = loadSrvConfig();
   let selectedRoom = null;
   let activeQuoteId = null;
   let quoteFilter = "Todos";
   let flashes = {};
   let camera = null;
+  let activeRecognition = null;
+
+  function isDemo() { return appMode === "demo"; }
 
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(isDemo() ? DEMO_KEY : REAL_KEY, JSON.stringify(state));
     } catch {
       // ignore
     }
@@ -154,13 +198,50 @@
     return { net, vat, total };
   }
 
+  function waUrl(phone, text) {
+    const clean = String(phone || COMPANY.phoneRaw).replace(/\D/g, "");
+    const target = clean.length === 9 ? "34" + clean : (clean || COMPANY.phoneRaw);
+    return `https://wa.me/${target}?text=${encodeURIComponent(text)}`;
+  }
+
+  function googleCalendarUrl(appt) {
+    const d = String(appt.date || TODAY).replace(/-/g, "");
+    const m = String(appt.slot || "10:00 – 13:00").match(/(\d{2}):(\d{2}).*?(\d{2}):(\d{2})/);
+    const start = m ? `${d}T${m[1]}${m[2]}00` : `${d}T100000`;
+    const end = m ? `${d}T${m[3]}${m[4]}00` : `${d}T130000`;
+    const params = new URLSearchParams({
+      action: "TEMPLATE",
+      text: `${appt.title} — ${appt.client}`,
+      dates: `${start}/${end}`,
+      location: appt.zone || "Madrid",
+      details: `Cliente: ${appt.client}\nTel: ${appt.phone || "-"}\nGestionado con Oficina 3D de YJV (${COMPANY.name}).`
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  }
+
+  function googleMapsStopUrl(address) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || "Madrid")}`;
+  }
+
+  function appleMapsStopUrl(address) {
+    return `https://maps.apple.com/?q=${encodeURIComponent(address || "Madrid")}`;
+  }
+
+  function googleMapsRouteUrl(stops) {
+    if (!stops.length) return googleMapsStopUrl(COMPANY.address);
+    const origin = encodeURIComponent(COMPANY.address);
+    const dest = encodeURIComponent(stops[stops.length - 1].zone || "Madrid");
+    const waypoints = stops.slice(0, -1).map(s => encodeURIComponent(s.zone || "Madrid")).join("|");
+    return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${waypoints ? `&waypoints=${waypoints}` : ""}&travelmode=driving`;
+  }
+
   let toastTimer = null;
   function showToast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
     el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 2900);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 3100);
   }
 
   function flashRoom(roomKey) {
@@ -182,6 +263,103 @@
     pill.classList.add("pulse-kpi");
   }
 
+  /* ==================== VOICE DICTATION & SPANISH PARSERS ==================== */
+  function parseVoiceLead(rawText) {
+    const text = String(rawText || "").trim();
+    const phoneMatch = text.match(/(?:\+34\s*)?(6\d{2}|7\d{2}|9\d{2})[\s.-]*\d{3}[\s.-]*\d{3}/);
+    const phone = phoneMatch ? phoneMatch[0].replace(/\s+/g, " ").trim() : "";
+
+    let name = "";
+    const nameMatch = text.match(/(?:cliente|para|soy|de)\s+([A-ZÁÉÍÓÚÑa-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑa-záéíóúñ]+)?)/i);
+    if (nameMatch) {
+      name = nameMatch[1].replace(/\b(en|teléfono|telefono|quiere|para|instalar|split|haier)\b.*$/i, "").trim();
+    }
+    if (!name) name = "Cliente por voz";
+
+    let zone = "Madrid";
+    const zoneMatch = text.match(/\ben\s+([A-ZÁÉÍÓÚÑa-záéíóúñ0-9\s,.-]{3,38}?)(?=\s+(?:quiere|instalar|instalación|para|split|haier|teléfono|telefono|revisión|avería)|$)/i);
+    if (zoneMatch) zone = zoneMatch[1].trim() + (zoneMatch[1].toLowerCase().includes("madrid") ? "" : ", Madrid");
+
+    let equipment = "Instalación Split 1×1";
+    const low = text.toLowerCase();
+    if (low.includes("haier") && (low.includes("2x1") || low.includes("2×1") || low.includes("dos por uno"))) equipment = "Instalación Haier 2×1";
+    else if (low.includes("multisplit") || low.includes("2x1") || low.includes("3x1")) equipment = "Instalación Multisplit";
+    else if (low.includes("conducto")) equipment = "Aire acondicionado por conductos";
+    else if (low.includes("limpieza") || low.includes("revisión") || low.includes("revision") || low.includes("mantenimiento")) equipment = "Mantenimiento / revisión";
+    else if (low.includes("avería") || low.includes("averia") || low.includes("reparar") || low.includes("no enfría")) equipment = "Reparación / avería";
+
+    return {
+      client: isDemo() ? `${name} (Demo)` : name,
+      phone,
+      zone,
+      equipment,
+      notes: `Dictado por voz: "${text}"`
+    };
+  }
+
+  function parseVoiceLine(rawText) {
+    const text = String(rawText || "").trim();
+    const priceMatch = text.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:€|euros?)/i) || text.match(/(\d+(?:[.,]\d{1,2})?)\s*$/);
+    const price = priceMatch ? parseFloat(priceMatch[1].replace(",", ".")) : 0;
+
+    const qtyMatch = text.match(/^(?:añadir|anadir|poner|sumar)?\s*(\d+)\s+(?:unidades?|ud\.?|metros?|m\b|soportes?|equipos?)?/i);
+    let qty = 1;
+    if (qtyMatch && (!priceMatch || qtyMatch[1] !== priceMatch[1])) {
+      qty = Math.max(1, parseInt(qtyMatch[1], 10));
+    }
+
+    let desc = text
+      .replace(/^(?:añadir|anadir|poner|sumar)\s+/i, "")
+      .replace(/(\d+(?:[.,]\d{1,2})?)\s*(?:€|euros?)/i, "")
+      .replace(/\bpor\s*$/i, "")
+      .trim();
+    if (!desc) desc = "Partida dictada por voz";
+    return { desc: desc.charAt(0).toUpperCase() + desc.slice(1), qty, price };
+  }
+
+  function startVoiceCapture(btnEl, inputEl, onFinalText) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      showToast("Dictado no disponible en este navegador: escribe o pega la frase abajo");
+      if (inputEl) inputEl.focus();
+      return;
+    }
+    if (activeRecognition) {
+      try { activeRecognition.stop(); } catch {}
+      activeRecognition = null;
+      return;
+    }
+    const rec = new SR();
+    rec.lang = "es-ES";
+    rec.interimResults = true;
+    rec.continuous = false;
+    activeRecognition = rec;
+    btnEl.classList.add("is-listening");
+    btnEl.textContent = "Escuchando… (toca para parar)";
+
+    let finalTranscript = "";
+    rec.onresult = (ev) => {
+      let interim = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const chunk = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalTranscript += chunk + " ";
+        else interim += chunk;
+      }
+      if (inputEl) inputEl.value = (finalTranscript + interim).trim();
+    };
+    rec.onerror = () => {
+      showToast("No se pudo captar voz. Puedes escribir la frase en el campo.");
+    };
+    rec.onend = () => {
+      activeRecognition = null;
+      btnEl.classList.remove("is-listening");
+      btnEl.textContent = "Dictar por voz";
+      const result = (finalTranscript || (inputEl && inputEl.value) || "").trim();
+      if (result) onFinalText(result);
+    };
+    rec.start();
+  }
+
   /* ==================== SAMPLE ILLUSTRATION PHOTOS FOR TALLER ==================== */
   function samplePhotoSVG(kind) {
     if (kind === "interior") {
@@ -192,7 +370,7 @@
           <rect x="34" y="24" width="152" height="36" rx="8" fill="#e2f1fc" stroke="#7dd3fc" stroke-width="2"/>
           <line x1="46" y1="50" x2="174" y2="50" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/>
           <circle cx="168" cy="36" r="3" fill="#22c55e"/>
-          <text x="110" y="42" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800">HAIER 2×1 · INTERIOR (DEMO)</text>
+          <text x="110" y="42" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800">HAIER 2×1 · INTERIOR</text>
           <path d="M70 58 Q70 76 58 84 M110 58 Q110 78 110 88 M150 58 Q150 76 162 84" stroke="#7dd3fc" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
           <text x="110" y="120" text-anchor="middle" fill="#fde68a" font-size="9" font-weight="700">Foto de ejemplo · Unidad interior</text>
         </svg>
@@ -225,8 +403,8 @@
     `;
   }
 
-  /* ==================== PDF GENERATOR (jsPDF) ==================== */
-  function downloadSamplePDF(quote) {
+  /* ==================== PDF GENERATOR (jsPDF — Demo & Real) ==================== */
+  async function generatePDF(quote, tryShare = false) {
     if (!window.jspdf || !window.jspdf.jsPDF) {
       showToast("No se pudo cargar jsPDF en este navegador");
       return;
@@ -240,27 +418,31 @@
     doc.setTextColor(125, 211, 252);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(17);
-    doc.text("YJV Clima y Confort — Oficina 3D (DEMO)", 15, 16);
+    doc.text(isDemo() ? `${COMPANY.name} — Oficina 3D (DEMO)` : COMPANY.name, 15, 16);
     doc.setTextColor(226, 232, 240);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9.5);
-    doc.text("Calle Ribadavia 31, Local 4, 28029 Madrid · Tel. 643 153 338", 15, 24);
+    doc.text(`${COMPANY.address} · Tel. ${COMPANY.phoneDisplay}`, 15, 24);
 
-    doc.setTextColor(192, 135, 82);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.text("DOCUMENTO DE EJEMPLO (DEMO) — SIN VALIDEZ FISCAL NI ENVÍO REAL", 15, 42);
+    if (isDemo()) {
+      doc.setTextColor(192, 135, 82);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.text("DOCUMENTO DE EJEMPLO (DEMO) — SIN VALIDEZ FISCAL NI ENVÍO REAL", 15, 42);
+    }
 
+    const topY = isDemo() ? 52 : 44;
     doc.setTextColor(20, 30, 42);
+    doc.setFont("helvetica", "bold");
     doc.setFontSize(12);
-    doc.text(`Presupuesto: ${quote.id}   |   Estado: ${quote.status}`, 15, 52);
+    doc.text(`Presupuesto: ${quote.id}   |   Estado: ${quote.status}`, 15, topY);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10.5);
-    doc.text(`Cliente: ${quote.client}`, 15, 60);
-    doc.text(`Zona: ${quote.zone}   |   Fecha: ${quote.date}`, 15, 66);
-    doc.text(`Concepto: ${quote.title}`, 15, 72);
+    doc.text(`Cliente: ${quote.client}`, 15, topY + 8);
+    doc.text(`Zona: ${quote.zone}   |   Fecha: ${quote.date}`, 15, topY + 14);
+    doc.text(`Concepto: ${quote.title}`, 15, topY + 20);
 
-    let y = 84;
+    let y = topY + 32;
     doc.setFillColor(232, 242, 252);
     doc.rect(15, y - 6, 180, 9, "F");
     doc.setFont("helvetica", "bold");
@@ -301,10 +483,26 @@
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(90, 100, 115);
-    doc.text("Garantía de 2 años en la instalación. Archivo generado en local para la demo Oficina 3D de YJV.", 15, y);
+    doc.text("Garantía de 2 años en la instalación. Equipos presupuestados aparte según modelo.", 15, y);
 
-    doc.save(`${quote.id}-demo.pdf`);
-    showToast(`PDF de ejemplo descargado (${quote.id}-demo.pdf)`);
+    const filename = isDemo() ? `${quote.id}-demo.pdf` : `${quote.id}-YJV.pdf`;
+
+    if (tryShare && !isDemo() && navigator.canShare) {
+      try {
+        const blob = doc.output("blob");
+        const file = new File([blob], filename, { type: "application/pdf" });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: `Presupuesto ${quote.id} — ${COMPANY.name}` });
+          showToast(`PDF ${filename} compartido`);
+          return;
+        }
+      } catch {
+        // User cancelled or share unavailable -> fallback to download
+      }
+    }
+
+    doc.save(filename);
+    showToast(isDemo() ? `PDF de ejemplo descargado (${filename})` : `PDF descargado (${filename})`);
   }
 
   /* ==================== HUD, MISSION & 3D SYNC ==================== */
@@ -316,12 +514,24 @@
   }
 
   function computeRoomAlerts() {
+    const visitsToday = state.appointments.filter(a => a.date === TODAY).length;
+    if (!isDemo()) {
+      return {
+        recepcion: state.leads.some(l => l.status === "Pendiente"),
+        presupuestos: state.quotes.some(q => q.status === "Borrador"),
+        agenda: visitsToday > 0,
+        taller: state.workshopJobs.some(j => j.status === "En curso"),
+        cobros: state.payments.some(p => p.total - p.paid > 0.01),
+        furgoneta: visitsToday > 0
+      };
+    }
     return {
       recepcion: state.haierStage === "reception",
       presupuestos: state.haierStage === "draft",
       agenda: state.haierStage === "accepted",
       taller: state.haierStage === "scheduled",
-      cobros: state.haierStage === "accepted" || state.haierStage === "scheduled"
+      cobros: state.haierStage === "accepted" || state.haierStage === "scheduled",
+      furgoneta: visitsToday > 0
     };
   }
 
@@ -331,29 +541,49 @@
     document.getElementById("kpiPendingQuotes").textContent = String(m.pendingQuotes);
     document.getElementById("kpiPendingCash").textContent = euro(m.pendingCash);
 
+    document.getElementById("btnModeDemo").classList.toggle("active", isDemo());
+    document.getElementById("btnModeReal").classList.toggle("active", !isDemo());
+    document.getElementById("btnResetDemo").hidden = !isDemo();
+    document.getElementById("btnConnSettings").hidden = isDemo();
+    document.getElementById("brandSub").textContent = isDemo()
+      ? "YJV Gestión · Datos y actividad simulados"
+      : "YJV Gestión · Modo Real (WhatsApp, PDF, Calendar y Maps)";
+
     const alerts = computeRoomAlerts();
     const counts = {
       recepcion: state.leads.filter(l => l.status === "Pendiente").length,
       presupuestos: state.quotes.length,
       agenda: state.appointments.length,
       taller: state.workshopJobs.length,
-      cobros: state.payments.filter(p => p.total - p.paid > 0.01).length
+      cobros: state.payments.filter(p => p.total - p.paid > 0.01).length,
+      furgoneta: m.visitsToday
     };
 
     document.getElementById("quickRooms").innerHTML = Object.keys(ROOM_META).map((key) => {
       const dotCls = alerts[key]
-        ? (key === "cobros" ? "lit-green" : (key === "recepcion" ? "lit-amber" : "lit-ice"))
+        ? (key === "cobros" || key === "furgoneta" ? "lit-green" : (key === "recepcion" ? "lit-amber" : "lit-ice"))
         : "";
+      const shortTitle = key === "furgoneta" ? "Furgoneta" : ROOM_META[key].title;
       return `
         <button type="button" class="qroom-btn ${selectedRoom === key ? "active" : ""}" data-open-room="${key}">
           <span class="qroom-dot ${dotCls}"></span>
-          <span>${ROOM_META[key].title}</span>
+          <span>${shortTitle}</span>
           <span class="qroom-count">${counts[key]}</span>
         </button>
       `;
     }).join("");
 
-    // Mission bar for Haier 2x1 demo case
+    if (!isDemo()) {
+      document.getElementById("missionBar").innerHTML = `
+        <div class="mission-pill">
+          <span class="mission-step-tag done">Modo Real · YJV Gestión</span>
+          <span class="mission-text">Dicta solicitudes en Recepción, envía presupuestos por WhatsApp/PDF y abre tu ruta en Furgoneta.</span>
+          <button type="button" class="mission-cta" data-open-room="recepcion">Dictar ahora</button>
+        </div>
+      `;
+      return;
+    }
+
     const missionMap = {
       reception: {
         tag: "Caso Haier 2×1 · 1/4",
@@ -369,15 +599,15 @@
       },
       accepted: {
         tag: "Caso Haier 2×1 · 3/4",
-        text: "¡Aceptado! Agenda la instalación en Agenda para actualizar Taller y Cobros.",
+        text: "¡Aceptado! Agenda la instalación en Agenda para actualizar Taller, Furgoneta y Cobros.",
         btn: "Ir a Agenda",
         room: "agenda"
       },
       scheduled: {
         tag: "Caso Haier 2×1 · 4/4",
-        text: "Instalación agendada. Revisa materiales/fotos en Taller y el saldo en Cobros.",
-        btn: "Ver Taller",
-        room: "taller"
+        text: "Instalación agendada. Revisa Taller, la ruta en Furgoneta y el saldo en Cobros.",
+        btn: "Ver Furgoneta",
+        room: "furgoneta"
       },
       done: {
         tag: "Caso Haier 2×1 · Completo",
@@ -399,12 +629,14 @@
 
   function renderOffice3D() {
     const alerts = computeRoomAlerts();
+    const visitsToday = state.appointments.filter(a => a.date === TODAY).length;
     const counts = {
       recepcion: state.leads.filter(l => l.status === "Pendiente").length,
       presupuestos: state.quotes.length,
       agenda: state.appointments.length,
       taller: state.workshopJobs.length,
-      cobros: state.payments.filter(p => p.total - p.paid > 0.01).length
+      cobros: state.payments.filter(p => p.total - p.paid > 0.01).length,
+      furgoneta: visitsToday
     };
     const tallerBusy = state.workshopJobs.some(j => j.isHaierCase || j.status === "En curso");
     document.getElementById("office3dMount").innerHTML = window.Office3D.buildOfficeSVG({
@@ -412,7 +644,8 @@
       alerts,
       flashes,
       counts,
-      tallerBusy
+      tallerBusy,
+      isDemo: isDemo()
     });
   }
 
@@ -420,7 +653,7 @@
   function openRoom(roomKey) {
     selectedRoom = roomKey;
     const meta = ROOM_META[roomKey];
-    document.getElementById("sheetEyebrow").textContent = meta.eyebrow;
+    document.getElementById("sheetEyebrow").textContent = isDemo() ? meta.eyebrowDemo : meta.eyebrowReal;
     document.getElementById("sheetTitle").textContent = meta.title;
     document.getElementById("roomSheet").hidden = false;
     document.getElementById("sheetBackdrop").hidden = false;
@@ -447,20 +680,36 @@
     else if (selectedRoom === "agenda") body.innerHTML = renderAgendaPanel();
     else if (selectedRoom === "taller") body.innerHTML = renderTallerPanel();
     else if (selectedRoom === "cobros") body.innerHTML = renderCobrosPanel();
+    else if (selectedRoom === "furgoneta") body.innerHTML = renderFurgonetaPanel();
     bindPanelEvents();
   }
 
   function renderRecepcionPanel() {
     return `
-      <div class="demo-notice">
-        <strong>Modo Demo:</strong> solicitudes y actividad de Elena (Recepción) simuladas. No se envían mensajes reales por WhatsApp ni correo.
-      </div>
+      ${isDemo()
+        ? `<div class="demo-notice"><strong>Modo Demo:</strong> solicitudes y actividad de Elena simuladas. No se envían mensajes reales.</div>`
+        : `<div class="real-notice"><strong>Modo Real (YJV Gestión):</strong> guarda tus clientes reales y contacta por WhatsApp en un toque.</div>`
+      }
+
+      <section class="voice-box">
+        <div class="card-title">Dictar nueva solicitud por voz</div>
+        <div class="card-meta">Ej.: «Cliente Juan Pérez teléfono 612345678 en Tetuán quiere instalar split 1x1 salón»</div>
+        <div class="voice-row">
+          <button type="button" class="btn-mic" id="btnVoiceLead">Dictar por voz</button>
+        </div>
+        <div class="voice-input-row">
+          <input type="text" id="inputVoiceLead" placeholder="O escribe aquí el dictado y pulsa Crear…">
+          <button type="button" class="btn btn-ice btn-sm" id="btnApplyVoiceLead">Crear</button>
+        </div>
+      </section>
+
+      ${state.leads.length === 0 ? `<div class="card-meta">Aún no hay solicitudes en Modo Real. Dicta o escribe la primera arriba.</div>` : ""}
       ${state.leads.map(l => `
         <article class="panel-card ${l.isHaierCase ? "is-highlight" : ""}">
           <div class="card-top">
             <div>
               <div class="card-title">${esc(l.client)}</div>
-              <div class="card-meta">${esc(l.equipment)} · ${esc(l.zone)}</div>
+              <div class="card-meta">${esc(l.equipment)} · ${esc(l.zone)}${l.phone ? ` · Tel. ${esc(l.phone)}` : ""}</div>
             </div>
             <span class="badge ${l.status === "Pendiente" ? "b-new" : "b-ok"}">${esc(l.status)}</span>
           </div>
@@ -469,8 +718,11 @@
             ${l.status === "Pendiente" ? `
               <button type="button" class="btn btn-ice" data-create-draft="${l.id}">Crear borrador editable</button>
             ` : `
-              <button type="button" class="btn btn-ghost btn-sm" data-open-room="presupuestos">Ver presupuesto en Presupuestos →</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-open-room="presupuestos">Ver en Presupuestos →</button>
             `}
+            ${!isDemo() && l.phone ? `
+              <a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waUrl(l.phone, `Hola ${l.client}, te escribimos desde ${COMPANY.name} por tu solicitud de ${l.equipment}.`)}">WhatsApp real</a>
+            ` : ""}
           </div>
         </article>
       `).join("")}
@@ -482,11 +734,27 @@
     if (openQuote) {
       const t = quoteTotals(openQuote);
       const editable = openQuote.status === "Borrador";
+      const realWaMsg = `Hola ${openQuote.client}, te enviamos tu presupuesto ${openQuote.id} de ${COMPANY.name} (${openQuote.title}). Total: ${euro(t.total)} (IVA incluido). Garantía de 2 años en la instalación. Tel. ${COMPANY.phoneDisplay}.`;
+
       return `
         <div class="btn-row">
           <button type="button" class="btn btn-ghost btn-sm" id="btnBackQuotes">← Volver al listado</button>
           <span class="badge ${openQuote.status === "Borrador" ? "b-draft" : (openQuote.status === "Enviado" ? "b-sent" : "b-ok")}">${esc(openQuote.status)}</span>
         </div>
+
+        ${editable ? `
+          <section class="voice-box">
+            <div class="card-title">Dictar partida para este borrador</div>
+            <div class="card-meta">Ej.: «Soporte pared exterior 45 euros» o «2 metros tubería extra 30 euros»</div>
+            <div class="voice-row">
+              <button type="button" class="btn-mic" id="btnVoiceLine">Dictar por voz</button>
+            </div>
+            <div class="voice-input-row">
+              <input type="text" id="inputVoiceLine" placeholder="O escribe la partida y el precio en €…">
+              <button type="button" class="btn btn-ice btn-sm" id="btnApplyVoiceLine">Añadir</button>
+            </div>
+          </section>
+        ` : ""}
 
         <div class="panel-card is-highlight">
           <div class="card-top">
@@ -497,7 +765,7 @@
           </div>
 
           <div class="card-meta" style="font-weight:700;color:#fff">
-            ${editable ? "Partidas editables (Borrador Demo):" : "Partidas del presupuesto:"}
+            ${editable ? "Partidas editables:" : "Partidas del presupuesto:"}
           </div>
 
           <div class="line-editor" id="quoteLineEditor">
@@ -525,13 +793,23 @@
           </div>
 
           <div class="btn-row">
-            <button type="button" class="btn btn-ghost" data-pdf-quote="${openQuote.id}">Descargar PDF de ejemplo</button>
-            ${openQuote.status === "Borrador" ? `<button type="button" class="btn btn-ice" data-sim-send="${openQuote.id}">Simular envío (Demo)</button>` : ""}
-            ${openQuote.status !== "Aceptado" ? `<button type="button" class="btn btn-green" data-sim-accept="${openQuote.id}">Simular que el cliente acepta</button>` : `
-              <button type="button" class="btn btn-ice" data-open-room="agenda">Ir a Agenda para programar →</button>
+            <button type="button" class="btn btn-ghost" data-pdf-quote="${openQuote.id}">${isDemo() ? "Descargar PDF de ejemplo" : "Descargar / Compartir PDF"}</button>
+            ${isDemo() ? `
+              ${openQuote.status === "Borrador" ? `<button type="button" class="btn btn-ice" data-sim-send="${openQuote.id}">Simular envío (Demo)</button>` : ""}
+              ${openQuote.status !== "Aceptado" ? `<button type="button" class="btn btn-green" data-sim-accept="${openQuote.id}">Simular que el cliente acepta</button>` : `
+                <button type="button" class="btn btn-ice" data-open-room="agenda">Ir a Agenda para programar →</button>
+              `}
+            ` : `
+              <a class="btn btn-wa" target="_blank" rel="noopener" href="${waUrl(openQuote.phone, realWaMsg)}">Enviar por WhatsApp</a>
+              ${openQuote.status !== "Aceptado" ? `<button type="button" class="btn btn-green" data-sim-accept="${openQuote.id}">Marcar aceptado</button>` : `
+                <button type="button" class="btn btn-ice" data-open-room="agenda">Programar en Agenda →</button>
+              `}
             `}
           </div>
-          <div class="demo-notice">Simulación Demo: no se envía ningún WhatsApp ni correo real al cliente.</div>
+          ${isDemo()
+            ? `<div class="demo-notice">Simulación Demo: no se envía ningún WhatsApp ni correo real al cliente.</div>`
+            : `<div class="real-notice">Modo Real: puedes compartir el PDF oficial desde el iPhone o enviarlo por WhatsApp.</div>`
+          }
         </div>
       `;
     }
@@ -543,6 +821,7 @@
       <div class="subtabs">
         ${filters.map(f => `<button type="button" class="subtab ${quoteFilter === f ? "active" : ""}" data-qfilter="${f}">${f}</button>`).join("")}
       </div>
+      ${list.length === 0 ? `<div class="card-meta">No hay presupuestos todavía. Crea uno desde Recepción (también por voz).</div>` : ""}
       ${list.map(q => {
         const t = quoteTotals(q);
         const bCls = q.status === "Borrador" ? "b-draft" : (q.status === "Enviado" ? "b-sent" : "b-ok");
@@ -560,7 +839,7 @@
             </div>
             <div class="btn-row">
               <button type="button" class="btn btn-ice btn-sm" data-open-quote="${q.id}">${q.status === "Borrador" ? "Editar borrador" : "Abrir partidas"}</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-pdf-quote="${q.id}">PDF ejemplo</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-pdf-quote="${q.id}">${isDemo() ? "PDF ejemplo" : "PDF oficial"}</button>
             </div>
           </article>
         `;
@@ -576,12 +855,16 @@
 
     return `
       <div class="panel-card ${haierQuote && !haierAlreadyBooked ? "is-highlight" : ""}">
-        <div class="card-title">Programar cita de prueba (Demo)</div>
-        <div class="card-meta">Elige una fecha y franja. No se conecta con Google Calendar real.</div>
+        <div class="card-title">${isDemo() ? "Programar cita de prueba (Demo)" : "Programar nueva cita (Modo Real)"}</div>
+        <div class="card-meta">${isDemo() ? "Elige una fecha y franja. No se conecta con Google Calendar real." : "Al guardar podrás añadirla en 1 toque a Google Calendar y verla en la Furgoneta."}</div>
         <form id="agendaForm" style="display:flex;flex-direction:column;gap:8px">
           <div class="field">
             <label for="agTitle">Instalación / visita</label>
-            <input id="agTitle" name="title" required value="${haierQuote && !haierAlreadyBooked ? "Instalación Haier 2×1 — Alejandro Ruiz (Demo)" : "Visita técnica climatización (Demo)"}">
+            <input id="agTitle" name="title" required value="${haierQuote && !haierAlreadyBooked ? "Instalación Haier 2×1 — Alejandro Ruiz (Demo)" : (isDemo() ? "Visita técnica climatización (Demo)" : "Instalación Split 1×1")}">
+          </div>
+          <div class="field">
+            <label for="agZone">Dirección o barrio en Madrid</label>
+            <input id="agZone" name="zone" required value="${haierQuote && !haierAlreadyBooked ? "Barrio del Pilar, Madrid" : "Madrid"}">
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
             <div class="field">
@@ -597,7 +880,7 @@
               </select>
             </div>
           </div>
-          <button type="submit" class="btn btn-ice">Guardar cita de prueba</button>
+          <button type="submit" class="btn btn-ice">${isDemo() ? "Guardar cita de prueba" : "Guardar cita"}</button>
         </form>
       </div>
 
@@ -607,10 +890,16 @@
           <div class="card-top">
             <div>
               <div class="card-title">${esc(a.title)}</div>
-              <div class="card-meta">${esc(a.client)} · ${esc(a.date)} · ${esc(a.slot)}</div>
+              <div class="card-meta">${esc(a.client)} · ${esc(a.zone)} · ${esc(a.date)} · ${esc(a.slot)}</div>
             </div>
             <span class="badge b-ok">${esc(a.status)}</span>
           </div>
+          ${!isDemo() ? `
+            <div class="btn-row">
+              <a class="btn btn-cal btn-sm" target="_blank" rel="noopener" href="${googleCalendarUrl(a)}">Añadir a Google Calendar</a>
+              <a class="btn btn-maps btn-sm" target="_blank" rel="noopener" href="${googleMapsStopUrl(a.zone)}">Maps</a>
+            </div>
+          ` : ""}
         </div>
       `).join("") || `<div class="card-meta">No hay visitas programadas para hoy.</div>`}
 
@@ -621,10 +910,16 @@
             <div class="card-top">
               <div>
                 <div class="card-title">${esc(a.title)}</div>
-                <div class="card-meta">${esc(a.client)} · ${esc(a.date)} · ${esc(a.slot)}</div>
+                <div class="card-meta">${esc(a.client)} · ${esc(a.zone)} · ${esc(a.date)} · ${esc(a.slot)}</div>
               </div>
               <span class="badge b-sent">${esc(a.status)}</span>
             </div>
+            ${!isDemo() ? `
+              <div class="btn-row">
+                <a class="btn btn-cal btn-sm" target="_blank" rel="noopener" href="${googleCalendarUrl(a)}">Google Calendar</a>
+                <a class="btn btn-maps btn-sm" target="_blank" rel="noopener" href="${googleMapsStopUrl(a.zone)}">Maps</a>
+              </div>
+            ` : ""}
           </div>
         `).join("")}
       ` : ""}
@@ -638,9 +933,8 @@
       tuberia: "Materiales"
     };
     return `
-      <div class="demo-notice">
-        <strong>Taller (Demo):</strong> fichas con lista de materiales y fotos de ejemplo. Cuando agendas el Haier 2×1 aparece aquí automáticamente.
-      </div>
+      ${isDemo() ? `<div class="demo-notice"><strong>Taller (Demo):</strong> fichas con lista de materiales y fotos de ejemplo. Cuando agendas el Haier 2×1 aparece aquí automáticamente.</div>` : ""}
+      ${state.workshopJobs.length === 0 ? `<div class="card-meta">No hay trabajos en Taller todavía. Agenda una instalación para verla aquí.</div>` : ""}
       ${state.workshopJobs.map((j, jIdx) => `
         <article class="panel-card ${j.isHaierCase ? "is-highlight" : ""}">
           <div class="card-top">
@@ -692,6 +986,7 @@
         <div class="sum-box"><span>Saldo pendiente</span><strong style="color:var(--ice-300)">${euro(totalPending)}</strong></div>
       </div>
 
+      ${state.payments.length === 0 ? `<div class="card-meta">Aún no hay cobros pendientes. Al aceptar un presupuesto aparecerá aquí.</div>` : ""}
       ${state.payments.map(p => {
         const pending = Math.max(0, +(p.total - p.paid).toFixed(2));
         return `
@@ -710,25 +1005,154 @@
             </div>
             ${pending > 0.01 ? `
               <div class="btn-row">
-                ${p.paid === 0 ? `<button type="button" class="btn btn-wood btn-sm" data-pay-action="${p.id}|advance">Registrar anticipo 30% (Demo)</button>` : ""}
-                <button type="button" class="btn btn-green btn-sm" data-pay-action="${p.id}|full">Registrar pago total (Demo)</button>
+                ${p.paid === 0 ? `<button type="button" class="btn btn-wood btn-sm" data-pay-action="${p.id}|advance">Registrar anticipo 30%</button>` : ""}
+                <button type="button" class="btn btn-green btn-sm" data-pay-action="${p.id}|full">Registrar pago total</button>
+                ${!isDemo() && p.phone ? `<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waUrl(p.phone, `Hola ${p.client}, te recordamos el saldo pendiente de ${euro(pending)} por ${p.concept} en ${COMPANY.name}.`)}">Recordatorio WhatsApp</a>` : ""}
               </div>
-            ` : `<div class="card-meta" style="color:var(--green-400)">Cobro completado (Demo)</div>`}
+            ` : `<div class="card-meta" style="color:var(--green-400)">Cobro completado</div>`}
           </article>
         `;
       }).join("")}
     `;
   }
 
+  function renderFurgonetaPanel() {
+    const todayStops = state.appointments
+      .filter(a => a.date === TODAY)
+      .sort((a, b) => String(a.slot).localeCompare(String(b.slot)));
+    const upcomingStops = state.appointments
+      .filter(a => a.date !== TODAY)
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const routeStops = todayStops.length ? todayStops : upcomingStops;
+
+    return `
+      <div class="panel-card is-highlight">
+        <div class="card-top">
+          <div>
+            <div class="card-title">Salida desde base YJV Clima y Confort</div>
+            <div class="card-meta">${COMPANY.address}</div>
+          </div>
+          <span class="badge b-sent">${todayStops.length} hoy</span>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-ice" target="_blank" rel="noopener" href="${googleMapsRouteUrl(routeStops)}">Abrir ruta completa en Google Maps</a>
+          <button type="button" class="btn btn-ghost btn-sm" data-open-room="agenda">+ Añadir parada en Agenda</button>
+        </div>
+      </div>
+
+      <div class="card-meta" style="font-weight:750;color:#fff">Paradas de hoy (${todayStops.length})</div>
+      ${todayStops.map((s, idx) => `
+        <article class="panel-card ${s.isHaierCase ? "is-highlight" : ""}">
+          <div class="card-top">
+            <div>
+              <div class="card-title">Parada ${idx + 1} · ${esc(s.zone)}</div>
+              <div class="card-meta">${esc(s.slot)} · ${esc(s.title)} (${esc(s.client)})</div>
+            </div>
+            <span class="badge b-ok">${esc(s.status)}</span>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-maps btn-sm" target="_blank" rel="noopener" href="${googleMapsStopUrl(s.zone)}">Google Maps</a>
+            <a class="btn btn-maps btn-sm" target="_blank" rel="noopener" href="${appleMapsStopUrl(s.zone)}">Apple Maps (iPhone)</a>
+          </div>
+        </article>
+      `).join("") || `<div class="card-meta">No hay paradas para hoy. Agenda una instalación para trazar la ruta.</div>`}
+
+      ${upcomingStops.length ? `
+        <div class="card-meta" style="font-weight:750;color:#fff">Próximos días (${upcomingStops.length})</div>
+        ${upcomingStops.map(s => `
+          <article class="panel-card">
+            <div class="card-top">
+              <div>
+                <div class="card-title">${esc(s.date)} · ${esc(s.zone)}</div>
+                <div class="card-meta">${esc(s.slot)} · ${esc(s.title)}</div>
+              </div>
+              <a class="btn btn-maps btn-sm" target="_blank" rel="noopener" href="${googleMapsStopUrl(s.zone)}">Maps</a>
+            </div>
+          </article>
+        `).join("")}
+      ` : ""}
+    `;
+  }
+
+  /* ==================== CONNECTION SETTINGS MODAL (YJV GESTIÓN) ==================== */
+  function openConnModal() {
+    document.getElementById("photoModalTitle").textContent = "Conexión con YJV Gestión (Modo Real)";
+    document.getElementById("photoModalBody").innerHTML = `
+      <p class="card-meta" style="margin-bottom:10px">
+        En Modo Real ya funcionan directo <strong>WhatsApp</strong>, <strong>PDF oficial</strong>, <strong>Google Calendar</strong> y <strong>Maps</strong> sin configurar nada.
+        Si además usas el servidor privado de Google Apps Script de YJV Gestión, puedes guardar aquí su enlace y clave:
+      </p>
+      <form id="connForm" style="display:flex;flex-direction:column;gap:8px">
+        <div class="field">
+          <label for="srvUrl">Dirección del servidor (Apps Script)</label>
+          <input id="srvUrl" name="url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(srvConfig.url)}">
+        </div>
+        <div class="field">
+          <label for="srvTok">Clave privada</label>
+          <input id="srvTok" name="token" type="password" value="${esc(srvConfig.token)}">
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-green">Guardar conexión</button>
+          <a class="btn btn-ghost btn-sm" href="../" target="_blank" rel="noopener">Abrir YJV Gestión</a>
+        </div>
+      </form>
+    `;
+    document.getElementById("photoModal").hidden = false;
+    document.getElementById("connForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      srvConfig = { url: fd.get("url").trim(), token: fd.get("token").trim() };
+      localStorage.setItem(SRV_KEY, JSON.stringify(srvConfig));
+      document.getElementById("photoModal").hidden = true;
+      showToast("Conexión de YJV Gestión guardada");
+    });
+  }
+
   /* ==================== WORKFLOW ACTIONS ==================== */
-  function createHaierDraft(leadId) {
+  function addVoiceLeadFromText(text) {
+    const parsed = parseVoiceLead(text);
+    const id = (isDemo() ? "SOL-VOZ-DEMO-" : "SOL-VOZ-") + (state.leads.length + 1);
+    state.leads.unshift({
+      id,
+      isHaierCase: false,
+      client: parsed.client,
+      phone: parsed.phone,
+      zone: parsed.zone,
+      equipment: parsed.equipment,
+      channel: "Dictado por voz",
+      status: "Pendiente",
+      notes: parsed.notes
+    });
+    saveState();
+    flashRoom("recepcion");
+    renderHUD();
+    renderOffice3D();
+    renderRoomBody();
+    showToast(`Solicitud por voz añadida: ${parsed.client}`);
+  }
+
+  function addVoiceLineFromText(text) {
+    const q = state.quotes.find(x => x.id === activeQuoteId);
+    if (!q || q.status !== "Borrador") return;
+    if (document.getElementById("quoteLineEditor")) saveOpenQuoteLines(true);
+    const line = parseVoiceLine(text);
+    q.lines.push(line);
+    saveState();
+    flashRoom("presupuestos");
+    renderRoomBody();
+    renderHUD();
+    showToast(`Partida añadida por voz: ${line.desc} (${euro(line.price)})`);
+  }
+
+  function createDraftFromLead(leadId) {
     const lead = state.leads.find(l => l.id === leadId);
     if (!lead) return;
     lead.status = "En presupuesto";
 
-    const id = lead.isHaierCase ? "PRES-DEMO-201" : `PRES-DEMO-${202 + state.quotes.length}`;
-    const existing = state.quotes.find(q => q.id === id);
-    if (!existing) {
+    const id = lead.isHaierCase
+      ? "PRES-DEMO-201"
+      : `${isDemo() ? "PRES-DEMO-" : "PRES-YJV-"}${202 + state.quotes.length}`;
+    if (!state.quotes.some(q => q.id === id)) {
       const lines = lead.isHaierCase
         ? [
             { desc: "Equipo Multisplit Haier 2×1 Geos R Plus (Demo)", qty: 1, price: 980 },
@@ -736,12 +1160,13 @@
             { desc: "Kit tubería frigorífica, soporte exterior y canaleta", qty: 1, price: 85 }
           ]
         : [
-            { desc: lead.equipment, qty: 1, price: 95 }
+            { desc: lead.equipment, qty: 1, price: lead.equipment.toLowerCase().includes("1×1") ? 250 : 120 }
           ];
       state.quotes.unshift({
         id,
         isHaierCase: lead.isHaierCase,
         client: lead.client,
+        phone: lead.phone || "",
         zone: lead.zone,
         title: lead.equipment,
         status: "Borrador",
@@ -750,7 +1175,7 @@
       });
     }
 
-    if (lead.isHaierCase) state.haierStage = "draft";
+    if (lead.isHaierCase && isDemo()) state.haierStage = "draft";
     saveState();
     flashRoom("presupuestos");
     pulseKPI("kpiPendingQuotes");
@@ -759,7 +1184,7 @@
     showToast(`Borrador ${id} creado en Presupuestos`);
   }
 
-  function saveOpenQuoteLines() {
+  function saveOpenQuoteLines(silent = false) {
     const q = state.quotes.find(x => x.id === activeQuoteId);
     if (!q) return;
     const rows = [...document.querySelectorAll("#quoteLineEditor .line-item")];
@@ -769,28 +1194,29 @@
       price: Math.max(0, Number(r.querySelector(".ql-price").value) || 0)
     })).filter(l => l.desc);
     saveState();
-    renderRoomBody();
-    renderHUD();
-    showToast("Cambios del borrador guardados");
+    if (!silent) {
+      renderRoomBody();
+      renderHUD();
+      showToast("Cambios del borrador guardados");
+    }
   }
 
   function simulateAcceptQuote(quoteId) {
     const q = state.quotes.find(x => x.id === quoteId);
     if (!q) return;
-    // Save latest edits if user edited inputs directly
     if (document.getElementById("quoteLineEditor") && q.status === "Borrador") {
-      saveOpenQuoteLines();
+      saveOpenQuoteLines(true);
     }
     q.status = "Aceptado";
     const t = quoteTotals(q);
 
-    // Create/update pending balance in Cobros
     const payId = q.isHaierCase ? "COB-HAIER-2X1" : `COB-${q.id}`;
     if (!state.payments.some(p => p.id === payId)) {
       state.payments.unshift({
         id: payId,
         isHaierCase: q.isHaierCase,
         client: q.client,
+        phone: q.phone || "",
         concept: `${q.title} (${q.id})`,
         total: t.total,
         advance: 0,
@@ -799,7 +1225,7 @@
       });
     }
 
-    if (q.isHaierCase) state.haierStage = "accepted";
+    if (q.isHaierCase && isDemo()) state.haierStage = "accepted";
     saveState();
     flashRoom("agenda");
     flashRoom("cobros");
@@ -808,19 +1234,39 @@
     renderHUD();
     renderOffice3D();
     renderRoomBody();
-    showToast(`Cliente aceptó ${q.id} (Demo) · Cobros y Agenda actualizados`);
+    showToast(isDemo() ? `Cliente aceptó ${q.id} (Demo) · Cobros y Agenda actualizados` : `Presupuesto ${q.id} aceptado · Cobros actualizado`);
   }
 
   function bindPanelEvents() {
     const btnBack = document.getElementById("btnBackQuotes");
     if (btnBack) btnBack.addEventListener("click", () => { activeQuoteId = null; renderRoomBody(); });
 
+    const btnVoiceLead = document.getElementById("btnVoiceLead");
+    const inputVoiceLead = document.getElementById("inputVoiceLead");
+    if (btnVoiceLead && inputVoiceLead) {
+      btnVoiceLead.addEventListener("click", () => startVoiceCapture(btnVoiceLead, inputVoiceLead, addVoiceLeadFromText));
+      document.getElementById("btnApplyVoiceLead").addEventListener("click", () => {
+        const val = inputVoiceLead.value.trim();
+        if (val) addVoiceLeadFromText(val);
+      });
+    }
+
+    const btnVoiceLine = document.getElementById("btnVoiceLine");
+    const inputVoiceLine = document.getElementById("inputVoiceLine");
+    if (btnVoiceLine && inputVoiceLine) {
+      btnVoiceLine.addEventListener("click", () => startVoiceCapture(btnVoiceLine, inputVoiceLine, addVoiceLineFromText));
+      document.getElementById("btnApplyVoiceLine").addEventListener("click", () => {
+        const val = inputVoiceLine.value.trim();
+        if (val) addVoiceLineFromText(val);
+      });
+    }
+
     const btnAddLine = document.getElementById("btnAddQuoteLine");
     if (btnAddLine) {
       btnAddLine.addEventListener("click", () => {
         const q = state.quotes.find(x => x.id === activeQuoteId);
         if (!q) return;
-        saveOpenQuoteLines();
+        saveOpenQuoteLines(true);
         q.lines.push({ desc: "Extra canaleta / metro adicional", qty: 1, price: 35 });
         saveState();
         renderRoomBody();
@@ -828,7 +1274,7 @@
     }
 
     const btnSaveLines = document.getElementById("btnSaveQuoteLines");
-    if (btnSaveLines) btnSaveLines.addEventListener("click", saveOpenQuoteLines);
+    if (btnSaveLines) btnSaveLines.addEventListener("click", () => saveOpenQuoteLines(false));
 
     const agendaForm = document.getElementById("agendaForm");
     if (agendaForm) {
@@ -836,22 +1282,22 @@
         e.preventDefault();
         const fd = new FormData(agendaForm);
         const title = fd.get("title").trim();
+        const zone = fd.get("zone").trim() || "Madrid";
         const date = fd.get("date");
         const slot = fd.get("slot");
-        const isHaier = title.toLowerCase().includes("haier") || state.haierStage === "accepted";
+        const isHaier = isDemo() && (title.toLowerCase().includes("haier") || state.haierStage === "accepted");
 
         state.appointments.unshift({
-          id: "CITA-DEMO-" + (state.appointments.length + 1),
+          id: (isDemo() ? "CITA-DEMO-" : "CITA-YJV-") + (state.appointments.length + 1),
           isHaierCase: isHaier,
-          client: isHaier ? "Alejandro Ruiz (Demo)" : "Cliente de prueba (Demo)",
-          zone: isHaier ? "Barrio del Pilar, Madrid" : "Madrid",
+          client: isHaier ? "Alejandro Ruiz (Demo)" : (isDemo() ? "Cliente de prueba (Demo)" : "Cliente YJV"),
+          zone,
           title,
           date,
           slot,
           status: "Programada"
         });
 
-        // Update Taller automatically
         if (isHaier && !state.workshopJobs.some(j => j.isHaierCase)) {
           state.workshopJobs.unshift({
             id: "TAL-HAIER-2X1",
@@ -869,22 +1315,51 @@
             photos: ["interior", "exterior", "tuberia"]
           });
           state.haierStage = "scheduled";
+        } else if (!isDemo()) {
+          state.workshopJobs.unshift({
+            id: "TAL-YJV-" + (state.workshopJobs.length + 1),
+            isHaierCase: false,
+            client: zone,
+            title,
+            date,
+            status: "Programado",
+            materials: [
+              { name: "Tubería cobre aislada + desagüe", done: false },
+              { name: "Soportes unidad exterior", done: false }
+            ],
+            photos: ["interior", "exterior", "tuberia"]
+          });
         }
 
         saveState();
         flashRoom("taller");
-        flashRoom("agenda");
+        flashRoom("furgoneta");
         pulseKPI("kpiVisitsToday");
         renderHUD();
         renderOffice3D();
         renderRoomBody();
-        showToast("Cita de prueba guardada · Taller actualizado (sin envío real)");
+        showToast(isDemo() ? "Cita guardada · Taller y Furgoneta actualizados (sin envío real)" : "Cita guardada · Ya puedes abrirla en Google Calendar o Furgoneta");
       });
     }
   }
 
   /* ==================== GLOBAL EVENTS ==================== */
   document.addEventListener("click", (e) => {
+    const modeBtn = e.target.closest("[data-app-mode]");
+    if (modeBtn) {
+      const nextMode = modeBtn.dataset.appMode;
+      if (nextMode !== appMode) {
+        appMode = nextMode;
+        state = loadModeState(appMode);
+        activeQuoteId = null;
+        closeRoom();
+        renderHUD();
+        renderOffice3D();
+        showToast(isDemo() ? "Modo Demo activado (datos de prueba)" : "Modo Real activado (WhatsApp, PDF, Calendar y Maps)");
+      }
+      return;
+    }
+
     const openRoomBtn = e.target.closest("[data-open-room]");
     if (openRoomBtn) {
       openRoom(openRoomBtn.dataset.openRoom);
@@ -893,7 +1368,7 @@
 
     const createDraftBtn = e.target.closest("[data-create-draft]");
     if (createDraftBtn) {
-      createHaierDraft(createDraftBtn.dataset.createDraft);
+      createDraftFromLead(createDraftBtn.dataset.createDraft);
       return;
     }
 
@@ -926,7 +1401,7 @@
     const pdfBtn = e.target.closest("[data-pdf-quote]");
     if (pdfBtn) {
       const q = state.quotes.find(x => x.id === pdfBtn.dataset.pdfQuote);
-      if (q) downloadSamplePDF(q);
+      if (q) generatePDF(q, !isDemo());
       return;
     }
 
@@ -934,7 +1409,7 @@
     if (simSendBtn) {
       const q = state.quotes.find(x => x.id === simSendBtn.dataset.simSend);
       if (q) {
-        if (document.getElementById("quoteLineEditor")) saveOpenQuoteLines();
+        if (document.getElementById("quoteLineEditor")) saveOpenQuoteLines(true);
         q.status = "Enviado";
         saveState();
         renderHUD();
@@ -956,7 +1431,7 @@
       const j = state.workshopJobs.find(x => x.id === id);
       if (j) {
         j.status = st;
-        if (j.isHaierCase && st === "Finalizado") state.haierStage = "done";
+        if (j.isHaierCase && st === "Finalizado" && isDemo()) state.haierStage = "done";
         saveState();
         flashRoom("taller");
         renderHUD();
@@ -977,12 +1452,12 @@
           p.advance = adv;
           p.paid = adv;
           p.status = "Anticipo 30% recibido";
-          showToast(`Anticipo de ${euro(adv)} registrado (Demo)`);
+          showToast(`Anticipo de ${euro(adv)} registrado`);
         } else {
           p.paid = p.total;
           p.status = "Cobrado completo";
-          if (p.isHaierCase && state.haierStage === "scheduled") state.haierStage = "done";
-          showToast(`Pago completo registrado (Demo)`);
+          if (p.isHaierCase && state.haierStage === "scheduled" && isDemo()) state.haierStage = "done";
+          showToast("Pago completo registrado");
         }
         saveState();
         flashRoom("cobros");
@@ -997,7 +1472,7 @@
     const photoBtn = e.target.closest("[data-open-photo]");
     if (photoBtn) {
       const [kind, title] = photoBtn.dataset.openPhoto.split("|");
-      document.getElementById("photoModalTitle").textContent = `${title} · Foto de ejemplo (Demo)`;
+      document.getElementById("photoModalTitle").textContent = `${title} · Foto de ejemplo`;
       document.getElementById("photoModalBody").innerHTML = samplePhotoSVG(kind);
       document.getElementById("photoModal").hidden = false;
       return;
@@ -1017,6 +1492,7 @@
 
   document.getElementById("btnCloseSheet").addEventListener("click", closeRoom);
   document.getElementById("sheetBackdrop").addEventListener("click", closeRoom);
+  document.getElementById("btnConnSettings").addEventListener("click", openConnModal);
   document.getElementById("btnClosePhoto").addEventListener("click", () => {
     document.getElementById("photoModal").hidden = true;
   });
@@ -1025,7 +1501,7 @@
   });
 
   document.getElementById("btnResetDemo").addEventListener("click", () => {
-    state = seedState();
+    state = seedDemoState();
     saveState();
     closeRoom();
     renderHUD();
