@@ -16,8 +16,8 @@
   <meta property="og:image:height" content="630">
   <link rel="icon" href="assets/yjv.png" type="image/png">
   <link rel="preload" href="assets/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css">
-  <script src="menu.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=2">
+  <script src="menu.js?v=2" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -31,6 +31,8 @@
     <symbol id="i-tools" viewBox="0 0 24 24"><path d="m14.8 6.8 2.4 2.4 3.1-3.1a5.5 5.5 0 0 1-7.1 7.1l-6.8 6.7a2 2 0 0 1-2.8-2.8l6.7-6.8a5.5 5.5 0 0 1 7.1-7.1l-2.6 3.6Z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-facebook" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M14 21v-8h2.9l.4-3H14V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9a22 22 0 0 0-2.5-.1c-2.5 0-4.3 1.5-4.3 4.4V10H8v3h2.5v8H14Z"/></symbol>
   </svg>
 
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -46,6 +48,10 @@
         <a href="#servicios">Servicios</a>
         <a href="#trabajos">Trabajos</a>
         <a href="#contacto">Contacto</a>
+        <div class="nav-socials">
+          <a href="https://www.facebook.com/people/YJV-CLIMA-Y-comfort/61556185442507/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><svg class="icon" aria-hidden="true"><use href="#i-facebook"></use></svg><span>Facebook</span></a>
+          <a href="https://www.instagram.com/instalaciones_yvg/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><svg class="icon" aria-hidden="true"><use href="#i-instagram"></use></svg><span>Instagram</span></a>
+        </div>
       </nav>
     </div>
   </header>
@@ -216,7 +222,11 @@
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <p>© 2026 YJV Clima y Confort</p>
-      <a href="https://yjvclimayconfort.es/">Visitar web oficial <svg class="icon" aria-hidden="true"><use href="#i-diagonal"></use></svg></a>
+      <div class="footer-links">
+        <a href="https://www.facebook.com/people/YJV-CLIMA-Y-comfort/61556185442507/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-facebook"></use></svg> Facebook</a>
+        <a href="https://www.instagram.com/instalaciones_yvg/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-instagram"></use></svg> Instagram</a>
+        <a href="https://yjvclimayconfort.es/">Visitar web oficial <svg class="icon" aria-hidden="true"><use href="#i-diagonal"></use></svg></a>
+      </div>
     </div>
   </footer>
 </body>

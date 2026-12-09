@@ -15,7 +15,7 @@ menuToggle.addEventListener("click", () => {
 });
 
 nav.addEventListener("click", (event) => {
-  if (event.target.closest("a")) closeMenu();
+  if (event.target.closest('a[href^="#"]')) closeMenu();
 });
 
 header.addEventListener("keydown", (event) => {
