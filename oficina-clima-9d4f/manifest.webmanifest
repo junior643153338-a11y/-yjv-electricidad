@@ -1,0 +1,10 @@
+{
+  "name": "Oficina Virtual — YJV Clima y Confort",
+  "short_name": "Oficina Clima",
+  "description": "Oficina virtual de climatización de YJV Clima y Confort en Madrid: presupuestos, citas, garantías y gestión.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0f4c81",
+  "lang": "es"
+}
