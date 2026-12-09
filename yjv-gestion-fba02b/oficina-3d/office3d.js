@@ -30,10 +30,12 @@
     return left + right + top;
   }
 
-  // Stylized 3D character with torso, head, chair/shadow & floating "Demo" activity badge
-  function character3D(x, y, shirtColor, accentColor, name, roomKey, isBusy = false) {
+  // Stylized 3D character with torso, head, chair/shadow & floating activity badge
+  function character3D(x, y, shirtColor, accentColor, name, roomKey, isBusy = false, isDemo = true) {
     const [cx, cy] = iso(x, y, 0);
     const busyCls = isBusy ? "is-busy" : "";
+    const tagText = isDemo ? `${name} · Demo` : name;
+    const tagW = isDemo ? 66 : 48;
     return `
       <g class="char-bob ${busyCls}" data-char-room="${roomKey}">
         <ellipse cx="${cx}" cy="${cy + 2}" rx="12" ry="6" fill="rgba(0,0,0,0.36)"/>
@@ -46,11 +48,11 @@
         <!-- Head -->
         <circle cx="${cx}" cy="${cy - 38}" r="7.2" fill="#f3c9a6" stroke="#0d1218" stroke-width="0.8"/>
         <path d="M${cx - 7} ${cy - 39} Q${cx} ${cy - 48} ${cx + 7} ${cy - 39} Z" fill="#1e293b"/>
-        <!-- Demo activity tag -->
+        <!-- Activity tag -->
         <g transform="translate(${cx}, ${cy - 54})">
-          <rect x="-32" y="-11" width="64" height="16" rx="8" fill="rgba(13,18,24,0.88)" stroke="${isBusy ? "#38bdf8" : "rgba(148,179,212,0.4)"}" stroke-width="1"/>
-          <circle cx="-23" cy="-3" r="2.7" fill="${isBusy ? "#4ade80" : "#7dd3fc"}"/>
-          <text x="3" y="0" text-anchor="middle" fill="#f1f5f9" font-size="8.2" font-weight="700">${name} · Demo</text>
+          <rect x="${-tagW / 2}" y="-11" width="${tagW}" height="16" rx="8" fill="rgba(13,18,24,0.88)" stroke="${isBusy ? "#38bdf8" : "rgba(148,179,212,0.4)"}" stroke-width="1"/>
+          <circle cx="${-tagW / 2 + 9}" cy="-3" r="2.7" fill="${isBusy ? "#4ade80" : "#7dd3fc"}"/>
+          <text x="4" y="0" text-anchor="middle" fill="#f1f5f9" font-size="8.2" font-weight="700">${tagText}</text>
         </g>
       </g>
     `;
@@ -133,7 +135,8 @@
       alerts = {},
       flashes = {},
       counts = {},
-      tallerBusy = false
+      tallerBusy = false,
+      isDemo = true
     } = opts;
 
     const roomFloor = (key, x, y, dx, dy, baseFill, wallBack = false, wallLeft = false) => {
@@ -193,7 +196,7 @@
         ${box(92, 14, 0, 18, 22, 28, GRAPHITE)}
         <!-- Glass divider right -->
         ${box(118, 12, 0, 2, 108, 34, ICE_GLASS)}
-        ${character3D(55, 68, "#0ea5e9", "#e0f2fe", "Marcos", "presupuestos", !!alerts.presupuestos)}
+        ${character3D(55, 68, "#0ea5e9", "#e0f2fe", "Marcos", "presupuestos", !!alerts.presupuestos, isDemo)}
         ${roomLabel(60, 106, "Presupuestos", counts.presupuestos || "", selectedRoom === "presupuestos" || alerts.presupuestos)}
       </g>
     `;
@@ -212,7 +215,7 @@
         ${box(164, 42, 16, 22, 14, 2, SCREEN)}
         <!-- Glass divider right -->
         ${box(233, 12, 0, 2, 108, 34, ICE_GLASS)}
-        ${character3D(176, 80, "#6366f1", "#e0e7ff", "Lucía", "agenda", !!alerts.agenda)}
+        ${character3D(176, 80, "#6366f1", "#e0e7ff", "Lucía", "agenda", !!alerts.agenda, isDemo)}
         ${roomLabel(178, 108, "Agenda", counts.agenda || "", selectedRoom === "agenda" || alerts.agenda)}
       </g>
     `;
@@ -229,7 +232,7 @@
         ${box(324, 16, 16, 20, 16, 12, { top: "#f8fafc", left: "#bae6fd", right: "#7dd3fc" })}
         <!-- 3D Outdoor Condenser Unit (Unidad Exterior) -->
         ${outdoorUnit3D(296, 56, 0, tallerBusy || !!alerts.taller)}
-        ${character3D(268, 76, "#c08752", "#fef3c7", "Raúl", "taller", tallerBusy || !!alerts.taller)}
+        ${character3D(268, 76, "#c08752", "#fef3c7", "Raúl", "taller", tallerBusy || !!alerts.taller, isDemo)}
         ${roomLabel(298, 108, "Taller", counts.taller || "", selectedRoom === "taller" || alerts.taller)}
       </g>
     `;
@@ -262,7 +265,7 @@
         })()}
         <!-- Glass divider right -->
         ${box(178, 140, 0, 2, 108, 28, ICE_GLASS)}
-        ${character3D(84, 154, "#38bdf8", "#082f49", "Elena", "recepcion", !!alerts.recepcion)}
+        ${character3D(84, 154, "#38bdf8", "#082f49", "Elena", "recepcion", !!alerts.recepcion, isDemo)}
         ${roomLabel(92, 232, "Recepción", counts.recepcion || "", selectedRoom === "recepcion" || alerts.recepcion)}
       </g>
     `;
@@ -277,13 +280,45 @@
         ${box(274, 174, 16, 10, 10, 5, { top: "#4ade80", left: "#22c55e", right: "#15803d" })}
         <!-- Safe / Caja fuerte -->
         ${box(314, 152, 0, 24, 24, 24, GRAPHITE)}
-        ${character3D(258, 206, "#10b981", "#d1fae5", "Sofía", "cobros", !!alerts.cobros)}
+        ${character3D(258, 206, "#10b981", "#d1fae5", "Sofía", "cobros", !!alerts.cobros, isDemo)}
         ${roomLabel(272, 236, "Cobros", counts.cobros || "", selectedRoom === "cobros" || alerts.cobros)}
       </g>
     `;
 
+    // 6. FURGONETA 3D (parked outside Taller door: x 372..444, y 86..176)
+    const furgoneta = `
+      <g class="${roomCls("furgoneta")}" data-room="furgoneta">
+        <!-- Exterior parking bay slab -->
+        ${box(366, 72, -10, 86, 114, 10, { top: "#161f2b", left: "#0f1620", right: "#0a0f16" })}
+        ${poly([[372, 78, 0.5], [446, 78, 0.5], [446, 180, 0.5], [372, 180, 0.5]], "url(#iceGlowGrad)", "none", 0, `class="room-floor-hl" opacity="0"`)}
+        ${poly([[372, 78, 0.5], [446, 78, 0.5], [446, 180, 0.5], [372, 180, 0.5]], "none", "rgba(125,211,252,0.45)", 1.3, `class="room-rim" stroke-dasharray="6 4"`)}
+        <!-- Van shadow -->
+        ${poly([[386, 94, 0.6], [430, 94, 0.6], [430, 164, 0.6], [386, 164, 0.6]], "rgba(0,0,0,0.42)")}
+        <!-- Wheels -->
+        ${box(384, 104, 0, 8, 12, 8, { top: "#1e293b", left: "#0f172a", right: "#020617" })}
+        ${box(384, 142, 0, 8, 12, 8, { top: "#1e293b", left: "#0f172a", right: "#020617" })}
+        ${box(422, 104, 0, 8, 12, 8, { top: "#1e293b", left: "#0f172a", right: "#020617" })}
+        ${box(422, 142, 0, 8, 12, 8, { top: "#1e293b", left: "#0f172a", right: "#020617" })}
+        <!-- Van cargo body (white + ice blue stripe) -->
+        ${box(386, 94, 5, 42, 48, 28, { top: "#f1f5f9", left: "#cbd5e1", right: "#94a3b8" })}
+        <!-- Ice-blue branding stripe on side -->
+        ${poly([[428.3, 96, 14], [428.3, 140, 14], [428.3, 140, 21], [428.3, 96, 21]], "#0ea5e9")}
+        <!-- Van cab (front) -->
+        ${box(388, 142, 5, 38, 18, 22, { top: "#e2e8f0", left: "#cbd5e1", right: "#94a3b8" })}
+        <!-- Windshield -->
+        ${poly([[392, 160.3, 16], [422, 160.3, 16], [422, 160.3, 25], [392, 160.3, 25]], "#0ea5e9", "#bae6fd", 0.9)}
+        <!-- Headlights -->
+        ${poly([[391, 160.4, 9], [398, 160.4, 9], [398, 160.4, 13], [391, 160.4, 13]], "#fde047")}
+        ${poly([[416, 160.4, 9], [423, 160.4, 9], [423, 160.4, 13], [416, 160.4, 13]], "#fde047")}
+        <!-- Roof ladder / copper pipe rack -->
+        ${box(394, 98, 33, 6, 40, 3, { top: "#d98b4e", left: "#b45309", right: "#92400e" })}
+        ${box(414, 98, 33, 6, 40, 3, { top: "#64748b", left: "#475569", right: "#334155" })}
+        ${roomLabel(412, 174, "Furgoneta", counts.furgoneta || "", selectedRoom === "furgoneta" || alerts.furgoneta)}
+      </g>
+    `;
+
     return `
-      <svg viewBox="0 0 1020 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plano isométrico 3D de la Oficina de YJV Gestión">
+      <svg viewBox="0 0 1080 650" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plano isométrico 3D de la Oficina de YJV Gestión">
         <defs>
           <radialGradient id="iceGlowGrad" cx="50%" cy="50%" r="60%">
             <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.52"/>
@@ -294,6 +329,7 @@
         ${presupuestos}
         ${agenda}
         ${taller}
+        ${furgoneta}
         ${midGlass}
         ${recepcion}
         ${cobros}
@@ -335,7 +371,8 @@
         presupuestos: { x: 110, y: 55 },
         agenda: { x: 0, y: 65 },
         taller: { x: -110, y: 45 },
-        cobros: { x: -85, y: -55 }
+        cobros: { x: -85, y: -55 },
+        furgoneta: { x: -165, y: -10 }
       };
       const o = offsets[roomKey];
       if (!o) return;
