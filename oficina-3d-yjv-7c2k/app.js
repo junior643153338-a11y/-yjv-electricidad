@@ -4,6 +4,7 @@
   const DEMO_KEY = "yjv_oficina_3d_demo_v1";
   const REAL_KEY = "yjv_oficina_3d_real_v1";
   const SRV_KEY = "yjv_oficina_3d_srv_v1";
+  const MODE_KEY = "yjv_oficina_3d_mode_v1";
   const COMPANY = {
     name: "YJV Clima y Confort",
     address: "Calle Ribadavia 31, Local 4, 28029 Madrid",
@@ -159,7 +160,22 @@
     }
   }
 
-  let appMode = "demo"; // "demo" | "real"
+  function resolveInitialMode() {
+    try {
+      const param = new URLSearchParams(window.location.search).get("modo");
+      if (param === "real" || param === "demo") {
+        localStorage.setItem(MODE_KEY, param);
+        return param;
+      }
+      const saved = localStorage.getItem(MODE_KEY);
+      if (saved === "real" || saved === "demo") return saved;
+    } catch {
+      // ignore
+    }
+    return "demo";
+  }
+
+  let appMode = resolveInitialMode(); // "demo" | "real"
   let state = loadModeState(appMode);
   let srvConfig = loadSrvConfig();
   let selectedRoom = null;
@@ -1350,6 +1366,7 @@
       const nextMode = modeBtn.dataset.appMode;
       if (nextMode !== appMode) {
         appMode = nextMode;
+        try { localStorage.setItem(MODE_KEY, appMode); } catch {}
         state = loadModeState(appMode);
         activeQuoteId = null;
         closeRoom();
