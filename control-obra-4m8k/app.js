@@ -1415,7 +1415,7 @@
         '<button type="button" class="btn btn-outline btn-sm" id="btn-add-ocr-line">+ Añadir línea</button></div>';
 
       html += '<div id="ocr-lines-box"></div>';
-      html += '<div id="ocr-totals-box" class="card" style="background:#f8fafc;margin-top:8px"></div>';
+      html += '<div id="ocr-totals-box" class="card" style="background:var(--surface-2);margin-top:8px"></div>';
       html += '<button type="submit" class="btn btn-green btn-block btn-lg mt-8">Confirmar y guardar documento</button>';
       html += '</form>';
       return html;
@@ -1475,7 +1475,7 @@
         const conIva = Core.round2(sinIva * (1 + iva / 100));
         totalsBox.innerHTML = hasPrice
           ? '<div style="display:flex;justify-content:space-between"><span>Base imponible (sin IVA):</span><strong>' + eur(sinIva) + '</strong></div>' +
-            '<div style="display:flex;justify-content:space-between;margin-top:4px"><span>Total con IVA (' + iva + '%):</span><strong style="color:var(--navy)">' + eur(conIva) + '</strong></div>'
+            '<div style="display:flex;justify-content:space-between;margin-top:4px"><span>Total con IVA (' + iva + '%):</span><strong style="color:var(--cyan)">' + eur(conIva) + '</strong></div>'
           : '<div class="muted">Sin importes todavía (válido para albaranes; podrás añadir precios al vincular la factura).</div>';
       }
 
@@ -1604,7 +1604,7 @@
     if (rec.faltantesPorComprar.length > 0) {
       html += '<div class="form-group"><label class="form-label">Cantidad incompleta en factura (sigue pendiente de comprar):</label>';
       rec.faltantesPorComprar.forEach(function (f) {
-        html += '<div class="ocr-line-card" style="border-color:#fca5a5;background:#fef2f2">' +
+        html += '<div class="ocr-line-card" style="border-color:rgba(244,63,94,0.45);background:var(--red-bg)">' +
           '<strong>' + esc(f.material) + '</strong>' +
           '<div class="card-meta">' + esc(getObraName(f.obraId)) + ' · Pedido: <strong>' + f.cantidadPedida + '</strong> · En factura: <strong>' + f.cantidadEnFactura + '</strong></div>' +
           '<div style="color:var(--red);font-weight:800;margin-top:4px">Falta por comprar: ' + f.cantidadFaltante + ' ' + esc(f.unidad) + '</div></div>';
@@ -1615,7 +1615,7 @@
     if (rec.sinIncluirEnFactura.length > 0) {
       html += '<div class="form-group"><label class="form-label">En «Compra en curso» pero NO venían en esta factura:</label>';
       rec.sinIncluirEnFactura.forEach(function (m) {
-        html += '<div class="ocr-line-card" style="border-color:#fcd34d;background:#fffbeb">' +
+        html += '<div class="ocr-line-card" style="border-color:rgba(245,158,11,0.45);background:var(--amber-bg)">' +
           '<strong>' + esc(m.material) + '</strong>' +
           '<div class="card-meta">' + esc(getObraName(m.obraId)) + ' · Sigue faltando por comprar: <strong>' + m.cantidadFaltante + ' ' + esc(m.unidad) + '</strong></div></div>';
       });
@@ -1625,7 +1625,7 @@
     if (rec.cubiertos.length > 0) {
       html += '<div class="form-group"><label class="form-label">Pedidos cubiertos (pasan a «Pendiente de recibir»):</label>';
       rec.cubiertos.forEach(function (c) {
-        html += '<div class="ocr-line-card" style="border-color:#86efac;background:#f0fdf4">' +
+        html += '<div class="ocr-line-card" style="border-color:rgba(16,185,129,0.45);background:var(--green-bg)">' +
           '<strong>' + esc(c.material) + '</strong>' +
           '<div class="card-meta">' + esc(getObraName(c.obraId)) + ' · ' + c.cantidadEnFactura + ' ' + esc(c.unidad) + ' cubiertos</div></div>';
       });
@@ -1651,7 +1651,7 @@
       return h.entidadId === compraId || docs.some(function (d) { return d.id === h.entidadId; });
     });
 
-    let html = '<div class="card" style="background:#f8fafc"><strong>' + esc(compra.proveedor) + '</strong>' +
+    let html = '<div class="card" style="background:var(--surface-2)"><strong>' + esc(compra.proveedor) + '</strong>' +
       '<div class="card-meta">Registrado por ' + esc(getUserName(compra.createdBy)) + ' · ' + fmtDateTime(compra.createdAt) + '</div>' +
       (compra.notas ? '<div class="card-meta mt-8">' + esc(compra.notas) + '</div>' : '') + '</div>';
 
@@ -1806,7 +1806,7 @@
         html += '<div class="card">';
         html += '<div class="card-header"><div><h3 class="card-title">' + esc(doc.proveedor) + '</h3>' +
           '<div class="card-meta">' + esc(doc.numero) + ' · ' + fmtDate(doc.fecha) + ' · ' + esc(obraNames) + '</div></div>' +
-          '<div style="text-align:right"><div style="font-size:16px;font-weight:800;color:var(--navy)">' + eur(doc.totalConIva) + '</div>' +
+          '<div style="text-align:right"><div style="font-size:17px;font-weight:800;color:var(--cyan);font-family:var(--font-display)">' + eur(doc.totalConIva) + '</div>' +
           '<div class="small muted">Base ' + eur(doc.totalSinIva) + (ivaAmt !== null ? ' + IVA ' + eur(ivaAmt) : '') + '</div></div></div>';
 
         if (comp && comp.lines.length > 0) {
