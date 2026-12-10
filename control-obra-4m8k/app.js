@@ -2216,18 +2216,18 @@
     document.body.setAttribute('data-ai-mode', mode);
 
     const visibleObras = Core.getVisibleObras(state, user);
-    const visibleCompras = state.compras.filter(function (c) {
-      return c.lineas.some(function (l) { return Core.canAccessObra(user, l.obraId); });
+    const visibleCompras = (state.compras || []).filter(function (c) {
+      return (c.lines || []).some(function (l) { return Core.canAccessObra(user, l.obraId); });
     });
-    const visiblePends = state.pendientes.filter(function (p) {
+    const visiblePends = (state.pendientes || []).filter(function (p) {
       return p.estado !== 'cerrado' && Core.canAccessObra(user, p.obraId);
     });
 
-    if (mode === 'jefe') {
+    if (mode === 'jefe' && user.permissions.canAdmin) {
       const m = Core.getDashboardMetrics(state, user, {});
-      const facturas = state.documentos.filter(function (d) { return d.tipo === 'factura'; });
+      const facturas = (state.documentos || []).filter(function (d) { return d.tipo === 'factura'; });
       const conFoto = facturas.filter(function (d) { return (d.fotos && d.fotos.length) || d.fileDataUrl; }).length;
-      const difs = m.diferencias.length;
+      const difs = (m.discrepancies || []).length;
 
       left.innerHTML =
         '<div class="ai-panel">' +
@@ -2333,9 +2333,9 @@
     }
 
     if (mode === 'compras') {
-      const pendComprar = visiblePends.filter(function (p) { return p.estado === 'pendiente_comprar' && !p.compraEnCurso; }).length;
-      const enCurso = visiblePends.filter(function (p) { return p.estado === 'pendiente_comprar' && p.compraEnCurso; }).length;
-      const totalDocs = state.documentos.length;
+      const pendComprar = visiblePends.filter(function (p) { return p.tipo === 'pendiente_comprar' && !p.compraEnCurso; }).length;
+      const enCurso = visiblePends.filter(function (p) { return p.tipo === 'pendiente_comprar' && p.compraEnCurso; }).length;
+      const totalDocs = (state.documentos || []).length;
 
       left.innerHTML =
         '<div class="ai-panel">' +
@@ -2502,7 +2502,7 @@
     const user = currentUser();
     renderHeader();
     renderNav();
-    renderAiSidePanels(user);
+    try { renderAiSidePanels(user); } catch (e) { /* keep main UI safe */ }
 
     const main = document.getElementById('main-content');
     if (ui.activeTab === 'recibir') renderRecibir(main, user);

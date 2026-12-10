@@ -1418,18 +1418,40 @@ body::before {
   display: none;
 }
 
-@media (min-width: 1020px) {
+@media (min-width: 860px) {
+  .app-shell {
+    max-width: 520px;
+  }
+
   .ai-side {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 16px;
+    gap: 14px;
     position: fixed;
-    top: 24px;
-    bottom: 24px;
-    width: clamp(200px, calc((100vw - 590px) / 2 - 28px), 310px);
+    top: 20px;
+    bottom: 20px;
+    width: clamp(150px, calc((100vw - 556px) / 2 - 18px), 310px);
     z-index: 2;
     pointer-events: none;
+  }
+
+  .ai-side-left {
+    left: 14px;
+  }
+
+  .ai-side-right {
+    right: 14px;
+  }
+}
+
+@media (min-width: 1220px) {
+  .app-shell {
+    max-width: 600px;
+  }
+
+  .ai-side {
+    width: clamp(220px, calc((100vw - 644px) / 2 - 24px), 320px);
   }
 
   .ai-side-left {
