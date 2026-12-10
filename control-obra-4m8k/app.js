@@ -928,22 +928,39 @@
 
   function renderPendientes(container, user) {
     const all = Core.getVisiblePendientes(state, user);
-    const toBuy = all.filter(function (p) { return p.estado === 'abierto' && p.tipo === 'pendiente_comprar'; });
+    const toBuyAll = all.filter(function (p) { return p.estado === 'abierto' && p.tipo === 'pendiente_comprar'; });
+    const toBuyPending = toBuyAll.filter(function (p) { return !p.compraEnCurso; });
+    const inProgress = toBuyAll.filter(function (p) { return Boolean(p.compraEnCurso); });
     const toRec = all.filter(function (p) { return p.estado === 'abierto' && p.tipo === 'pendiente_recibir'; });
     const closed = all.filter(function (p) { return p.estado === 'cerrado'; });
 
     let html = '<div class="section-header"><h1 class="section-title">Lista de pendientes</h1></div>';
     html += '<div class="pill-row">';
-    html += '<button type="button" class="pill' + (ui.pendFilter === 'pendiente_comprar' ? ' active' : '') + '" data-pf="pendiente_comprar">Pendiente comprar (' + toBuy.length + ')</button>';
+    html += '<button type="button" class="pill' + (ui.pendFilter === 'pendiente_comprar' ? ' active' : '') + '" data-pf="pendiente_comprar">Pendiente comprar (' + toBuyPending.length + ')</button>';
+    html += '<button type="button" class="pill' + (ui.pendFilter === 'en_curso' ? ' active' : '') + '" data-pf="en_curso">Compra en curso (' + inProgress.length + ')</button>';
     html += '<button type="button" class="pill' + (ui.pendFilter === 'pendiente_recibir' ? ' active' : '') + '" data-pf="pendiente_recibir">Pendiente recibir (' + toRec.length + ')</button>';
     html += '<button type="button" class="pill' + (ui.pendFilter === 'cerrado' ? ' active' : '') + '" data-pf="cerrado">Cerrados (' + closed.length + ')</button>';
     html += '</div>';
+
+    if (ui.pendFilter === 'en_curso' && (user.permissions.canBuy || user.permissions.canAdmin)) {
+      html += '<div class="alert-banner alert-amber">' +
+        '<div><strong>Compra en curso:</strong> al subir la factura, la app compara automáticamente con estos pedidos y te avisa si falta algo por comprar.</div>' +
+        '<div class="quick-actions-grid" style="margin-bottom:0">' +
+        '<label class="cam-trigger-label amber">' + CAM_ICON + '<span>Foto a factura</span>' +
+        '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="inprog-cam-factura"></label>' +
+        '<button type="button" class="btn btn-primary" id="inprog-btn-ocr">Subir PDF / OCR</button>' +
+        '</div></div>';
+    }
 
     if (ui.pendFilter === 'pendiente_recibir') {
       html += '<div class="alert-banner alert-blue"><strong>Ya comprado — no volver a comprar.</strong> Estos materiales ya tienen compra o albarán; el aviso se cerrará automáticamente cuando un trabajador confirme que llegó toda la cantidad.</div>';
     }
 
-    const list = ui.pendFilter === 'pendiente_comprar' ? toBuy : (ui.pendFilter === 'pendiente_recibir' ? toRec : closed);
+    const list = ui.pendFilter === 'pendiente_comprar'
+      ? toBuyPending
+      : (ui.pendFilter === 'en_curso'
+        ? inProgress
+        : (ui.pendFilter === 'pendiente_recibir' ? toRec : closed));
 
     if (list.length === 0) {
       html += '<div class="empty-state">No hay elementos en esta sección.</div>';
@@ -952,11 +969,15 @@
         const badge = p.estado === 'cerrado'
           ? '<span class="badge badge-green">Cerrado</span>'
           : (p.tipo === 'pendiente_comprar'
-            ? '<span class="badge badge-red">Pendiente de comprar</span>'
+            ? (p.compraEnCurso
+              ? '<span class="badge badge-amber">Compra en curso</span>'
+              : '<span class="badge badge-red">Pendiente de comprar</span>')
             : '<span class="badge badge-blue">Pendiente de recibir</span>');
 
         html += '<div class="card">';
-        html += '<div class="card-header"><div><h3 class="card-title">' + esc(p.material) + '</h3>' +
+        html += '<div class="card-header"><div><h3 class="card-title">' +
+          (p.urgencia === 'urgente' && p.estado === 'abierto' ? '<span class="badge badge-red" style="margin-right:6px">URGENTE</span>' : '') +
+          esc(p.material) + '</h3>' +
           '<div class="card-meta">' + esc(getObraName(p.obraId)) + ' · ' + esc(p.oficio) + '</div></div>' + badge + '</div>';
 
         html += '<div class="card-meta"><strong>Cantidad:</strong> ' +
@@ -981,7 +1002,17 @@
         }
 
         if (p.estado === 'abierto' && p.tipo === 'pendiente_comprar' && (user.permissions.canBuy || user.permissions.canAdmin)) {
-          html += '<button type="button" class="btn btn-amber btn-block mt-12" data-mark-bought="' + esc(p.id) + '">Marcar como comprado</button>';
+          if (p.compraEnCurso) {
+            html += '<div class="big-action-pair">' +
+              '<button type="button" class="btn btn-amber" data-mark-bought="' + esc(p.id) + '">Marcar comprado</button>' +
+              '<button type="button" class="btn btn-outline" data-toggle-inprog="' + esc(p.id) + '|0">Quitar de en curso</button>' +
+              '</div>';
+          } else {
+            html += '<div class="big-action-pair">' +
+              '<button type="button" class="btn btn-primary" data-toggle-inprog="' + esc(p.id) + '|1">Compra en curso</button>' +
+              '<button type="button" class="btn btn-amber" data-mark-bought="' + esc(p.id) + '">Marcar comprado</button>' +
+              '</div>';
+          }
         }
         if (p.estado === 'abierto' && p.tipo === 'pendiente_recibir' && p.compraId && (user.permissions.canReceive || user.permissions.canAdmin) && Core.canAccessObra(user, p.obraId)) {
           html += '<div class="big-action-pair">' +
@@ -1009,6 +1040,38 @@
         openMarkBoughtModal(user, btn.getAttribute('data-mark-bought'));
       });
     });
+
+    container.querySelectorAll('[data-toggle-inprog]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const parts = btn.getAttribute('data-toggle-inprog').split('|');
+        const nextVal = parts[1] === '1';
+        try {
+          Core.setPendingInProgress(state, user, parts[0], nextVal);
+          saveState();
+          toast(nextVal ? 'Marcado como «Compra en curso».' : 'Devuelto a «Pendiente comprar».', 'success');
+          if (nextVal) ui.pendFilter = 'en_curso';
+          render();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+    });
+
+    const inprogCam = document.getElementById('inprog-cam-factura');
+    if (inprogCam) {
+      const defObraIp = Core.getVisibleObras(state, user)[0];
+      inprogCam.addEventListener('change', function (ev) {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (f) processFacturaPhotoWithOcr(user, f, defObraIp ? defObraIp.id : '');
+      });
+    }
+    const inprogOcr = document.getElementById('inprog-btn-ocr');
+    if (inprogOcr) {
+      inprogOcr.addEventListener('click', function () {
+        openOcrUploadModal(user, null);
+      });
+    }
 
     container.querySelectorAll('[data-quick-receive]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1516,11 +1579,66 @@
           });
           saveState();
           closeModal();
-          toast(res.linked ? 'Documento vinculado sin duplicar cantidades ni gasto.' : 'Compra y documento guardados correctamente.', 'success');
           render();
+          const rec = res.reconciliation;
+          const hasRecInfo = rec && (rec.cubiertos.length > 0 || rec.faltantesPorComprar.length > 0 || rec.sinIncluirEnFactura.length > 0);
+          if (hasRecInfo) {
+            openReconciliationResultModal(res.documento, rec);
+          } else {
+            toast(res.linked ? 'Documento vinculado sin duplicar cantidades ni gasto.' : 'Compra y documento guardados correctamente.', 'success');
+          }
         } catch (err) {
           toast(err.message, 'error');
         }
+      });
+    });
+  }
+
+  function openReconciliationResultModal(doc, rec) {
+    let html = '<p class="muted" style="margin-top:0">Cruce automático de <strong>' + esc(doc ? doc.numero : 'la factura') + '</strong> contra los pedidos del personal:</p>';
+
+    if (rec.faltantesPorComprar.length > 0 || rec.sinIncluirEnFactura.length > 0) {
+      html += '<div class="alert-banner alert-red"><strong>Atención Compras — falta material por comprar</strong><span>Se ha guardado un aviso en la campana de notificaciones.</span></div>';
+    }
+
+    if (rec.faltantesPorComprar.length > 0) {
+      html += '<div class="form-group"><label class="form-label">Cantidad incompleta en factura (sigue pendiente de comprar):</label>';
+      rec.faltantesPorComprar.forEach(function (f) {
+        html += '<div class="ocr-line-card" style="border-color:#fca5a5;background:#fef2f2">' +
+          '<strong>' + esc(f.material) + '</strong>' +
+          '<div class="card-meta">' + esc(getObraName(f.obraId)) + ' · Pedido: <strong>' + f.cantidadPedida + '</strong> · En factura: <strong>' + f.cantidadEnFactura + '</strong></div>' +
+          '<div style="color:var(--red);font-weight:800;margin-top:4px">Falta por comprar: ' + f.cantidadFaltante + ' ' + esc(f.unidad) + '</div></div>';
+      });
+      html += '</div>';
+    }
+
+    if (rec.sinIncluirEnFactura.length > 0) {
+      html += '<div class="form-group"><label class="form-label">En «Compra en curso» pero NO venían en esta factura:</label>';
+      rec.sinIncluirEnFactura.forEach(function (m) {
+        html += '<div class="ocr-line-card" style="border-color:#fcd34d;background:#fffbeb">' +
+          '<strong>' + esc(m.material) + '</strong>' +
+          '<div class="card-meta">' + esc(getObraName(m.obraId)) + ' · Sigue faltando por comprar: <strong>' + m.cantidadFaltante + ' ' + esc(m.unidad) + '</strong></div></div>';
+      });
+      html += '</div>';
+    }
+
+    if (rec.cubiertos.length > 0) {
+      html += '<div class="form-group"><label class="form-label">Pedidos cubiertos (pasan a «Pendiente de recibir»):</label>';
+      rec.cubiertos.forEach(function (c) {
+        html += '<div class="ocr-line-card" style="border-color:#86efac;background:#f0fdf4">' +
+          '<strong>' + esc(c.material) + '</strong>' +
+          '<div class="card-meta">' + esc(getObraName(c.obraId)) + ' · ' + c.cantidadEnFactura + ' ' + esc(c.unidad) + ' cubiertos</div></div>';
+      });
+      html += '</div>';
+    }
+
+    html += '<button type="button" class="btn btn-primary btn-block" id="btn-rec-goto-pend">Ver lista de pendientes</button>';
+    openModal('Resultado del cruce con pedidos', html, function (body) {
+      body.querySelector('#btn-rec-goto-pend').addEventListener('click', function () {
+        closeModal();
+        ui.activeTab = 'pendientes';
+        ui.pendFilter = (rec.faltantesPorComprar.length > 0) ? 'pendiente_comprar' : (rec.sinIncluirEnFactura.length > 0 ? 'en_curso' : 'pendiente_recibir');
+        render();
       });
     });
   }

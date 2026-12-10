@@ -260,3 +260,53 @@ test('Caso 5: OCR de texto de foto de factura y guardado de fotos de factura y m
   assert.equal(rec.fotoDataUrl, 'data:image/jpeg;base64,MAT1');
 });
 
+test('Caso 6: Compra en curso + cruce automático de factura contra pedidos del personal calcula faltantes y avisa a Compras', () => {
+  const state = Seed.createInitialState();
+  const miguel = Core.getUser(state, 'usr-miguel');
+  const elena = Core.getUser(state, 'usr-elena');
+
+  const reqEnchufes = Core.reportAdHocShortage(state, miguel, {
+    obraId: 'obra-serrano',
+    oficio: 'Electricidad',
+    material: 'Enchufes Schuko blancos',
+    cantidad: 10,
+    unidad: 'uds',
+    urgencia: 'urgente'
+  });
+
+  // Put both the new Enchufes request and existing Codos request into "Compra en curso"
+  const codosPend = state.pendientes.find((p) => p.obraId === 'obra-serrano' && p.tipo === 'pendiente_comprar' && p.material.toLowerCase().includes('codos'));
+  Core.setPendingInProgress(state, elena, reqEnchufes.id, true);
+  if (codosPend) Core.setPendingInProgress(state, elena, codosPend.id, true);
+  assert.equal(reqEnchufes.compraEnCurso, true);
+
+  const notifsBefore = state.notificaciones.length;
+
+  // Upload invoice with only 6 of the 10 Enchufes (and NO Codos)
+  const res = Core.confirmDocumentPurchase(state, elena, {
+    tipo: 'factura',
+    proveedor: 'Suministros Eléctricos Madrid',
+    numero: 'FAC-2026-9901',
+    fecha: '2026-12-10',
+    ivaRate: 21,
+    lines: [
+      { descripcion: 'Enchufes Schuko', cantidad: 6, unidad: 'uds', precioUnitario: 4.5, obraId: 'obra-serrano', oficio: 'Electricidad' }
+    ]
+  });
+
+  // Enchufes must remain pendiente_comprar with 4 remaining
+  assert.equal(reqEnchufes.tipo, 'pendiente_comprar');
+  assert.equal(reqEnchufes.cantidadPendiente, 4);
+  assert.equal(res.reconciliation.faltantesPorComprar.length, 1);
+  assert.equal(res.reconciliation.faltantesPorComprar[0].cantidadFaltante, 4);
+
+  // Codos was in progress and NOT in the invoice -> flagged in sinIncluirEnFactura
+  if (codosPend) {
+    assert.equal(res.reconciliation.sinIncluirEnFactura.length, 1);
+  }
+
+  // Notifications were generated for Compras
+  assert.ok(state.notificaciones.length > notifsBefore);
+});
+
+

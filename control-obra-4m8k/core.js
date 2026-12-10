@@ -585,7 +585,155 @@
       numero + ' (' + proveedor + ') — ' + newLines.length + ' línea(s)' + (totalSinIva !== null ? ' · ' + totalSinIva.toFixed(2) + ' € sin IVA' : '')
     );
 
-    return { compra: compra, documento: doc, linked: false };
+    const reconciliation = reconcilePurchaseWithRequests(state, user, compra, doc);
+
+    return { compra: compra, documento: doc, linked: false, reconciliation: reconciliation };
+  }
+
+  // ---- COMPRA EN CURSO & AUTOMATIC RECONCILIATION WITH WORKER REQUESTS ----
+
+  function tokenizeMaterial(str) {
+    const stop = { de: 1, del: 1, la: 1, las: 1, el: 1, los: 1, para: 1, con: 1, sin: 1, por: 1, una: 1, uno: 1, uds: 1, ud: 1, caja: 1, cajas: 1, saco: 1, sacos: 1, paquete: 1 };
+    return norm(str).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(function (w) {
+      return w.length >= 3 && !stop[w];
+    });
+  }
+
+  function materialsMatch(a, b) {
+    const na = norm(a);
+    const nb = norm(b);
+    if (!na || !nb) return false;
+    if (na.indexOf(nb) !== -1 || nb.indexOf(na) !== -1) return true;
+    const ta = tokenizeMaterial(na);
+    const tb = tokenizeMaterial(nb);
+    if (!ta.length || !tb.length) return false;
+    let hits = 0;
+    ta.forEach(function (w) {
+      if (tb.some(function (w2) { return w2 === w || (w.length >= 4 && w2.indexOf(w) === 0) || (w2.length >= 4 && w.indexOf(w2) === 0); })) {
+        hits += 1;
+      }
+    });
+    return hits >= 1 && (hits >= Math.min(ta.length, tb.length) || hits >= 2 || ta.some(function (w) { return w.length >= 5 && tb.indexOf(w) !== -1; }));
+  }
+
+  function setPendingInProgress(state, user, pendienteId, inProgress) {
+    assertPermission(user, 'canBuy', 'Solo Compras o el Administrador puede poner un pedido en curso');
+    const pend = state.pendientes.find(function (p) { return p.id === pendienteId; });
+    if (!pend) throw new Error('Pendiente no encontrado');
+    assertObraAccess(user, pend.obraId);
+    if (pend.estado !== 'abierto' || pend.tipo !== 'pendiente_comprar') {
+      throw new Error('Solo se pueden poner en curso pedidos pendientes de comprar');
+    }
+    pend.compraEnCurso = Boolean(inProgress);
+    pend.enCursoPor = pend.compraEnCurso ? user.id : null;
+    pend.enCursoAt = pend.compraEnCurso ? nowIso() : null;
+    addAudit(
+      state,
+      user,
+      pend.compraEnCurso ? 'Compra en curso' : 'Quitado de compra en curso',
+      'pendiente',
+      pend.id,
+      pend.obraId,
+      pend.material + ' (' + pend.cantidadPendiente + ' ' + pend.unidad + ')'
+    );
+    return pend;
+  }
+
+  function reconcilePurchaseWithRequests(state, user, compra, doc) {
+    const result = { cubiertos: [], faltantesPorComprar: [], sinIncluirEnFactura: [] };
+    if (!compra || !Array.isArray(compra.lines) || compra.lines.length === 0) return result;
+
+    const compraObraIds = Array.from(new Set(compra.lines.map(function (l) { return l.obraId; }).filter(Boolean)));
+    if (compraObraIds.length === 0) return result;
+
+    const openRequests = state.pendientes.filter(function (p) {
+      return p.estado === 'abierto' && p.tipo === 'pendiente_comprar' && compraObraIds.indexOf(p.obraId) !== -1;
+    });
+    if (openRequests.length === 0) return result;
+
+    const lineRemaining = {};
+    compra.lines.forEach(function (l) {
+      lineRemaining[l.id] = Number(l.cantidadEsperada || 0);
+    });
+
+    openRequests.forEach(function (pend) {
+      const matchedLine = compra.lines.find(function (l) {
+        return l.obraId === pend.obraId && lineRemaining[l.id] > 0 && materialsMatch(l.descripcion, pend.material);
+      });
+
+      if (matchedLine) {
+        const requested = Number(pend.cantidadPendiente || 0);
+        const available = Number(lineRemaining[matchedLine.id] || 0);
+        const covered = round2(Math.min(requested, available));
+        lineRemaining[matchedLine.id] = round2(Math.max(0, available - covered));
+
+        if (covered >= requested) {
+          pend.tipo = 'pendiente_recibir';
+          pend.compraEnCurso = false;
+          pend.compraId = compra.id;
+          pend.compraLineId = matchedLine.id;
+          pend.justificanteRef = doc ? doc.numero : compra.id;
+          pend.justificanteDocId = doc ? doc.id : null;
+          pend.leidoPorCompras = true;
+          result.cubiertos.push({
+            pendienteId: pend.id,
+            material: pend.material,
+            obraId: pend.obraId,
+            cantidadPedida: requested,
+            cantidadEnFactura: covered,
+            unidad: pend.unidad
+          });
+        } else if (covered > 0) {
+          const faltante = round2(requested - covered);
+          pend.cantidadPendiente = faltante;
+          pend.notas = (pend.notas ? pend.notas + ' · ' : '') +
+            'En ' + (doc ? doc.numero : 'factura') + ' venían ' + covered + ' de ' + requested + ' ' + pend.unidad + ' (faltan ' + faltante + ' por comprar)';
+          result.faltantesPorComprar.push({
+            pendienteId: pend.id,
+            material: pend.material,
+            obraId: pend.obraId,
+            cantidadPedida: requested,
+            cantidadEnFactura: covered,
+            cantidadFaltante: faltante,
+            unidad: pend.unidad
+          });
+          const obra = state.obras.find(function (o) { return o.id === pend.obraId; });
+          state.notificaciones.unshift({
+            id: uid('notif'),
+            paraPermiso: 'canBuy',
+            obraId: pend.obraId,
+            mensaje: 'Falta por comprar: ' + faltante + ' ' + pend.unidad + ' de ' + pend.material +
+              ' (pedido: ' + requested + ', en factura ' + (doc ? doc.numero : '') + ': ' + covered + ')' +
+              (obra ? ' — ' + obra.nombre : ''),
+            fecha: nowIso(),
+            leida: false,
+            pendienteId: pend.id
+          });
+        }
+      } else if (pend.compraEnCurso) {
+        result.sinIncluirEnFactura.push({
+          pendienteId: pend.id,
+          material: pend.material,
+          obraId: pend.obraId,
+          cantidadFaltante: pend.cantidadPendiente,
+          unidad: pend.unidad
+        });
+        const obra2 = state.obras.find(function (o) { return o.id === pend.obraId; });
+        state.notificaciones.unshift({
+          id: uid('notif'),
+          paraPermiso: 'canBuy',
+          obraId: pend.obraId,
+          mensaje: 'En compra en curso pero NO incluido en factura ' + (doc ? doc.numero : '') + ': ' +
+            pend.cantidadPendiente + ' ' + pend.unidad + ' de ' + pend.material +
+            (obra2 ? ' — ' + obra2.nombre : ''),
+          fecha: nowIso(),
+          leida: false,
+          pendienteId: pend.id
+        });
+      }
+    });
+
+    return result;
   }
 
   // ---- BARCODE / LABEL SUGGESTION ----
@@ -1161,6 +1309,8 @@
     findMaterialByBarcodeOrText: findMaterialByBarcodeOrText,
     registerReception: registerReception,
     reportAdHocShortage: reportAdHocShortage,
+    setPendingInProgress: setPendingInProgress,
+    reconcilePurchaseWithRequests: reconcilePurchaseWithRequests,
     markPendingAsBought: markPendingAsBought,
     updateCompraLineAssignment: updateCompraLineAssignment,
     addOficio: addOficio,
