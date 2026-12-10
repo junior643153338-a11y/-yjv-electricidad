@@ -384,11 +384,11 @@
     });
     html += '</div>';
 
-    // Worker camera bar: material photos and shortages (invoices are handled in Compras)
+    // Worker camera bar: request material + material photos (invoices are handled in Compras)
     html += '<div class="quick-actions-grid">';
+    html += '<button type="button" class="btn btn-amber" id="btn-adhoc-shortage">+ Pedir material</button>';
     html += '<label class="cam-trigger-label">' + CAM_ICON + '<span>Foto de material</span>' +
       '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="home-cam-material"></label>';
-    html += '<button type="button" class="btn btn-amber" id="btn-adhoc-shortage">Comunicar falta</button>';
     html += '</div>';
 
     html += '<div class="quick-actions-grid">';
@@ -521,7 +521,7 @@
       });
       html += '</div></div>';
     }
-    html += '<button type="button" class="btn btn-amber btn-block mt-8" id="btn-photo-to-shortage">Comunicar falta con esta foto</button>';
+    html += '<button type="button" class="btn btn-amber btn-block mt-8" id="btn-photo-to-shortage">Pedir material con esta foto</button>';
 
     openModal('Foto del material capturada', html, function (body) {
       wireLightboxClicks(body);
@@ -722,32 +722,38 @@
       return;
     }
 
-    let html = '<p class="muted" style="margin-top:0">Avisa al encargado de compras de un material que hace falta comprar para la obra.</p>';
+    let html = '<p class="muted" style="margin-top:0">Solicita a Compras cualquier material que necesites para la obra. Les llegará al instante en «Pendiente de comprar».</p>';
     html += '<form id="form-adhoc">';
     html += '<div class="form-group"><label class="form-label">Obra</label><select class="form-control" id="adhoc-obra">' +
       obras.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.nombre) + '</option>'; }).join('') +
       '</select></div>';
-    html += '<div class="form-group"><label class="form-label">¿Qué material falta?</label>' +
-      '<input type="text" class="form-control" id="adhoc-mat" required placeholder="Ej. Enchufes Schuko blancos"></div>';
+    html += '<div class="form-group"><label class="form-label">¿Qué material necesitas?</label>' +
+      '<input type="text" class="form-control" id="adhoc-mat" required placeholder="Ej. Enchufes Schuko blancos, cemento, tubo..."></div>';
     html += '<div class="form-row-2">';
     html += '<div class="form-group"><label class="form-label">Cantidad</label><input type="number" step="any" min="0.1" class="form-control" id="adhoc-qty" required value="10"></div>';
     html += '<div class="form-group"><label class="form-label">Unidad</label><input type="text" class="form-control" id="adhoc-unit" value="uds"></div>';
     html += '</div>';
-    html += '<div class="form-group"><label class="form-label">Oficio (sugerido automáticamente)</label><select class="form-control" id="adhoc-oficio">' +
+    html += '<div class="form-row-2">';
+    html += '<div class="form-group"><label class="form-label">Oficio</label><select class="form-control" id="adhoc-oficio">' +
       state.oficios.map(function (of) {
         const sel = (user.oficios && user.oficios[0] === of) ? ' selected' : '';
         return '<option value="' + esc(of) + '"' + sel + '>' + esc(of) + '</option>';
       }).join('') + '</select></div>';
+    html += '<div class="form-group"><label class="form-label">Urgencia</label><select class="form-control" id="adhoc-urgencia">' +
+      '<option value="normal">Normal</option>' +
+      '<option value="urgente">Urgente (hoy / mañana)</option>' +
+      '</select></div>';
+    html += '</div>';
     const adhocFotos = Array.isArray(initialFotos) ? initialFotos.slice() : [];
-    html += '<div class="form-group"><label class="form-label">Notas (opcional)</label><input type="text" class="form-control" id="adhoc-notas" placeholder="Ej. Urgente para mañana por la mañana"></div>';
+    html += '<div class="form-group"><label class="form-label">Notas (opcional)</label><input type="text" class="form-control" id="adhoc-notas" placeholder="Ej. Para la planta 2, marca Schneider..."></div>';
     html += '<div class="form-group">' +
-      '<label class="cam-trigger-label">' + CAM_ICON + '<span>Hacer foto del material que falta</span>' +
+      '<label class="cam-trigger-label">' + CAM_ICON + '<span>Foto del material / etiqueta (opcional)</span>' +
       '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="adhoc-foto"></label>' +
       '<div id="adhoc-photos"></div></div>';
-    html += '<button type="submit" class="btn btn-amber btn-block btn-lg">Enviar aviso a compras</button>';
+    html += '<button type="submit" class="btn btn-amber btn-block btn-lg">Enviar pedido a compras</button>';
     html += '</form>';
 
-    openModal('Comunicar falta de material', html, function (body) {
+    openModal('Pedir material a compras', html, function (body) {
       const matInput = body.querySelector('#adhoc-mat');
       const oficioSel = body.querySelector('#adhoc-oficio');
       const photosBox = body.querySelector('#adhoc-photos');
@@ -788,12 +794,13 @@
             cantidad: Number(body.querySelector('#adhoc-qty').value),
             unidad: body.querySelector('#adhoc-unit').value,
             notas: body.querySelector('#adhoc-notas').value,
+            urgencia: body.querySelector('#adhoc-urgencia').value,
             fotos: adhocFotos,
             fotoDataUrl: adhocFotos[0] || null
           });
           saveState();
           closeModal();
-          toast('Falta enviada a compras como «Pendiente de comprar».', 'success');
+          toast('Pedido enviado a compras («Pendiente de comprar»).', 'success');
           render();
         } catch (err) {
           toast(err.message, 'error');
@@ -1102,6 +1109,22 @@
       '<button type="button" class="btn btn-primary" id="btn-new-ocr">PDF / Ejemplos OCR</button>' +
       '</div>';
 
+    // Show worker material requests waiting to be bought right at the top of Compras
+    const toBuyReqs = Core.getVisiblePendientes(state, user).filter(function (p) {
+      return p.estado === 'abierto' && p.tipo === 'pendiente_comprar';
+    });
+    if (toBuyReqs.length > 0) {
+      html += '<div class="alert-banner alert-amber">' +
+        '<div><strong>' + toBuyReqs.length + ' pedido(s) de obra pendientes de comprar</strong></div>';
+      toBuyReqs.slice(0, 3).forEach(function (p) {
+        html += '<div class="small">' +
+          (p.urgencia === 'urgente' ? '<span class="badge badge-red" style="margin-right:4px">URGENTE</span>' : '') +
+          '<strong>' + p.cantidadPendiente + ' ' + esc(p.unidad) + '</strong> · ' + esc(p.material) +
+          ' <span class="muted">(' + esc(getObraName(p.obraId)) + ' · ' + esc(getUserName(p.comunicadoPor)) + ')</span></div>';
+      });
+      html += '<button type="button" class="btn btn-amber btn-sm" id="btn-compras-ver-pedidos">Ver pedidos y marcar comprado</button></div>';
+    }
+
     html += '<div class="section-header mt-12"><h2 class="section-title" style="font-size:15px;color:var(--text-muted)">Compras registradas (' + compras.length + ')</h2></div>';
 
     if (compras.length === 0) {
@@ -1157,6 +1180,15 @@
     document.getElementById('btn-new-ocr').addEventListener('click', function () {
       openOcrUploadModal(user, null);
     });
+
+    const btnVerPedidos = document.getElementById('btn-compras-ver-pedidos');
+    if (btnVerPedidos) {
+      btnVerPedidos.addEventListener('click', function () {
+        ui.activeTab = 'pendientes';
+        ui.pendFilter = 'pendiente_comprar';
+        render();
+      });
+    }
 
     container.querySelectorAll('[data-link-factura]').forEach(function (btn) {
       btn.addEventListener('click', function () {

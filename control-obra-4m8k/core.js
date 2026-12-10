@@ -804,6 +804,7 @@
       justificanteDocId: null,
       fotoDataUrl: pendFotos[0] || null,
       fotos: pendFotos,
+      urgencia: payload.urgencia === 'urgente' ? 'urgente' : 'normal',
       notas: String(payload.notas || '').trim(),
       leidoPorCompras: false,
       cerradoPor: null,
@@ -817,7 +818,7 @@
       id: uid('notif'),
       paraPermiso: 'canBuy',
       obraId: payload.obraId,
-      mensaje: user.name + ' comunicó falta: ' + cantidad + ' ' + unidad + ' de ' + material + (obra ? ' (' + obra.nombre + ')' : ''),
+      mensaje: (pend.urgencia === 'urgente' ? '[URGENTE] ' : '') + user.name + ' pidió material: ' + cantidad + ' ' + unidad + ' de ' + material + (obra ? ' (' + obra.nombre + ')' : ''),
       fecha: nowIso(),
       leida: false,
       pendienteId: pend.id
