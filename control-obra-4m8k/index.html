@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0f172a">
+  <title>ObraControl — Control de materiales en obra (Demo)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <span class="brand-mark">OC</span>
+          <div>
+            <div class="brand-title">ObraControl <span class="demo-pill">DEMO</span></div>
+            <div class="brand-sub" id="topbar-subtitle">Control de materiales</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="btn-notifs" aria-label="Avisos">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="badge-dot hidden" id="notif-badge">0</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-guide" aria-label="Guía rápida">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 1-tap Demo Role Switcher -->
+      <div class="role-bar">
+        <span class="role-bar-label">Cuenta activa:</span>
+        <select id="user-switcher" class="role-select" aria-label="Cambiar cuenta demo"></select>
+        <button type="button" class="reset-chip" id="btn-reset-demo" title="Reiniciar datos de prueba">Reiniciar</button>
+      </div>
+      <div class="user-scope-line" id="user-scope-line"></div>
+    </header>
+
+    <!-- Main scrollable view -->
+    <main id="main-content" class="main-content"></main>
+
+    <!-- Bottom Mobile Navigation -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Navegación principal"></nav>
+  </div>
+
+  <!-- Modal / Bottom Sheet Container -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet" id="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title"></h2>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Cerrar">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="seed.js"></script>
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

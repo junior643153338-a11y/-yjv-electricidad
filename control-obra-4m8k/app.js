@@ -1,0 +1,1497 @@
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'obracontrol_demo_v1';
+  const Core = window.ObraCore;
+  const Seed = window.ObraSeed;
+
+  let state = loadState();
+  let ui = {
+    activeTab: 'recibir',
+    obraFilter: 'all',
+    pendFilter: 'pendiente_comprar',
+    bossObraFilter: '',
+    bossDateFrom: '',
+    bossDateTo: ''
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.version === 1 && Array.isArray(parsed.users)) {
+          return parsed;
+        }
+      }
+    } catch (e) { /* ignore storage errors */ }
+    return Seed.createInitialState();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) { /* ignore quota errors */ }
+  }
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function eur(n) {
+    if (n === null || n === undefined || isNaN(Number(n))) return '—';
+    return Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    const d = iso.slice(0, 10).split('-');
+    if (d.length !== 3) return iso;
+    return d[2] + '/' + d[1] + '/' + d[0];
+  }
+
+  function fmtDateTime(iso) {
+    if (!iso) return '—';
+    const dt = new Date(iso);
+    if (isNaN(dt.getTime())) return iso;
+    return dt.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function getObraName(obraId) {
+    if (!obraId) return 'Sin obra asignada';
+    const o = state.obras.find(function (x) { return x.id === obraId; });
+    return o ? o.nombre : 'Obra desconocida';
+  }
+
+  function getUserName(userId) {
+    const u = state.users.find(function (x) { return x.id === userId; });
+    return u ? u.name : 'Usuario';
+  }
+
+  function currentUser() {
+    return Core.getUser(state, state.currentUserId) || state.users[0];
+  }
+
+  function toast(msg, type) {
+    const box = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = 'toast' + (type ? ' ' + type : '');
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(function () { el.remove(); }, 3400);
+  }
+
+  function openModal(title, html, onReady) {
+    document.getElementById('modal-title').textContent = title;
+    const body = document.getElementById('modal-body');
+    body.innerHTML = html;
+    document.getElementById('modal-backdrop').classList.remove('hidden');
+    if (onReady) onReady(body);
+  }
+
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.add('hidden');
+    document.getElementById('modal-body').innerHTML = '';
+  }
+
+  function readFileAsDataUrl(file, cb) {
+    if (!file) return cb(null);
+    const reader = new FileReader();
+    reader.onload = function () { cb(reader.result); };
+    reader.onerror = function () { cb(null); };
+    reader.readAsDataURL(file);
+  }
+
+  // ---- NAVIGATION & HEADER ----
+
+  function getAllowedTabs(user) {
+    const tabs = [];
+    if (user.permissions.canReceive || user.permissions.canAdmin) {
+      tabs.push({ id: 'recibir', label: 'Recibir', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>' });
+    }
+    tabs.push({ id: 'pendientes', label: 'Pendientes', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' });
+    if (user.permissions.canBuy || user.permissions.canAdmin) {
+      tabs.push({ id: 'compras', label: 'Compras', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>' });
+    }
+    if (user.permissions.canAdmin) {
+      tabs.push({ id: 'jefe', label: 'Panel Jefe', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>' });
+    }
+    tabs.push({ id: 'gestion', label: user.permissions.canAdmin ? 'Gestión' : 'Historial', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' });
+    return tabs;
+  }
+
+  function renderHeader() {
+    const user = currentUser();
+    const sel = document.getElementById('user-switcher');
+    sel.innerHTML = state.users.map(function (u) {
+      return '<option value="' + esc(u.id) + '"' + (u.id === user.id ? ' selected' : '') + '>' + esc(u.name) + ' · ' + esc(u.roleLabel) + '</option>';
+    }).join('');
+
+    const visibleObras = Core.getVisibleObras(state, user);
+    const perms = [];
+    if (user.permissions.canAdmin) perms.push('Admin');
+    if (user.permissions.canBuy) perms.push('Compras');
+    if (user.permissions.canReceive) perms.push('Recepción');
+
+    document.getElementById('topbar-subtitle').textContent = perms.join(' · ');
+    document.getElementById('user-scope-line').innerHTML =
+      '<span>Obras con acceso (' + visibleObras.length + '): <strong>' +
+      esc(visibleObras.map(function (o) { return o.nombre; }).join(', ') || 'Ninguna') +
+      '</strong></span>';
+
+    const unread = state.notificaciones.filter(function (n) {
+      if (n.leida) return false;
+      if (!user.permissions.canBuy && !user.permissions.canAdmin) return false;
+      return Core.canAccessObra(user, n.obraId);
+    });
+    const badge = document.getElementById('notif-badge');
+    if (unread.length > 0) {
+      badge.textContent = String(unread.length);
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  function renderNav() {
+    const user = currentUser();
+    const tabs = getAllowedTabs(user);
+    if (!tabs.some(function (t) { return t.id === ui.activeTab; })) {
+      ui.activeTab = tabs[0].id;
+    }
+
+    const openPends = Core.getVisiblePendientes(state, user).filter(function (p) { return p.estado === 'abierto'; }).length;
+
+    const nav = document.getElementById('bottom-nav');
+    nav.innerHTML = tabs.map(function (t) {
+      const badgeHtml = (t.id === 'pendientes' && openPends > 0)
+        ? '<span class="nav-badge">' + openPends + '</span>'
+        : '';
+      return '<button type="button" class="nav-item' + (t.id === ui.activeTab ? ' active' : '') + '" data-tab="' + t.id + '">' +
+        t.icon + '<span>' + esc(t.label) + '</span>' + badgeHtml + '</button>';
+    }).join('');
+
+    nav.querySelectorAll('.nav-item').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        ui.activeTab = btn.getAttribute('data-tab');
+        render();
+      });
+    });
+  }
+
+  // ---- TAB 1: RECEPCIÓN DE MATERIALES ----
+
+  function renderRecibir(container, user) {
+    const obras = Core.getVisibleObras(state, user);
+    if (ui.obraFilter !== 'all' && !obras.some(function (o) { return o.id === ui.obraFilter; })) {
+      ui.obraFilter = 'all';
+    }
+
+    const compras = Core.getVisibleCompras(state, user).filter(function (c) {
+      if (ui.obraFilter === 'all') return true;
+      return c.lines.some(function (l) { return l.obraId === ui.obraFilter; });
+    });
+
+    const pendingCompras = compras.filter(function (c) { return c.estado !== 'recibido'; });
+    const doneCompras = compras.filter(function (c) { return c.estado === 'recibido'; });
+
+    let html = '<div class="section-header"><h1 class="section-title">Recepción en obra</h1></div>';
+
+    // Obra filter pills
+    html += '<div class="pill-row">';
+    html += '<button type="button" class="pill' + (ui.obraFilter === 'all' ? ' active' : '') + '" data-obra="all">Todas mis obras</button>';
+    obras.forEach(function (o) {
+      html += '<button type="button" class="pill' + (ui.obraFilter === o.id ? ' active' : '') + '" data-obra="' + esc(o.id) + '">' + esc(o.nombre) + '</button>';
+    });
+    html += '</div>';
+
+    // Quick action buttons: Scan barcode/label + Report unlisted shortage
+    html += '<div class="quick-actions-grid">';
+    html += '<button type="button" class="btn btn-primary" id="btn-scan-barcode">Escanear etiqueta</button>';
+    html += '<button type="button" class="btn btn-amber" id="btn-adhoc-shortage">Comunicar falta</button>';
+    html += '</div>';
+
+    if (pendingCompras.length === 0) {
+      html += '<div class="empty-state">No hay entregas pendientes en estas obras.<br><span class="small">Si falta material no pedido, pulsa «Comunicar falta».</span></div>';
+    } else {
+      pendingCompras.forEach(function (c) {
+        const albDoc = state.documentos.find(function (d) { return d.id === c.albaranDocId; });
+        const facDoc = state.documentos.find(function (d) { return d.id === c.facturaDocId; });
+        const docLabel = [albDoc ? albDoc.numero : null, facDoc ? facDoc.numero : null].filter(Boolean).join(' · ') || 'Sin documento';
+        const statusBadge = c.estado === 'parcial'
+          ? '<span class="badge badge-amber">Entrega parcial</span>'
+          : '<span class="badge badge-blue">Pendiente de recibir</span>';
+
+        html += '<div class="card">';
+        html += '<div class="card-header"><div><h3 class="card-title">' + esc(c.proveedor) + '</h3>' +
+          '<div class="card-meta">' + esc(docLabel) + ' · ' + fmtDate(c.fecha) + '</div></div>' + statusBadge + '</div>';
+
+        c.lines.forEach(function (l) {
+          if (ui.obraFilter !== 'all' && l.obraId !== ui.obraFilter) return;
+          const pending = Math.max(0, Core.round2(l.cantidadEsperada - l.cantidadRecibida));
+          const pct = l.cantidadEsperada > 0 ? Math.min(100, Math.round((l.cantidadRecibida / l.cantidadEsperada) * 100)) : 0;
+
+          html += '<div class="material-line">';
+          html += '<div class="material-line-top"><div><div class="material-name">' + esc(l.descripcion) + '</div>' +
+            '<div class="card-meta">' + esc(getObraName(l.obraId)) + ' · ' + esc(l.oficio || 'Sin oficio') +
+            (l.barcode ? ' · EAN ' + esc(l.barcode) : '') + '</div></div></div>';
+          html += '<div class="qty-strip">' +
+            '<div class="qty-box"><div class="qty-box-label">Esperado</div><div class="qty-box-val">' + l.cantidadEsperada + ' ' + esc(l.unidad) + '</div></div>' +
+            '<div class="qty-box"><div class="qty-box-label">Recibido</div><div class="qty-box-val" style="color:var(--green)">' + l.cantidadRecibida + '</div></div>' +
+            '<div class="qty-box"><div class="qty-box-label">Falta</div><div class="qty-box-val" style="color:' + (pending > 0 ? 'var(--amber)' : 'var(--green)') + '">' + pending + '</div></div>' +
+            '</div>';
+          html += '<div class="progress-track"><div class="progress-fill' + (pct < 100 ? ' amber' : '') + '" style="width:' + pct + '%"></div></div>';
+          html += '</div>';
+        });
+
+        html += '<div class="big-action-pair">';
+        html += '<button type="button" class="btn btn-green btn-lg" data-receive-all="' + esc(c.id) + '">Todo recibido</button>';
+        html += '<button type="button" class="btn btn-red btn-lg" data-receive-partial="' + esc(c.id) + '">Falta material</button>';
+        html += '</div>';
+        html += '</div>';
+      });
+    }
+
+    if (doneCompras.length > 0) {
+      html += '<div class="section-header mt-12"><h2 class="section-title" style="font-size:15px;color:var(--text-muted)">Entregas completadas (' + doneCompras.length + ')</h2></div>';
+      doneCompras.forEach(function (c) {
+        html += '<div class="card" style="opacity:0.85">';
+        html += '<div class="card-header"><div><h3 class="card-title">' + esc(c.proveedor) + '</h3>' +
+          '<div class="card-meta">' + fmtDate(c.fecha) + ' · ' + c.lines.length + ' línea(s)</div></div>' +
+          '<span class="badge badge-green">Recibido completo</span></div>';
+        html += '</div>';
+      });
+    }
+
+    container.innerHTML = html;
+
+    container.querySelectorAll('[data-obra]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        ui.obraFilter = el.getAttribute('data-obra');
+        render();
+      });
+    });
+
+    const btnScan = document.getElementById('btn-scan-barcode');
+    if (btnScan) btnScan.addEventListener('click', function () { openBarcodeScannerModal(user); });
+
+    const btnAdHoc = document.getElementById('btn-adhoc-shortage');
+    if (btnAdHoc) btnAdHoc.addEventListener('click', function () { openAdHocShortageModal(user); });
+
+    container.querySelectorAll('[data-receive-all]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const compraId = btn.getAttribute('data-receive-all');
+        const compra = state.compras.find(function (x) { return x.id === compraId; });
+        if (!compra) return;
+        const entries = compra.lines
+          .filter(function (l) { return Core.canAccessObra(user, l.obraId) && l.cantidadEsperada > l.cantidadRecibida; })
+          .map(function (l) {
+            return { lineId: l.id, cantidadRecibidaAhora: Core.round2(l.cantidadEsperada - l.cantidadRecibida) };
+          });
+        try {
+          Core.registerReception(state, user, compraId, entries, { notas: 'Confirmado «Todo recibido»' });
+          saveState();
+          toast('Recepción confirmada. Pendientes actualizados.', 'success');
+          render();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-receive-partial]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openPartialReceptionModal(user, btn.getAttribute('data-receive-partial'));
+      });
+    });
+  }
+
+  function openPartialReceptionModal(user, compraId) {
+    const compra = state.compras.find(function (x) { return x.id === compraId; });
+    if (!compra) return;
+    const accessibleLines = compra.lines.filter(function (l) { return Core.canAccessObra(user, l.obraId); });
+
+    let html = '<p class="muted" style="margin-top:0">Cambia solo las cantidades que han llegado hoy. Lo que falte quedará como <strong>Pendiente de recibir</strong> para que compras no lo pida dos veces.</p>';
+    html += '<form id="form-partial-rec">';
+
+    accessibleLines.forEach(function (l) {
+      const remaining = Math.max(0, Core.round2(l.cantidadEsperada - l.cantidadRecibida));
+      html += '<div class="ocr-line-card">';
+      html += '<div class="material-name">' + esc(l.descripcion) + '</div>';
+      html += '<div class="card-meta">Esperado: ' + l.cantidadEsperada + ' · Ya recibido: ' + l.cantidadRecibida + ' · Pendiente ahora: <strong>' + remaining + ' ' + esc(l.unidad) + '</strong></div>';
+      html += '<div class="form-group mt-8" style="margin-bottom:0">';
+      html += '<label class="form-label">¿Cuánto llega hoy? (' + esc(l.unidad) + ')</label>';
+      html += '<input type="number" step="any" min="0" max="' + remaining + '" class="form-control" name="qty_' + esc(l.id) + '" value="' + remaining + '">';
+      html += '</div></div>';
+    });
+
+    html += '<div class="form-group"><label class="form-label">Nota / incidencia (opcional)</label>' +
+      '<input type="text" class="form-control" id="rec-notas" placeholder="Ej. Faltan 2 sacos rotos o sin descargar"></div>';
+
+    html += '<div class="form-group"><label class="form-label">Foto de la entrega / incidencia (opcional)</label>' +
+      '<input type="file" accept="image/*" capture="environment" class="form-control" id="rec-foto"></div>';
+
+    html += '<hr style="border:none;border-top:1px solid var(--border);margin:14px 0">';
+    html += '<div class="form-group"><label class="form-label">¿Falta algún material que NO estaba en esta lista? (opcional)</label>' +
+      '<input type="text" class="form-control" id="rec-extra-mat" placeholder="Ej. 10 enchufes Schuko blancos"></div>';
+    html += '<div class="form-row-2"><div class="form-group"><label class="form-label">Cantidad extra</label>' +
+      '<input type="number" step="any" min="1" class="form-control" id="rec-extra-qty" placeholder="10"></div>' +
+      '<div class="form-group"><label class="form-label">Unidad</label>' +
+      '<input type="text" class="form-control" id="rec-extra-unit" value="uds"></div></div>';
+
+    html += '<button type="submit" class="btn btn-red btn-block btn-lg">Guardar recepción parcial</button>';
+    html += '</form>';
+
+    openModal('Falta material — ' + compra.proveedor, html, function (body) {
+      body.querySelector('#form-partial-rec').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        const fileInput = body.querySelector('#rec-foto');
+        const file = fileInput && fileInput.files && fileInput.files[0];
+
+        readFileAsDataUrl(file, function (fotoDataUrl) {
+          const entries = accessibleLines.map(function (l) {
+            const val = Number(body.querySelector('[name="qty_' + l.id + '"]').value || 0);
+            return { lineId: l.id, cantidadRecibidaAhora: val };
+          });
+          const notas = body.querySelector('#rec-notas').value;
+          try {
+            Core.registerReception(state, user, compraId, entries, {
+              notas: notas,
+              fotoDataUrl: fotoDataUrl,
+              markShortage: true
+            });
+
+            const extraMat = body.querySelector('#rec-extra-mat').value.trim();
+            const extraQty = Number(body.querySelector('#rec-extra-qty').value || 0);
+            const extraUnit = body.querySelector('#rec-extra-unit').value.trim() || 'uds';
+            if (extraMat && extraQty > 0) {
+              const obraId = (accessibleLines[0] && accessibleLines[0].obraId) || user.obraIds[0];
+              Core.reportAdHocShortage(state, user, {
+                obraId: obraId,
+                material: extraMat,
+                cantidad: extraQty,
+                unidad: extraUnit,
+                fotoDataUrl: fotoDataUrl,
+                notas: 'Comunicado durante recepción parcial'
+              });
+            }
+
+            saveState();
+            closeModal();
+            toast('Recepción parcial registrada y compras avisado.', 'success');
+            render();
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        });
+      });
+    });
+  }
+
+  function openAdHocShortageModal(user) {
+    const obras = Core.getVisibleObras(state, user);
+    if (obras.length === 0) {
+      toast('No tienes ninguna obra asignada.', 'error');
+      return;
+    }
+
+    let html = '<p class="muted" style="margin-top:0">Avisa al encargado de compras de un material que hace falta comprar para la obra.</p>';
+    html += '<form id="form-adhoc">';
+    html += '<div class="form-group"><label class="form-label">Obra</label><select class="form-control" id="adhoc-obra">' +
+      obras.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.nombre) + '</option>'; }).join('') +
+      '</select></div>';
+    html += '<div class="form-group"><label class="form-label">¿Qué material falta?</label>' +
+      '<input type="text" class="form-control" id="adhoc-mat" required placeholder="Ej. Enchufes Schuko blancos"></div>';
+    html += '<div class="form-row-2">';
+    html += '<div class="form-group"><label class="form-label">Cantidad</label><input type="number" step="any" min="0.1" class="form-control" id="adhoc-qty" required value="10"></div>';
+    html += '<div class="form-group"><label class="form-label">Unidad</label><input type="text" class="form-control" id="adhoc-unit" value="uds"></div>';
+    html += '</div>';
+    html += '<div class="form-group"><label class="form-label">Oficio (sugerido automáticamente)</label><select class="form-control" id="adhoc-oficio">' +
+      state.oficios.map(function (of) {
+        const sel = (user.oficios && user.oficios[0] === of) ? ' selected' : '';
+        return '<option value="' + esc(of) + '"' + sel + '>' + esc(of) + '</option>';
+      }).join('') + '</select></div>';
+    html += '<div class="form-group"><label class="form-label">Notas (opcional)</label><input type="text" class="form-control" id="adhoc-notas" placeholder="Ej. Urgente para mañana por la mañana"></div>';
+    html += '<div class="form-group"><label class="form-label">Foto de referencia (opcional)</label><input type="file" accept="image/*" capture="environment" class="form-control" id="adhoc-foto"></div>';
+    html += '<button type="submit" class="btn btn-amber btn-block btn-lg">Enviar aviso a compras</button>';
+    html += '</form>';
+
+    openModal('Comunicar falta de material', html, function (body) {
+      const matInput = body.querySelector('#adhoc-mat');
+      const oficioSel = body.querySelector('#adhoc-oficio');
+      matInput.addEventListener('input', function () {
+        const sug = Core.suggestOficio(matInput.value, state.oficios);
+        if (sug) oficioSel.value = sug;
+      });
+
+      body.querySelector('#form-adhoc').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        const file = body.querySelector('#adhoc-foto').files[0];
+        readFileAsDataUrl(file, function (fotoDataUrl) {
+          try {
+            Core.reportAdHocShortage(state, user, {
+              obraId: body.querySelector('#adhoc-obra').value,
+              oficio: oficioSel.value,
+              material: matInput.value,
+              cantidad: Number(body.querySelector('#adhoc-qty').value),
+              unidad: body.querySelector('#adhoc-unit').value,
+              notas: body.querySelector('#adhoc-notas').value,
+              fotoDataUrl: fotoDataUrl
+            });
+            saveState();
+            closeModal();
+            toast('Falta enviada a compras como «Pendiente de comprar».', 'success');
+            render();
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        });
+      });
+    });
+  }
+
+  function openBarcodeScannerModal(user) {
+    let html = '<p class="muted" style="margin-top:0">Escanea un código de barras con la cámara, sube foto de etiqueta o introduce el código/referencia para sugerir el material esperado.</p>';
+    html += '<div class="form-group"><label class="form-label">Código de barras, referencia o nombre de etiqueta</label>';
+    html += '<div style="display:flex;gap:8px"><input type="text" class="form-control" id="scan-query" placeholder="Ej. 8412345000011 o cemento">' +
+      '<button type="button" class="btn btn-primary" id="btn-scan-search">Buscar</button></div></div>';
+
+    html += '<div class="form-group"><label class="form-label">Fotografiar etiqueta / código con el móvil</label>' +
+      '<input type="file" accept="image/*" capture="environment" class="form-control" id="scan-photo"></div>';
+
+    html += '<div class="form-group"><label class="form-label">Códigos de prueba rápida (1 toque):</label><div class="sample-chip-list">' +
+      '<button type="button" class="sample-chip" data-sample-code="8412345000011">EAN 8412345000011 · Saco Cemento Portland 25 kg (Serrano 42)</button>' +
+      '<button type="button" class="sample-chip" data-sample-code="8412345000059">EAN 8412345000059 · Cuadro eléctrico 24 módulos (Getafe)</button>' +
+      '<button type="button" class="sample-chip" data-sample-code="ETIQUETA-BORROSA">Etiqueta borrosa / no reconocida (resolución manual)</button>' +
+      '</div></div>';
+
+    html += '<div id="scan-results"></div>';
+
+    openModal('Escanear código o etiqueta', html, function (body) {
+      const qInput = body.querySelector('#scan-query');
+      const resBox = body.querySelector('#scan-results');
+
+      function runLookup(q) {
+        qInput.value = q;
+        const matches = Core.findMaterialByBarcodeOrText(state, user, q);
+        if (matches.length === 0) {
+          resBox.innerHTML = '<div class="alert-banner alert-amber">' +
+            '<strong>Lectura dudosa o código no encontrado.</strong>' +
+            '<span>Puedes resolverlo manualmente buscando por nombre o comunicando una falta fuera de lista.</span>' +
+            '<button type="button" class="btn btn-amber btn-sm" id="btn-scan-manual-shortage">Introducir material manualmente</button>' +
+            '</div>';
+          const btnM = resBox.querySelector('#btn-scan-manual-shortage');
+          if (btnM) btnM.addEventListener('click', function () { closeModal(); openAdHocShortageModal(user); });
+          return;
+        }
+
+        resBox.innerHTML = matches.map(function (m, idx) {
+          return '<div class="ocr-line-card">' +
+            '<div class="badge badge-green">Coincidencia sugerida</div>' +
+            '<div class="material-name mt-8">' + esc(m.line.descripcion) + '</div>' +
+            '<div class="card-meta">' + esc(m.proveedor) + ' · ' + esc(getObraName(m.line.obraId)) + ' · Pendiente: <strong>' + m.cantidadPendiente + ' ' + esc(m.line.unidad) + '</strong></div>' +
+            '<div class="form-row-2 mt-8">' +
+            '<input type="number" step="any" min="0.1" max="' + m.cantidadPendiente + '" class="form-control" id="scan-qty-' + idx + '" value="' + m.cantidadPendiente + '">' +
+            '<button type="button" class="btn btn-green" data-confirm-scan="' + idx + '">Confirmar recepción</button>' +
+            '</div></div>';
+        }).join('');
+
+        resBox.querySelectorAll('[data-confirm-scan]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const idx = Number(btn.getAttribute('data-confirm-scan'));
+            const m = matches[idx];
+            const qty = Number(resBox.querySelector('#scan-qty-' + idx).value || 0);
+            try {
+              Core.registerReception(state, user, m.compraId, [{ lineId: m.line.id, cantidadRecibidaAhora: qty }], {
+                notas: 'Identificado por etiqueta/código (' + q + ')',
+                markShortage: true
+              });
+              saveState();
+              closeModal();
+              toast('Confirmados ' + qty + ' ' + m.line.unidad + ' de ' + m.line.descripcion, 'success');
+              render();
+            } catch (err) {
+              toast(err.message, 'error');
+            }
+          });
+        });
+      }
+
+      body.querySelector('#btn-scan-search').addEventListener('click', function () {
+        runLookup(qInput.value);
+      });
+
+      body.querySelectorAll('[data-sample-code]').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          runLookup(chip.getAttribute('data-sample-code'));
+        });
+      });
+
+      body.querySelector('#scan-photo').addEventListener('change', function (ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        // Try native BarcodeDetector if browser supports it, otherwise fallback to filename/manual
+        if ('BarcodeDetector' in window && typeof createImageBitmap === 'function') {
+          createImageBitmap(file).then(function (bmp) {
+            const detector = new window.BarcodeDetector();
+            return detector.detect(bmp);
+          }).then(function (codes) {
+            if (codes && codes.length > 0) {
+              runLookup(codes[0].rawValue);
+            } else {
+              runLookup(file.name);
+            }
+          }).catch(function () {
+            runLookup(file.name);
+          });
+        } else {
+          runLookup(file.name);
+        }
+      });
+    });
+  }
+
+  // ---- TAB 2: LISTA DE PENDIENTES ----
+
+  function renderPendientes(container, user) {
+    const all = Core.getVisiblePendientes(state, user);
+    const toBuy = all.filter(function (p) { return p.estado === 'abierto' && p.tipo === 'pendiente_comprar'; });
+    const toRec = all.filter(function (p) { return p.estado === 'abierto' && p.tipo === 'pendiente_recibir'; });
+    const closed = all.filter(function (p) { return p.estado === 'cerrado'; });
+
+    let html = '<div class="section-header"><h1 class="section-title">Lista de pendientes</h1></div>';
+    html += '<div class="pill-row">';
+    html += '<button type="button" class="pill' + (ui.pendFilter === 'pendiente_comprar' ? ' active' : '') + '" data-pf="pendiente_comprar">Pendiente comprar (' + toBuy.length + ')</button>';
+    html += '<button type="button" class="pill' + (ui.pendFilter === 'pendiente_recibir' ? ' active' : '') + '" data-pf="pendiente_recibir">Pendiente recibir (' + toRec.length + ')</button>';
+    html += '<button type="button" class="pill' + (ui.pendFilter === 'cerrado' ? ' active' : '') + '" data-pf="cerrado">Cerrados (' + closed.length + ')</button>';
+    html += '</div>';
+
+    if (ui.pendFilter === 'pendiente_recibir') {
+      html += '<div class="alert-banner alert-blue"><strong>Ya comprado — no volver a comprar.</strong> Estos materiales ya tienen compra o albarán; el aviso se cerrará automáticamente cuando un trabajador confirme que llegó toda la cantidad.</div>';
+    }
+
+    const list = ui.pendFilter === 'pendiente_comprar' ? toBuy : (ui.pendFilter === 'pendiente_recibir' ? toRec : closed);
+
+    if (list.length === 0) {
+      html += '<div class="empty-state">No hay elementos en esta sección.</div>';
+    } else {
+      list.forEach(function (p) {
+        const badge = p.estado === 'cerrado'
+          ? '<span class="badge badge-green">Cerrado</span>'
+          : (p.tipo === 'pendiente_comprar'
+            ? '<span class="badge badge-red">Pendiente de comprar</span>'
+            : '<span class="badge badge-blue">Pendiente de recibir</span>');
+
+        html += '<div class="card">';
+        html += '<div class="card-header"><div><h3 class="card-title">' + esc(p.material) + '</h3>' +
+          '<div class="card-meta">' + esc(getObraName(p.obraId)) + ' · ' + esc(p.oficio) + '</div></div>' + badge + '</div>';
+
+        html += '<div class="card-meta"><strong>Cantidad:</strong> ' +
+          (p.estado === 'cerrado' ? p.cantidadOriginal : p.cantidadPendiente) + ' ' + esc(p.unidad) +
+          ' · <strong>Comunicado por:</strong> ' + esc(getUserName(p.comunicadoPor)) + ' (' + fmtDateTime(p.fechaComunicacion) + ')</div>';
+
+        if (p.justificanteRef || p.fechaPrevistaEntrega) {
+          html += '<div class="card-meta mt-8">' +
+            (p.justificanteRef ? '<strong>Justificante:</strong> ' + esc(p.justificanteRef) + ' ' : '') +
+            (p.fechaPrevistaEntrega ? '· <strong>Entrega prevista:</strong> ' + fmtDate(p.fechaPrevistaEntrega) : '') +
+            '</div>';
+        }
+        if (p.notas) {
+          html += '<div class="card-meta mt-8">' + esc(p.notas) + '</div>';
+        }
+        if (p.fotoDataUrl) {
+          html += '<img class="photo-thumb" src="' + esc(p.fotoDataUrl) + '" alt="Foto adjunta">';
+        }
+        if (p.estado === 'cerrado' && p.cerradoPor) {
+          html += '<div class="card-meta mt-8" style="color:var(--green)">Cerrado por ' + esc(getUserName(p.cerradoPor)) + ' el ' + fmtDateTime(p.cerradoAt) + '</div>';
+        }
+
+        if (p.estado === 'abierto' && p.tipo === 'pendiente_comprar' && (user.permissions.canBuy || user.permissions.canAdmin)) {
+          html += '<button type="button" class="btn btn-amber btn-block mt-12" data-mark-bought="' + esc(p.id) + '">Marcar como comprado</button>';
+        }
+        if (p.estado === 'abierto' && p.tipo === 'pendiente_recibir' && p.compraId && (user.permissions.canReceive || user.permissions.canAdmin) && Core.canAccessObra(user, p.obraId)) {
+          html += '<div class="big-action-pair">' +
+            '<button type="button" class="btn btn-green" data-quick-receive="' + esc(p.id) + '">Confirmar llegada (' + p.cantidadPendiente + ' ' + esc(p.unidad) + ')</button>' +
+            '<button type="button" class="btn btn-outline" data-open-partial="' + esc(p.compraId) + '">Llegada parcial</button>' +
+            '</div>';
+        }
+
+        html += '</div>';
+      });
+    }
+
+    container.innerHTML = html;
+
+    container.querySelectorAll('[data-pf]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        ui.pendFilter = el.getAttribute('data-pf');
+        render();
+      });
+    });
+
+    container.querySelectorAll('[data-mark-bought]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openMarkBoughtModal(user, btn.getAttribute('data-mark-bought'));
+      });
+    });
+
+    container.querySelectorAll('[data-quick-receive]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const pend = state.pendientes.find(function (x) { return x.id === btn.getAttribute('data-quick-receive'); });
+        if (!pend || !pend.compraId || !pend.compraLineId) return;
+        try {
+          Core.registerReception(state, user, pend.compraId, [{
+            lineId: pend.compraLineId,
+            cantidadRecibidaAhora: pend.cantidadPendiente
+          }], { notas: 'Confirmada llegada total del pendiente' });
+          saveState();
+          toast('Llegada confirmada. El pendiente se ha cerrado.', 'success');
+          render();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-open-partial]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openPartialReceptionModal(user, btn.getAttribute('data-open-partial'));
+      });
+    });
+  }
+
+  function openMarkBoughtModal(user, pendienteId) {
+    const pend = state.pendientes.find(function (p) { return p.id === pendienteId; });
+    if (!pend) return;
+
+    let html = '<p class="muted" style="margin-top:0">Al marcar como comprado, el aviso pasará a <strong>Pendiente de recibir</strong> y seguirá abierto hasta que un trabajador confirme la entrega en obra.</p>';
+    html += '<div class="ocr-line-card"><strong>' + esc(pend.material) + '</strong><div class="card-meta">' + pend.cantidadPendiente + ' ' + esc(pend.unidad) + ' · ' + esc(getObraName(pend.obraId)) + ' · ' + esc(pend.oficio) + '</div></div>';
+    html += '<form id="form-buy-pend">';
+    html += '<div class="form-group"><label class="form-label">Proveedor</label><input type="text" class="form-control" id="buy-prov" required value="Suministros Eléctricos Madrid"></div>';
+    html += '<div class="form-row-2">';
+    html += '<div class="form-group"><label class="form-label">Nº justificante / pedido</label><input type="text" class="form-control" id="buy-ref" placeholder="Ej. PED-2026-0312"></div>';
+    html += '<div class="form-group"><label class="form-label">Fecha prevista entrega</label><input type="date" class="form-control" id="buy-eta" value="' + Core.todayStr() + '"></div>';
+    html += '</div>';
+    html += '<div class="form-group"><label class="form-label">Precio unitario sin IVA (€, opcional)</label><input type="number" step="0.01" min="0" class="form-control" id="buy-price" placeholder="Ej. 4.80"></div>';
+    html += '<div class="form-group"><label class="form-label">Adjuntar justificante / ticket (foto o PDF)</label><input type="file" accept="image/*,.pdf" class="form-control" id="buy-file"></div>';
+    html += '<button type="submit" class="btn btn-amber btn-block btn-lg">Confirmar compra (queda pendiente de recibir)</button>';
+    html += '</form>';
+
+    openModal('Marcar como comprado', html, function (body) {
+      body.querySelector('#form-buy-pend').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        const file = body.querySelector('#buy-file').files[0];
+        readFileAsDataUrl(file, function (fileDataUrl) {
+          try {
+            Core.markPendingAsBought(state, user, pendienteId, {
+              proveedor: body.querySelector('#buy-prov').value,
+              justificanteRef: body.querySelector('#buy-ref').value,
+              fechaPrevistaEntrega: body.querySelector('#buy-eta').value,
+              precioUnitario: body.querySelector('#buy-price').value,
+              fileName: file ? file.name : null,
+              fileDataUrl: fileDataUrl
+            });
+            saveState();
+            closeModal();
+            toast('Marcado como comprado. Ahora aparece en «Pendiente de recibir».', 'success');
+            ui.pendFilter = 'pendiente_recibir';
+            render();
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        });
+      });
+    });
+  }
+
+  // ---- TAB 3: FACTURAS, ALBARANES Y COMPRAS (CON OCR EDITABLE) ----
+
+  function renderCompras(container, user) {
+    const compras = Core.getVisibleCompras(state, user);
+
+    let html = '<div class="section-header"><h1 class="section-title">Facturas y albaranes</h1></div>';
+    html += '<button type="button" class="btn btn-amber btn-block btn-lg" id="btn-new-ocr">+ Subir factura o albarán (Foto / PDF + OCR)</button>';
+
+    html += '<div class="section-header mt-12"><h2 class="section-title" style="font-size:15px;color:var(--text-muted)">Compras registradas (' + compras.length + ')</h2></div>';
+
+    if (compras.length === 0) {
+      html += '<div class="empty-state">No hay compras visibles en tus obras.</div>';
+    } else {
+      compras.forEach(function (c) {
+        const alb = state.documentos.find(function (d) { return d.id === c.albaranDocId; });
+        const fac = state.documentos.find(function (d) { return d.id === c.facturaDocId; });
+
+        var badges = '';
+        if (alb && fac) badges = '<span class="badge badge-green">Albarán + Factura vinculados</span>';
+        else if (alb) badges = '<span class="badge badge-blue">Solo albarán (sin factura)</span>';
+        else if (fac) badges = '<span class="badge badge-amber">Factura registrada</span>';
+
+        html += '<div class="card">';
+        html += '<div class="card-header"><div><h3 class="card-title">' + esc(c.proveedor) + '</h3>' +
+          '<div class="card-meta">' + fmtDate(c.fecha) +
+          (alb ? ' · Alb: ' + esc(alb.numero) : '') +
+          (fac ? ' · Fac: ' + esc(fac.numero) : '') + '</div></div>' + badges + '</div>';
+
+        c.lines.forEach(function (l) {
+          const lineTotal = l.precioUnitario != null ? eur(l.precioUnitario * l.cantidadEsperada) + ' sin IVA' : 'Precio pendiente';
+          html += '<div class="material-line">' +
+            '<div class="material-line-top"><div class="material-name">' + esc(l.descripcion) + '</div>' +
+            '<span class="badge ' + (l.oficio ? 'badge-slate' : 'badge-amber') + '">' + esc(l.oficio || 'Pendiente asignar') + '</span></div>' +
+            '<div class="card-meta">' + esc(getObraName(l.obraId)) + ' · ' + l.cantidadRecibida + '/' + l.cantidadEsperada + ' ' + esc(l.unidad) + ' · ' + lineTotal + '</div>' +
+            '</div>';
+        });
+
+        html += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">';
+        if (alb && !fac) {
+          html += '<button type="button" class="btn btn-primary btn-sm" data-link-factura="' + esc(c.id) + '">Vincular factura posterior</button>';
+        }
+        html += '<button type="button" class="btn btn-outline btn-sm" data-view-compra="' + esc(c.id) + '">Ver documentos e historial</button>';
+        html += '</div></div>';
+      });
+    }
+
+    container.innerHTML = html;
+
+    document.getElementById('btn-new-ocr').addEventListener('click', function () {
+      openOcrUploadModal(user, null);
+    });
+
+    container.querySelectorAll('[data-link-factura]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const compraId = btn.getAttribute('data-link-factura');
+        const c = state.compras.find(function (x) { return x.id === compraId; });
+        if (!c) return;
+        const prefill = {
+          tipo: 'factura',
+          proveedor: c.proveedor,
+          numero: 'FAC-2026-' + String(Math.floor(1000 + Math.random() * 8999)),
+          fecha: Core.todayStr(),
+          ivaRate: c.ivaRate || 21,
+          fileName: 'factura_' + Core.norm(c.proveedor).replace(/\s+/g, '_') + '.pdf',
+          suggestedCompraId: c.id,
+          lines: c.lines.map(function (l) {
+            return {
+              descripcion: l.descripcion,
+              referencia: l.referencia,
+              barcode: l.barcode,
+              cantidad: l.cantidadEsperada,
+              unidad: l.unidad,
+              precioUnitario: l.precioUnitario,
+              obraId: l.obraId,
+              oficio: l.oficio,
+              pendienteRevision: l.precioUnitario === null
+            };
+          })
+        };
+        openOcrReviewModal(user, prefill, null);
+      });
+    });
+
+    container.querySelectorAll('[data-view-compra]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openCompraDetailModal(user, btn.getAttribute('data-view-compra'));
+      });
+    });
+  }
+
+  function openOcrUploadModal(user) {
+    let html = '<p class="muted" style="margin-top:0">Haz una foto con el móvil o adjunta un PDF. El OCR propondrá proveedor, líneas y oficio para que lo revises antes de confirmar.</p>';
+    html += '<div class="form-group"><label class="form-label">Subir foto desde cámara o adjuntar PDF</label>' +
+      '<input type="file" accept="image/*,.pdf" capture="environment" class="form-control" id="ocr-file-input"></div>';
+
+    html += '<div class="form-group"><label class="form-label">O prueba al instante con documentos de ejemplo (OCR simulado):</label>';
+    html += '<div class="sample-chip-list">';
+    Seed.SAMPLE_OCR_TEMPLATES.forEach(function (tpl) {
+      html += '<button type="button" class="sample-chip" data-tpl="' + esc(tpl.id) + '">' + esc(tpl.label) + '</button>';
+    });
+    html += '</div></div>';
+
+    html += '<button type="button" class="btn btn-outline btn-block mt-8" id="btn-manual-doc">Introducir compra manualmente (sin foto)</button>';
+
+    openModal('Subir factura o albarán', html, function (body) {
+      const obras = Core.getVisibleObras(state, user);
+      const defaultObraId = obras[0] ? obras[0].id : '';
+
+      body.querySelector('#ocr-file-input').addEventListener('change', function (ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        readFileAsDataUrl(file, function (dataUrl) {
+          const draft = Core.parseOcrFromFile(file.name, defaultObraId, state.oficios);
+          openOcrReviewModal(user, draft, dataUrl);
+        });
+      });
+
+      body.querySelectorAll('[data-tpl]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const tpl = Seed.SAMPLE_OCR_TEMPLATES.find(function (t) { return t.id === btn.getAttribute('data-tpl'); });
+          if (!tpl) return;
+          const draft = JSON.parse(JSON.stringify(tpl));
+          draft.lines = draft.lines.map(function (l) {
+            return Object.assign({}, l, {
+              obraId: l.obraId || defaultObraId,
+              oficio: l.oficio || Core.suggestOficio(l.descripcion, state.oficios) || ''
+            });
+          });
+          openOcrReviewModal(user, draft, null);
+        });
+      });
+
+      body.querySelector('#btn-manual-doc').addEventListener('click', function () {
+        openOcrReviewModal(user, {
+          tipo: 'factura',
+          proveedor: '',
+          numero: '',
+          fecha: Core.todayStr(),
+          ivaRate: 21,
+          fileName: 'carga_manual.pdf',
+          lines: [{
+            descripcion: '',
+            referencia: '',
+            barcode: '',
+            cantidad: 1,
+            unidad: 'uds',
+            precioUnitario: null,
+            obraId: defaultObraId,
+            oficio: '',
+            pendienteRevision: true
+          }]
+        }, null);
+      });
+    });
+  }
+
+  function openOcrReviewModal(user, draft, fileDataUrl) {
+    const obras = Core.getVisibleObras(state, user);
+    const linkableCompras = Core.getVisibleCompras(state, user).filter(function (c) {
+      return !c.facturaDocId;
+    });
+
+    function buildModalContent() {
+      let html = '<div id="dup-warning-slot"></div>';
+      html += '<form id="form-ocr-confirm">';
+      html += '<div class="form-row-2">';
+      html += '<div class="form-group"><label class="form-label">Tipo de documento</label><select class="form-control" id="ocr-tipo">' +
+        '<option value="factura"' + (draft.tipo === 'factura' ? ' selected' : '') + '>Factura</option>' +
+        '<option value="albaran"' + (draft.tipo === 'albaran' ? ' selected' : '') + '>Albarán</option>' +
+        '</select></div>';
+      html += '<div class="form-group"><label class="form-label">Fecha</label><input type="date" class="form-control" id="ocr-fecha" value="' + esc(draft.fecha || Core.todayStr()) + '"></div>';
+      html += '</div>';
+
+      html += '<div class="form-row-2">';
+      html += '<div class="form-group"><label class="form-label">Proveedor</label><input type="text" class="form-control' + (!draft.proveedor ? ' needs-review' : '') + '" id="ocr-prov" required value="' + esc(draft.proveedor || '') + '" placeholder="Pendiente de revisión"></div>';
+      html += '<div class="form-group"><label class="form-label">Nº Documento</label><input type="text" class="form-control' + (!draft.numero ? ' needs-review' : '') + '" id="ocr-num" required value="' + esc(draft.numero || '') + '" placeholder="Ej. FAC-2026-0999"></div>';
+      html += '</div>';
+
+      html += '<div class="form-row-2">';
+      html += '<div class="form-group"><label class="form-label">IVA (%)</label><input type="number" step="1" min="0" max="25" class="form-control" id="ocr-iva" value="' + esc(draft.ivaRate != null ? draft.ivaRate : 21) + '"></div>';
+      html += '<div class="form-group"><label class="form-label">Vincular a albarán existente</label><select class="form-control" id="ocr-link">' +
+        '<option value="">No (crear compra nueva)</option>' +
+        linkableCompras.map(function (c) {
+          const alb = state.documentos.find(function (d) { return d.id === c.albaranDocId; });
+          const sel = draft.suggestedCompraId === c.id ? ' selected' : '';
+          return '<option value="' + esc(c.id) + '"' + sel + '>' + esc(c.proveedor) + ' · ' + esc(alb ? alb.numero : c.id) + '</option>';
+        }).join('') + '</select></div>';
+      html += '</div>';
+
+      html += '<div class="section-header" style="margin-top:6px"><strong style="font-size:14px">Líneas propuestas (editables)</strong>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="btn-add-ocr-line">+ Añadir línea</button></div>';
+
+      html += '<div id="ocr-lines-box"></div>';
+      html += '<div id="ocr-totals-box" class="card" style="background:#f8fafc;margin-top:8px"></div>';
+      html += '<button type="submit" class="btn btn-green btn-block btn-lg mt-8">Confirmar y guardar documento</button>';
+      html += '</form>';
+      return html;
+    }
+
+    openModal('Revisión OCR — ' + (draft.fileName || 'Documento'), buildModalContent(), function (body) {
+      const linesBox = body.querySelector('#ocr-lines-box');
+      const totalsBox = body.querySelector('#ocr-totals-box');
+      const dupSlot = body.querySelector('#dup-warning-slot');
+
+      function updateDupWarning() {
+        const tipo = body.querySelector('#ocr-tipo').value;
+        const prov = body.querySelector('#ocr-prov').value;
+        const num = body.querySelector('#ocr-num').value;
+        const dup = tipo === 'factura' ? Core.checkDuplicateInvoice(state, prov, num) : null;
+        if (dup) {
+          dupSlot.innerHTML = '<div class="alert-banner alert-red"><strong>Aviso de factura duplicada:</strong> Ya existe la factura <strong>' + esc(dup.numero) + '</strong> de <strong>' + esc(dup.proveedor) + '</strong> (' + fmtDate(dup.fecha) + '). No se guardará duplicada salvo que cambies el número.</div>';
+        } else {
+          dupSlot.innerHTML = '';
+        }
+      }
+
+      function updateTotals() {
+        const iva = Number(body.querySelector('#ocr-iva').value || 21);
+        var sinIva = 0;
+        var hasPrice = false;
+        draft.lines.forEach(function (l) {
+          if (l.precioUnitario !== null && l.precioUnitario !== '' && !isNaN(Number(l.precioUnitario))) {
+            hasPrice = true;
+            sinIva += Number(l.cantidad || 0) * Number(l.precioUnitario);
+          }
+        });
+        sinIva = Core.round2(sinIva);
+        const conIva = Core.round2(sinIva * (1 + iva / 100));
+        totalsBox.innerHTML = hasPrice
+          ? '<div style="display:flex;justify-content:space-between"><span>Base imponible (sin IVA):</span><strong>' + eur(sinIva) + '</strong></div>' +
+            '<div style="display:flex;justify-content:space-between;margin-top:4px"><span>Total con IVA (' + iva + '%):</span><strong style="color:var(--navy)">' + eur(conIva) + '</strong></div>'
+          : '<div class="muted">Sin importes todavía (válido para albaranes; podrás añadir precios al vincular la factura).</div>';
+      }
+
+      function renderLines() {
+        linesBox.innerHTML = draft.lines.map(function (l, idx) {
+          const needsRev = l.pendienteRevision || !l.descripcion || !l.oficio || !l.obraId;
+          return '<div class="ocr-line-card' + (needsRev ? ' needs-review' : '') + '" data-lidx="' + idx + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+            '<span class="badge ' + (needsRev ? 'badge-amber' : 'badge-green') + '">' + (needsRev ? 'Pendiente de revisión' : 'OCR OK') + '</span>' +
+            (draft.lines.length > 1 ? '<button type="button" class="btn btn-outline btn-sm" data-del-line="' + idx + '">Quitar</button>' : '') +
+            '</div>' +
+            '<div class="form-group"><label class="form-label">Descripción</label>' +
+            '<input type="text" class="form-control' + (!l.descripcion ? ' needs-review' : '') + '" data-field="descripcion" value="' + esc(l.descripcion || '') + '" placeholder="Introduce el material a mano"></div>' +
+            '<div class="form-row-3">' +
+            '<div class="form-group"><label class="form-label">Cantidad</label><input type="number" step="any" min="0" class="form-control" data-field="cantidad" value="' + esc(l.cantidad != null ? l.cantidad : 1) + '"></div>' +
+            '<div class="form-group"><label class="form-label">Unidad</label><input type="text" class="form-control" data-field="unidad" value="' + esc(l.unidad || 'uds') + '"></div>' +
+            '<div class="form-group"><label class="form-label">Precio €</label><input type="number" step="0.01" min="0" class="form-control' + (l.precioUnitario === null ? ' needs-review' : '') + '" data-field="precioUnitario" value="' + (l.precioUnitario != null ? esc(l.precioUnitario) : '') + '" placeholder="Sin leer"></div>' +
+            '</div>' +
+            '<div class="form-row-2">' +
+            '<div class="form-group" style="margin-bottom:0"><label class="form-label">Obra</label><select class="form-control' + (!l.obraId ? ' needs-review' : '') + '" data-field="obraId">' +
+            '<option value="">Sin asignar</option>' +
+            obras.map(function (o) { return '<option value="' + esc(o.id) + '"' + (l.obraId === o.id ? ' selected' : '') + '>' + esc(o.nombre) + '</option>'; }).join('') +
+            '</select></div>' +
+            '<div class="form-group" style="margin-bottom:0"><label class="form-label">Oficio (sugerido)</label><select class="form-control' + (!l.oficio ? ' needs-review' : '') + '" data-field="oficio">' +
+            '<option value="">Sin asignar</option>' +
+            state.oficios.map(function (of) { return '<option value="' + esc(of) + '"' + (l.oficio === of ? ' selected' : '') + '>' + esc(of) + '</option>'; }).join('') +
+            '</select></div>' +
+            '</div></div>';
+        }).join('');
+
+        linesBox.querySelectorAll('.ocr-line-card').forEach(function (card) {
+          const idx = Number(card.getAttribute('data-lidx'));
+          card.querySelectorAll('[data-field]').forEach(function (inp) {
+            inp.addEventListener('input', function () {
+              const field = inp.getAttribute('data-field');
+              var val = inp.value;
+              if (field === 'cantidad') val = Number(val || 0);
+              if (field === 'precioUnitario') val = val === '' ? null : Number(val);
+              draft.lines[idx][field] = val;
+              if (field === 'descripcion') {
+                const sug = Core.suggestOficio(val, state.oficios);
+                if (sug && !draft.lines[idx].oficio) {
+                  draft.lines[idx].oficio = sug;
+                  const ofSel = card.querySelector('[data-field="oficio"]');
+                  if (ofSel) ofSel.value = sug;
+                }
+              }
+              updateTotals();
+            });
+          });
+        });
+
+        linesBox.querySelectorAll('[data-del-line]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            draft.lines.splice(Number(btn.getAttribute('data-del-line')), 1);
+            renderLines();
+            updateTotals();
+          });
+        });
+      }
+
+      body.querySelector('#btn-add-ocr-line').addEventListener('click', function () {
+        draft.lines.push({
+          descripcion: '',
+          referencia: '',
+          barcode: '',
+          cantidad: 1,
+          unidad: 'uds',
+          precioUnitario: null,
+          obraId: obras[0] ? obras[0].id : '',
+          oficio: '',
+          pendienteRevision: true
+        });
+        renderLines();
+        updateTotals();
+      });
+
+      ['#ocr-tipo', '#ocr-prov', '#ocr-num'].forEach(function (sel) {
+        body.querySelector(sel).addEventListener('input', updateDupWarning);
+      });
+      body.querySelector('#ocr-iva').addEventListener('input', updateTotals);
+
+      renderLines();
+      updateTotals();
+      updateDupWarning();
+
+      body.querySelector('#form-ocr-confirm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        try {
+          const res = Core.confirmDocumentPurchase(state, user, {
+            tipo: body.querySelector('#ocr-tipo').value,
+            proveedor: body.querySelector('#ocr-prov').value,
+            numero: body.querySelector('#ocr-num').value,
+            fecha: body.querySelector('#ocr-fecha').value,
+            ivaRate: Number(body.querySelector('#ocr-iva').value || 21),
+            linkedCompraId: body.querySelector('#ocr-link').value || null,
+            fileName: draft.fileName,
+            fileDataUrl: fileDataUrl,
+            lines: draft.lines
+          });
+          saveState();
+          closeModal();
+          toast(res.linked ? 'Documento vinculado sin duplicar cantidades ni gasto.' : 'Compra y documento guardados correctamente.', 'success');
+          render();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+    });
+  }
+
+  function openCompraDetailModal(user, compraId) {
+    const compra = state.compras.find(function (c) { return c.id === compraId; });
+    if (!compra) return;
+    const docs = state.documentos.filter(function (d) { return d.compraId === compraId; });
+    const hist = state.historial.filter(function (h) {
+      return h.entidadId === compraId || docs.some(function (d) { return d.id === h.entidadId; });
+    });
+
+    let html = '<div class="card" style="background:#f8fafc"><strong>' + esc(compra.proveedor) + '</strong>' +
+      '<div class="card-meta">Registrado por ' + esc(getUserName(compra.createdBy)) + ' · ' + fmtDateTime(compra.createdAt) + '</div>' +
+      (compra.notas ? '<div class="card-meta mt-8">' + esc(compra.notas) + '</div>' : '') + '</div>';
+
+    html += '<h3 style="font-size:14px;margin:10px 0 6px">Documentos asociados (' + docs.length + ')</h3>';
+    docs.forEach(function (d) {
+      html += '<div class="ocr-line-card">' +
+        '<div style="display:flex;justify-content:space-between"><strong>' + (d.tipo === 'factura' ? 'Factura ' : 'Albarán ') + esc(d.numero) + '</strong><span>' + fmtDate(d.fecha) + '</span></div>' +
+        '<div class="card-meta">Archivo: ' + esc(d.fileName) +
+        (d.totalSinIva != null ? ' · Sin IVA: ' + eur(d.totalSinIva) + ' · Con IVA: ' + eur(d.totalConIva) : '') + '</div>' +
+        (d.fileDataUrl && d.fileDataUrl.indexOf('data:image') === 0 ? '<img class="photo-thumb" src="' + esc(d.fileDataUrl) + '" alt="Documento">' : '') +
+        '</div>';
+    });
+
+    html += '<h3 style="font-size:14px;margin:10px 0 6px">Líneas de material</h3>';
+    compra.lines.forEach(function (l) {
+      if (!user.permissions.canAdmin && l.obraId && !Core.canAccessObra(user, l.obraId)) return;
+      html += '<div class="material-line">' +
+        '<div class="material-name">' + esc(l.descripcion) + '</div>' +
+        '<div class="card-meta">' + esc(getObraName(l.obraId)) + ' · ' + esc(l.oficio || 'Sin asignar') + '</div>' +
+        '<div class="card-meta">Esperado: ' + l.cantidadEsperada + ' · Recibido: ' + l.cantidadRecibida +
+        (l.cantidadFacturada != null ? ' · Facturado: ' + l.cantidadFacturada : '') + ' ' + esc(l.unidad) +
+        (l.precioUnitario != null ? ' · ' + eur(l.precioUnitario) + '/ud' : '') + '</div>' +
+        '</div>';
+    });
+
+    html += '<h3 style="font-size:14px;margin:12px 0 6px">Historial</h3>';
+    if (hist.length === 0) {
+      html += '<div class="muted">Sin movimientos adicionales.</div>';
+    } else {
+      hist.forEach(function (h) {
+        html += '<div class="history-item"><strong>' + esc(h.accion) + '</strong> · ' + esc(h.userName) + ' <span class="muted">(' + fmtDateTime(h.timestamp) + ')</span><div class="muted">' + esc(h.detalle) + '</div></div>';
+      });
+    }
+
+    openModal('Detalle de compra', html);
+  }
+
+  // ---- TAB 4: PANEL DEL JEFE ----
+
+  function renderPanelJefe(container, user) {
+    const metrics = Core.getDashboardMetrics(state, user, {
+      obraId: ui.bossObraFilter,
+      dateFrom: ui.bossDateFrom,
+      dateTo: ui.bossDateTo
+    });
+
+    let html = '<div class="section-header"><h1 class="section-title">Panel del jefe</h1></div>';
+
+    // Filters
+    html += '<div class="card">';
+    html += '<div class="form-group"><label class="form-label">Filtrar por obra</label><select class="form-control" id="boss-obra-sel">' +
+      '<option value="">Todas las obras</option>' +
+      state.obras.map(function (o) {
+        return '<option value="' + esc(o.id) + '"' + (ui.bossObraFilter === o.id ? ' selected' : '') + '>' + esc(o.nombre) + '</option>';
+      }).join('') + '</select></div>';
+    html += '<div class="form-row-2">' +
+      '<div class="form-group" style="margin-bottom:0"><label class="form-label">Desde</label><input type="date" class="form-control" id="boss-from" value="' + esc(ui.bossDateFrom) + '"></div>' +
+      '<div class="form-group" style="margin-bottom:0"><label class="form-label">Hasta</label><input type="date" class="form-control" id="boss-to" value="' + esc(ui.bossDateTo) + '"></div>' +
+      '</div></div>';
+
+    // KPI Grid
+    html += '<div class="kpi-grid">';
+    html += '<div class="kpi-card" id="kpi-total-spent"><div class="kpi-label">Facturado (confirmado)</div>' +
+      '<div class="kpi-value">' + eur(metrics.totalSinIva) + '</div>' +
+      '<div class="kpi-sub">Con IVA: <strong>' + eur(metrics.totalConIva) + '</strong></div></div>';
+    html += '<div class="kpi-card" id="kpi-diffs"><div class="kpi-label">Diferencias fac. vs rec.</div>' +
+      '<div class="kpi-value" style="color:' + (metrics.discrepancies.length > 0 ? 'var(--red)' : 'var(--green)') + '">' + metrics.discrepancies.length + '</div>' +
+      '<div class="kpi-sub">Pulsa para ver detalle</div></div>';
+    html += '<div class="kpi-card" id="kpi-to-buy"><div class="kpi-label">Falta por comprar</div>' +
+      '<div class="kpi-value" style="color:var(--amber)">' + metrics.pendienteComprar.length + '</div>' +
+      '<div class="kpi-sub">Avisos abiertos</div></div>';
+    html += '<div class="kpi-card" id="kpi-to-rec"><div class="kpi-label">Comprado · falta recibir</div>' +
+      '<div class="kpi-value" style="color:var(--blue)">' + metrics.pendienteRecibir.length + '</div>' +
+      '<div class="kpi-sub">No volver a comprar</div></div>';
+    html += '</div>';
+
+    // Unassigned lines alert
+    if (metrics.unassignedLines.length > 0) {
+      html += '<div class="alert-banner alert-amber"><div><strong>' + metrics.unassignedLines.length + ' línea(s) de factura pendiente(s) de asignar a obra u oficio.</strong></div>' +
+        '<button type="button" class="btn btn-amber btn-sm" id="btn-fix-unassigned">Revisar y asignar ahora</button></div>';
+    }
+
+    // Spend per Obra & breakdown per Oficio
+    html += '<div class="section-header"><h2 class="section-title" style="font-size:15.5px">Gasto por obra y desglose por oficio</h2></div>';
+    metrics.byObra.forEach(function (ob) {
+      const oficiosList = Object.keys(ob.byOficio).map(function (k) { return ob.byOficio[k]; });
+      html += '<div class="card">';
+      html += '<div class="card-header"><div><h3 class="card-title">' + esc(ob.obraNombre) + '</h3>' +
+        '<div class="card-meta">Sin IVA: <strong>' + eur(ob.sinIva) + '</strong> · Con IVA: <strong>' + eur(ob.conIva) + '</strong></div></div>' +
+        '<button type="button" class="btn btn-outline btn-sm" data-obra-detail="' + esc(ob.obraId) + '">Ver líneas</button></div>';
+
+      if (oficiosList.length === 0) {
+        html += '<div class="muted small">Sin facturas confirmadas en este rango de fechas.</div>';
+      } else {
+        oficiosList.forEach(function (of) {
+          const pct = ob.sinIva > 0 ? Math.round((of.sinIva / ob.sinIva) * 100) : 0;
+          html += '<div class="trade-row" data-trade-detail="' + esc(ob.obraId) + '|' + esc(of.oficio) + '">' +
+            '<div><strong>' + esc(of.oficio) + '</strong><div class="small muted">' + of.lines.length + ' línea(s) · ' + pct + '%</div></div>' +
+            '<div style="text-align:right"><strong>' + eur(of.sinIva) + '</strong><div class="small muted">c/IVA ' + eur(of.conIva) + '</div></div>' +
+            '</div>';
+        });
+      }
+      html += '</div>';
+    });
+
+    container.innerHTML = html;
+
+    document.getElementById('boss-obra-sel').addEventListener('change', function (e) { ui.bossObraFilter = e.target.value; render(); });
+    document.getElementById('boss-from').addEventListener('change', function (e) { ui.bossDateFrom = e.target.value; render(); });
+    document.getElementById('boss-to').addEventListener('change', function (e) { ui.bossDateTo = e.target.value; render(); });
+
+    document.getElementById('kpi-total-spent').addEventListener('click', function () {
+      openLinesDetailModal(user, 'Todas las líneas facturadas confirmadas', metrics.invoicedLinesDetail);
+    });
+    document.getElementById('kpi-diffs').addEventListener('click', function () {
+      openLinesDetailModal(user, 'Diferencias entre facturado y recibido', metrics.discrepancies);
+    });
+    document.getElementById('kpi-to-buy').addEventListener('click', function () {
+      ui.activeTab = 'pendientes'; ui.pendFilter = 'pendiente_comprar'; render();
+    });
+    document.getElementById('kpi-to-rec').addEventListener('click', function () {
+      ui.activeTab = 'pendientes'; ui.pendFilter = 'pendiente_recibir'; render();
+    });
+
+    const btnUn = document.getElementById('btn-fix-unassigned');
+    if (btnUn) {
+      btnUn.addEventListener('click', function () {
+        openAssignLinesModal(user, metrics.unassignedLines);
+      });
+    }
+
+    container.querySelectorAll('[data-obra-detail]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const ob = metrics.byObra.find(function (x) { return x.obraId === btn.getAttribute('data-obra-detail'); });
+        if (ob) openLinesDetailModal(user, 'Detalle facturado — ' + ob.obraNombre, ob.lines);
+      });
+    });
+
+    container.querySelectorAll('[data-trade-detail]').forEach(function (row) {
+      row.addEventListener('click', function () {
+        const parts = row.getAttribute('data-trade-detail').split('|');
+        const ob = metrics.byObra.find(function (x) { return x.obraId === parts[0]; });
+        if (ob && ob.byOficio[parts[1]]) {
+          openLinesDetailModal(user, ob.obraNombre + ' · ' + parts[1], ob.byOficio[parts[1]].lines);
+        }
+      });
+    });
+  }
+
+  function openLinesDetailModal(user, title, lines) {
+    let html = '';
+    if (!lines || lines.length === 0) {
+      html = '<div class="empty-state">No hay líneas en esta selección.</div>';
+    } else {
+      lines.forEach(function (l) {
+        const diff = l.cantidadFacturada - l.cantidadRecibida;
+        html += '<div class="ocr-line-card">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px"><strong>' + esc(l.descripcion) + '</strong>' +
+          '<strong>' + eur(l.sinIva) + '</strong></div>' +
+          '<div class="card-meta">' + esc(l.proveedor) + ' · ' + esc(l.facturaNumero) + ' (' + fmtDate(l.fecha) + ')</div>' +
+          '<div class="card-meta">' + esc(getObraName(l.obraId)) + ' · ' + esc(l.oficio || 'Sin asignar') + ' · Con IVA: ' + eur(l.conIva) + '</div>' +
+          '<div class="card-meta">Facturado: <strong>' + l.cantidadFacturada + '</strong> · Recibido: <strong>' + l.cantidadRecibida + '</strong> ' + esc(l.unidad) +
+          (diff !== 0 ? ' · <span style="color:var(--red);font-weight:700">Diferencia: ' + diff + '</span>' : '') + '</div>' +
+          '<button type="button" class="btn btn-outline btn-sm mt-8" data-open-compra="' + esc(l.compraId) + '">Ver documentos e historial</button>' +
+          '</div>';
+      });
+    }
+    openModal(title, html, function (body) {
+      body.querySelectorAll('[data-open-compra]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openCompraDetailModal(user, btn.getAttribute('data-open-compra'));
+        });
+      });
+    });
+  }
+
+  function openAssignLinesModal(user, lines) {
+    let html = '<p class="muted" style="margin-top:0">Asigna obra y oficio a las líneas de factura pendientes:</p>';
+    lines.forEach(function (l, idx) {
+      html += '<div class="ocr-line-card needs-review">' +
+        '<strong>' + esc(l.descripcion) + '</strong>' +
+        '<div class="card-meta">' + esc(l.proveedor) + ' · ' + esc(l.facturaNumero) + ' · ' + eur(l.sinIva) + ' sin IVA</div>' +
+        '<div class="form-row-2 mt-8">' +
+        '<select class="form-control" id="asg-obra-' + idx + '">' +
+        state.obras.map(function (o) { return '<option value="' + esc(o.id) + '"' + (l.obraId === o.id ? ' selected' : '') + '>' + esc(o.nombre) + '</option>'; }).join('') +
+        '</select>' +
+        '<select class="form-control" id="asg-of-' + idx + '">' +
+        state.oficios.map(function (of) { return '<option value="' + esc(of) + '"' + (l.oficio === of ? ' selected' : '') + '>' + esc(of) + '</option>'; }).join('') +
+        '</select></div>' +
+        '<button type="button" class="btn btn-green btn-sm mt-8" data-save-asg="' + idx + '">Guardar asignación</button>' +
+        '</div>';
+    });
+    openModal('Líneas pendientes de asignar', html, function (body) {
+      body.querySelectorAll('[data-save-asg]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const idx = Number(btn.getAttribute('data-save-asg'));
+          const l = lines[idx];
+          try {
+            Core.updateCompraLineAssignment(
+              state,
+              user,
+              l.compraId,
+              l.lineId,
+              body.querySelector('#asg-obra-' + idx).value,
+              body.querySelector('#asg-of-' + idx).value
+            );
+            saveState();
+            closeModal();
+            toast('Línea asignada correctamente.', 'success');
+            render();
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        });
+      });
+    });
+  }
+
+  // ---- TAB 5: GESTIÓN (ADMIN) + HISTORIAL ----
+
+  function renderGestion(container, user) {
+    let html = '';
+
+    if (user.permissions.canAdmin) {
+      html += '<div class="section-header"><h1 class="section-title">Gestión de obras, oficios y usuarios</h1></div>';
+
+      // Obras
+      html += '<div class="card"><div class="card-header"><h3 class="card-title">Obras (' + state.obras.length + ')</h3>' +
+        '<button type="button" class="btn btn-primary btn-sm" id="btn-add-obra">+ Nueva obra</button></div>';
+      state.obras.forEach(function (o) {
+        html += '<div class="material-line"><strong>' + esc(o.nombre) + '</strong><div class="card-meta">' + esc(o.direccion) + ' · Oficios: ' + esc(o.oficios.join(', ')) + '</div></div>';
+      });
+      html += '</div>';
+
+      // Oficios
+      html += '<div class="card"><div class="card-header"><h3 class="card-title">Oficios disponibles</h3></div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">' +
+        state.oficios.map(function (of) { return '<span class="badge badge-slate">' + esc(of) + '</span>'; }).join('') +
+        '</div><div style="display:flex;gap:8px"><input type="text" class="form-control" id="new-oficio-input" placeholder="Añadir oficio (ej. Carpintería)">' +
+        '<button type="button" class="btn btn-amber" id="btn-add-oficio">Añadir</button></div></div>';
+
+      // Users & permissions
+      html += '<div class="card"><div class="card-header"><h3 class="card-title">Usuarios y permisos</h3></div>';
+      state.users.forEach(function (u) {
+        const pList = [];
+        if (u.permissions.canAdmin) pList.push('Admin');
+        if (u.permissions.canBuy) pList.push('Compras');
+        if (u.permissions.canReceive) pList.push('Recepción');
+        html += '<div class="material-line"><div class="material-line-top"><div><strong>' + esc(u.name) + '</strong>' +
+          '<div class="card-meta">' + esc(u.roleLabel) + ' · Permisos: ' + esc(pList.join(', ')) + '</div>' +
+          '<div class="card-meta">Obras: ' + esc(u.obraIds.map(getObraName).join(', ')) + '</div></div>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-edit-user="' + esc(u.id) + '">Editar</button></div></div>';
+      });
+      html += '</div>';
+    }
+
+    // Audit History
+    const hist = Core.getVisibleHistorial(state, user);
+    html += '<div class="section-header mt-12"><h2 class="section-title" style="font-size:16px">Historial de actividad (' + hist.length + ')</h2></div>';
+    html += '<div class="card">';
+    if (hist.length === 0) {
+      html += '<div class="muted">No hay movimientos en tus obras.</div>';
+    } else {
+      hist.slice(0, 30).forEach(function (h) {
+        html += '<div class="history-item"><div><strong>' + esc(h.accion) + '</strong> · ' + esc(h.userName) +
+          ' <span class="muted">(' + fmtDateTime(h.timestamp) + ')</span></div>' +
+          '<div class="muted">' + esc(h.detalle) + '</div></div>';
+      });
+    }
+    html += '</div>';
+
+    container.innerHTML = html;
+
+    const btnOficio = document.getElementById('btn-add-oficio');
+    if (btnOficio) {
+      btnOficio.addEventListener('click', function () {
+        const val = document.getElementById('new-oficio-input').value;
+        try {
+          Core.addOficio(state, user, val);
+          saveState();
+          toast('Oficio añadido.', 'success');
+          render();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+    }
+
+    const btnObra = document.getElementById('btn-add-obra');
+    if (btnObra) {
+      btnObra.addEventListener('click', function () {
+        let mHtml = '<form id="form-new-obra">' +
+          '<div class="form-group"><label class="form-label">Nombre de la obra</label><input type="text" class="form-control" id="no-nombre" required placeholder="Ej. Reforma Chamberí 15"></div>' +
+          '<div class="form-group"><label class="form-label">Dirección</label><input type="text" class="form-control" id="no-dir" placeholder="Calle, número, ciudad"></div>' +
+          '<button type="submit" class="btn btn-primary btn-block btn-lg">Crear obra</button></form>';
+        openModal('Nueva obra', mHtml, function (body) {
+          body.querySelector('#form-new-obra').addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            try {
+              Core.addObra(state, user, {
+                nombre: body.querySelector('#no-nombre').value,
+                direccion: body.querySelector('#no-dir').value
+              });
+              saveState();
+              closeModal();
+              toast('Obra creada correctamente.', 'success');
+              render();
+            } catch (err) {
+              toast(err.message, 'error');
+            }
+          });
+        });
+      });
+    }
+
+    container.querySelectorAll('[data-edit-user]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const target = state.users.find(function (u) { return u.id === btn.getAttribute('data-edit-user'); });
+        if (!target) return;
+        let mHtml = '<form id="form-edit-user">' +
+          '<div class="form-group"><label class="form-label">Permisos de ' + esc(target.name) + '</label><div class="checkbox-grid">' +
+          '<label class="check-pill"><input type="checkbox" id="eu-buy"' + (target.permissions.canBuy ? ' checked' : '') + '> Compras</label>' +
+          '<label class="check-pill"><input type="checkbox" id="eu-rec"' + (target.permissions.canReceive ? ' checked' : '') + '> Recepción en obra</label>' +
+          '<label class="check-pill"><input type="checkbox" id="eu-adm"' + (target.permissions.canAdmin ? ' checked' : '') + '> Administrador</label>' +
+          '</div></div>' +
+          '<div class="form-group"><label class="form-label">Obras asignadas</label><div class="checkbox-grid">' +
+          state.obras.map(function (o) {
+            const chk = target.obraIds.indexOf(o.id) !== -1 ? ' checked' : '';
+            return '<label class="check-pill"><input type="checkbox" name="eu-obra" value="' + esc(o.id) + '"' + chk + '> ' + esc(o.nombre) + '</label>';
+          }).join('') + '</div></div>' +
+          '<button type="submit" class="btn btn-green btn-block btn-lg">Guardar cambios</button></form>';
+
+        openModal('Editar usuario', mHtml, function (body) {
+          body.querySelector('#form-edit-user').addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            const obraIds = Array.from(body.querySelectorAll('input[name="eu-obra"]:checked')).map(function (c) { return c.value; });
+            try {
+              Core.updateUserAssignments(state, user, target.id, {
+                obraIds: obraIds,
+                permissions: {
+                  canBuy: body.querySelector('#eu-buy').checked,
+                  canReceive: body.querySelector('#eu-rec').checked,
+                  canAdmin: body.querySelector('#eu-adm').checked
+                }
+              });
+              saveState();
+              closeModal();
+              toast('Permisos y obras actualizados.', 'success');
+              render();
+            } catch (err) {
+              toast(err.message, 'error');
+            }
+          });
+        });
+      });
+    });
+  }
+
+  // ---- NOTIFICATIONS & DEMO GUIDE MODALS ----
+
+  function openNotificationsModal() {
+    const user = currentUser();
+    const list = state.notificaciones.filter(function (n) {
+      return (user.permissions.canBuy || user.permissions.canAdmin) && Core.canAccessObra(user, n.obraId);
+    });
+    list.forEach(function (n) { n.leida = true; });
+    saveState();
+    renderHeader();
+
+    let html = '';
+    if (list.length === 0) {
+      html = '<div class="empty-state">No tienes avisos nuevos para tu perfil.</div>';
+    } else {
+      list.forEach(function (n) {
+        html += '<div class="history-item"><div>' + esc(n.mensaje) + '</div><div class="muted small">' + fmtDateTime(n.fecha) + '</div></div>';
+      });
+    }
+    openModal('Avisos de compras', html);
+  }
+
+  function openGuideModal() {
+    const html = '<p class="muted" style="margin-top:0">Usa el selector superior de <strong>Cuenta activa</strong> para probar los 4 perfiles sin contraseñas:</p>' +
+      '<div class="ocr-line-card"><strong>1. Recepción parcial (18 de 20 sacos)</strong><div class="card-meta">Con <em>Miguel Ángel</em> o <em>David</em>, ve a <strong>Recibir</strong> → «Leroy Merlin Pro» → pulsa <strong>Falta material</strong> → pon <strong>18</strong>. Verás <strong>2 pendientes de recibir</strong> (no de comprar). Luego confirma los 2 restantes y se cerrará solo.</div></div>' +
+      '<div class="ocr-line-card"><strong>2. «Faltan 10 enchufes»</strong><div class="card-meta">Con <em>Lucía (Electricista)</em>, pulsa <strong>Comunicar falta</strong> → «Enchufes Schuko» (10 uds). Cambia a <em>David (Compras + Obra)</em> → <strong>Pendientes</strong> → <strong>Marcar como comprado</strong>. Seguirá abierto en «Pendiente de recibir» hasta confirmar llegada.</div></div>' +
+      '<div class="ocr-line-card"><strong>3. Factura mixta + vincular albarán sin duplicar</strong><div class="card-meta">Con <em>David</em> o <em>Carlos</em>, ve a <strong>Compras</strong> → <strong>Subir factura o albarán</strong> y prueba las plantillas OCR (Factura mixta Cemento+Cable, Factura para vincular al albarán de 20 sacos, o Factura duplicada).</div></div>' +
+      '<div class="ocr-line-card"><strong>4. Panel del jefe y aislamiento por obra</strong><div class="card-meta">Con <em>Carlos Ruiz (Jefe)</em> revisa <strong>Panel Jefe</strong> (gasto con/sin IVA por obra y oficio). Cambia a <em>Miguel Ángel</em> y comprueba que NO ve nada de <em>Chalet Pozuelo</em> ni <em>Nave Getafe</em>.</div></div>';
+    openModal('Guía rápida de prueba', html);
+  }
+
+  // ---- MAIN RENDER ----
+
+  function render() {
+    const user = currentUser();
+    renderHeader();
+    renderNav();
+
+    const main = document.getElementById('main-content');
+    if (ui.activeTab === 'recibir') renderRecibir(main, user);
+    else if (ui.activeTab === 'pendientes') renderPendientes(main, user);
+    else if (ui.activeTab === 'compras') renderCompras(main, user);
+    else if (ui.activeTab === 'jefe') renderPanelJefe(main, user);
+    else renderGestion(main, user);
+  }
+
+  // ---- WIRE GLOBAL EVENTS ----
+
+  document.getElementById('user-switcher').addEventListener('change', function (e) {
+    state.currentUserId = e.target.value;
+    saveState();
+    ui.obraFilter = 'all';
+    render();
+    toast('Cambiado a ' + currentUser().name);
+  });
+
+  document.getElementById('btn-reset-demo').addEventListener('click', function () {
+    state = Seed.createInitialState();
+    saveState();
+    ui.obraFilter = 'all';
+    ui.pendFilter = 'pendiente_comprar';
+    ui.bossObraFilter = '';
+    ui.bossDateFrom = '';
+    ui.bossDateTo = '';
+    render();
+    toast('Datos de prueba reiniciados.', 'success');
+  });
+
+  document.getElementById('btn-notifs').addEventListener('click', openNotificationsModal);
+  document.getElementById('btn-guide').addEventListener('click', openGuideModal);
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  document.getElementById('modal-backdrop').addEventListener('click', function (e) {
+    if (e.target.id === 'modal-backdrop') closeModal();
+  });
+
+  render();
+})();
