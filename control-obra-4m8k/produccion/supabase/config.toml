@@ -1,0 +1,17 @@
+project_id = "obracontrol"
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[auth]
+site_url = "http://localhost:5173"
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+[auth.email]
+# El proveedor de correo debe estar habilitado para entrar con contraseña.
+# El registro público sigue bloqueado por auth.enable_signup.
+enable_signup = true
