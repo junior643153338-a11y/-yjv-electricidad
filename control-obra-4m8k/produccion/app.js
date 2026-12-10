@@ -491,7 +491,8 @@ function saveDocument(data, request, link) {
       await saved('Documento guardado.');
       const pending = (currentData?.requests || []).filter((item) => remaining(item.quantity, item.bought) > 0);
       if (pending.length) open('Aún falta por comprar', h('ul', {}, pending.map((item) =>
-        h('li', {}, `${item.material}: ${quantity.format(remaining(item.quantity, item.bought))} ${item.unit}`))));
+        h('li', {}, `${item.material} · ${item.trade}: ${quantity.format(remaining(item.quantity, item.bought))} de ${quantity.format(item.quantity)} ${item.unit}`,
+          item.urgent ? ' · Urgente' : null, item.notes ? ` · ${item.notes}` : null))));
     }));
 }
 
@@ -501,14 +502,15 @@ function documentCard(doc, data) {
   const docs = data.files.filter((file) => file.document_id === doc.id);
   const evidence = data.files.filter((file) => receiptIds.has(file.receipt_id));
   const linked = data.docs.some((item) => item.delivery_id === doc.delivery_id && item.kind !== doc.kind);
+  const amounts = doc.kind === 'factura' ?
+    `${money.format(doc.gross)} con IVA · ${money.format(doc.net)} sin IVA` : 'El albarán no suma gasto.';
   return card(title(`${doc.kind === 'factura' ? 'Factura' : 'Albarán'} ${doc.number}`),
-    p(`${doc.supplier} · ${doc.issued_on.split('-').reverse().join('/')}`),
-    doc.kind === 'factura' ? p(`${money.format(doc.gross)} con IVA · ${money.format(doc.net)} sin IVA`) : p('El albarán no suma gasto.'),
+    p(`${doc.supplier} · ${doc.issued_on.split('-').reverse().join('/')}`), p(amounts),
     h('ul', {}, lines.map((line) => h('li', {}, `${line.material}: ${quantity.format(line.received)} de ${quantity.format(line.quantity)} ${line.unit} recibidos`))),
     h('div', { class: 'actions' },
       button('Comparar documento y material', () => viewFiles(`Comprobar ${doc.number}`, [
         [doc.kind === 'factura' ? 'Factura' : 'Albarán', docs], ['Material recibido', evidence]
-      ])),
+      ], h('p', {}, h('strong', {}, amounts)))),
       !linked ? button(doc.kind === 'factura' ? 'Vincular albarán' : 'Vincular factura',
         () => saveDocument(data, null, doc), true) : null));
 }
@@ -534,7 +536,7 @@ function showBoss(data) {
       .map((event) => h('li', {}, `${dateTime.format(new Date(event.created_at))} · ${team.get(event.actor_id) || 'Cuenta sin perfil'} · ${event.action}`))) : p('Sin actividad.')));
 }
 
-function viewFiles(caption, groups) {
+function viewFiles(caption, groups, summary = null) {
   const columns = h('div', { class: 'evidence-grid' });
   const firstPhotos = [];
   for (const [name, files] of groups) {
@@ -561,7 +563,7 @@ function viewFiles(caption, groups) {
     if (groups.length > 1 && firstPhoto >= 0) firstPhotos.push(buttons[firstPhoto]);
     columns.append(card(title(name), files.length ? buttons : p('No hay archivos adjuntos.')));
   }
-  open(caption, columns);
+  open(caption, summary, columns);
   firstPhotos.forEach((photo) => photo.click());
 }
 
