@@ -30,6 +30,15 @@
           oficios: ['Albañilería', 'Electricidad', 'Fontanería', 'Climatización']
         },
         {
+          id: 'usr-elena',
+          name: 'Elena Morales',
+          email: 'elena@construccionesiberia.es',
+          roleLabel: 'Compras / Facturas',
+          permissions: { canAdmin: false, canBuy: true, canReceive: false },
+          obraIds: ['obra-serrano', 'obra-getafe', 'obra-pozuelo'],
+          oficios: ['Albañilería', 'Electricidad', 'Fontanería', 'Climatización', 'Pladur', 'Pintura']
+        },
+        {
           id: 'usr-david',
           name: 'David Navarro',
           email: 'david@construccionesiberia.es',

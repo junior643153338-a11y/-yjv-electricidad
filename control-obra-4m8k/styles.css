@@ -869,3 +869,158 @@ html, body {
   .modal-backdrop { align-items: center; padding: 16px; }
   .modal-sheet { border-radius: 18px; max-height: 86dvh; }
 }
+
+/* 2-App Mode Switcher in Header */
+.mode-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.72fr;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.mode-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 6px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.mode-btn.active-worker {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+.mode-btn.active-buyer {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #fff;
+}
+
+.mode-btn.active-boss {
+  background: #fff;
+  border-color: #fff;
+  color: var(--navy);
+}
+
+/* Welcome Role Chooser Gate */
+.role-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--navy);
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+}
+
+.role-gate.hidden {
+  display: none;
+}
+
+.role-gate-inner {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.role-gate-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.role-gate-title {
+  font-size: 20px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.role-gate-sub {
+  font-size: 13.5px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.role-card {
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-radius: 16px;
+  padding: 18px 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #fff;
+  font-family: inherit;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.role-card:active {
+  transform: scale(0.99);
+}
+
+.role-card-worker {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+}
+
+.role-card-buyer {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+}
+
+.role-card-boss {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 13px 16px;
+}
+
+.role-card-badge {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  opacity: 0.88;
+}
+
+.role-card-title {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.role-card-desc {
+  font-size: 13.5px;
+  line-height: 1.4;
+  opacity: 0.94;
+}
+
+.role-card-cta {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.role-gate-link {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 6px;
+  font-family: inherit;
+}

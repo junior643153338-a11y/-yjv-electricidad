@@ -21,6 +21,12 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.version === 1 && Array.isArray(parsed.users)) {
+          // Ensure dedicated pure buyer user exists in existing saved sessions
+          const fresh = Seed.createInitialState();
+          const elena = fresh.users.find(function (u) { return u.id === 'usr-elena'; });
+          if (elena && !parsed.users.some(function (u) { return u.id === 'usr-elena'; })) {
+            parsed.users.splice(1, 0, elena);
+          }
           return parsed;
         }
       }
@@ -240,6 +246,9 @@
 
   function getAllowedTabs(user) {
     const tabs = [];
+    if (user.permissions.canAdmin) {
+      tabs.push({ id: 'jefe', label: 'Panel Jefe', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>' });
+    }
     if (user.permissions.canReceive || user.permissions.canAdmin) {
       tabs.push({ id: 'recibir', label: 'Recibir', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>' });
     }
@@ -247,11 +256,40 @@
     if (user.permissions.canBuy || user.permissions.canAdmin) {
       tabs.push({ id: 'compras', label: 'Compras', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>' });
     }
-    if (user.permissions.canAdmin) {
-      tabs.push({ id: 'jefe', label: 'Panel Jefe', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>' });
-    }
     tabs.push({ id: 'gestion', label: user.permissions.canAdmin ? 'Gestión' : 'Historial', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' });
+    const pureBuyer = user.permissions.canBuy && !user.permissions.canReceive && !user.permissions.canAdmin;
+    if (pureBuyer) {
+      const order = ['compras', 'pendientes', 'gestion'];
+      return order.map(function (id) { return tabs.find(function (t) { return t.id === id; }); }).filter(Boolean);
+    }
     return tabs;
+  }
+
+  function applyAppMode(mode, silent) {
+    ui.obraFilter = 'all';
+    if (mode === 'trabajador') {
+      state.currentUserId = 'usr-miguel';
+      ui.activeTab = 'recibir';
+      ui.pendFilter = 'pendiente_recibir';
+    } else if (mode === 'compras') {
+      state.currentUserId = 'usr-elena';
+      ui.activeTab = 'compras';
+      ui.pendFilter = 'pendiente_comprar';
+    } else if (mode === 'jefe') {
+      state.currentUserId = 'usr-carlos';
+      ui.activeTab = 'jefe';
+    } else if (mode === 'mixto') {
+      state.currentUserId = 'usr-david';
+      ui.activeTab = 'recibir';
+    }
+    saveState();
+    const gate = document.getElementById('role-gate');
+    if (gate) gate.classList.add('hidden');
+    render();
+    if (!silent) {
+      const u = currentUser();
+      toast('Modo: ' + u.roleLabel + ' (' + u.name + ')');
+    }
   }
 
   function renderHeader() {
@@ -267,7 +305,14 @@
     if (user.permissions.canBuy) perms.push('Compras');
     if (user.permissions.canReceive) perms.push('Recepción');
 
-    document.getElementById('topbar-subtitle').textContent = perms.join(' · ');
+    document.getElementById('topbar-subtitle').textContent = user.roleLabel + ' · ' + perms.join(' · ');
+    document.querySelectorAll('.mode-btn').forEach(function (btn) {
+      btn.classList.remove('active-worker', 'active-buyer', 'active-boss');
+      const m = btn.getAttribute('data-mode');
+      if (m === 'jefe' && user.permissions.canAdmin) btn.classList.add('active-boss');
+      else if (m === 'compras' && user.permissions.canBuy && !user.permissions.canAdmin && !user.permissions.canReceive) btn.classList.add('active-buyer');
+      else if (m === 'trabajador' && user.permissions.canReceive && !user.permissions.canBuy && !user.permissions.canAdmin) btn.classList.add('active-worker');
+    });
     document.getElementById('user-scope-line').innerHTML =
       '<span>Obras con acceso (' + visibleObras.length + '): <strong>' +
       esc(visibleObras.map(function (o) { return o.nombre; }).join(', ') || 'Ninguna') +
@@ -339,26 +384,16 @@
     });
     html += '</div>';
 
-    // Direct Camera bar right at top of landing screen
+    // Worker camera bar: material photos and shortages (invoices are handled in Compras)
     html += '<div class="quick-actions-grid">';
-    if (user.permissions.canBuy || user.permissions.canAdmin) {
-      html += '<label class="cam-trigger-label amber">' + CAM_ICON + '<span>Foto a factura</span>' +
-        '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="home-cam-factura"></label>';
-    } else {
-      html += '<button type="button" class="btn btn-amber" id="btn-adhoc-shortage">Comunicar falta</button>';
-    }
     html += '<label class="cam-trigger-label">' + CAM_ICON + '<span>Foto de material</span>' +
       '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="home-cam-material"></label>';
+    html += '<button type="button" class="btn btn-amber" id="btn-adhoc-shortage">Comunicar falta</button>';
     html += '</div>';
 
-    // Secondary quick actions
     html += '<div class="quick-actions-grid">';
     html += '<button type="button" class="btn btn-outline btn-sm" id="btn-scan-barcode">Escanear código / etiqueta</button>';
-    if (user.permissions.canBuy || user.permissions.canAdmin) {
-      html += '<button type="button" class="btn btn-outline btn-sm" id="btn-adhoc-shortage">Comunicar falta</button>';
-    } else {
-      html += '<button type="button" class="btn btn-outline btn-sm" id="btn-view-guide-inline">Cómo probar</button>';
-    }
+    html += '<button type="button" class="btn btn-outline btn-sm" id="btn-view-guide-inline">Cómo probar</button>';
     html += '</div>';
 
     if (pendingCompras.length === 0) {
@@ -1586,7 +1621,78 @@
       html += '</div>';
     });
 
+    // Individual Invoices list with totals + invoice photos + received material photos
+    const bossInvoices = state.documentos.filter(function (d) {
+      if (d.tipo !== 'factura' || !d.confirmado) return false;
+      if (ui.bossDateFrom && d.fecha < ui.bossDateFrom) return false;
+      if (ui.bossDateTo && d.fecha > ui.bossDateTo) return false;
+      if (ui.bossObraFilter) {
+        const comp = state.compras.find(function (c) { return c.id === d.compraId; });
+        const hasLineInObra = comp && comp.lines.some(function (l) { return l.obraId === ui.bossObraFilter; });
+        if (!hasLineInObra && !(d.obraIds || []).includes(ui.bossObraFilter)) return false;
+      }
+      return true;
+    }).sort(function (a, b) { return (b.fecha || '').localeCompare(a.fecha || ''); });
+
+    html += '<div class="section-header mt-12"><h2 class="section-title" style="font-size:15.5px">Facturas y fotos (' + bossInvoices.length + ')</h2>' +
+      '<span class="badge badge-navy">Total c/IVA: ' + eur(metrics.totalConIva) + '</span></div>';
+
+    if (bossInvoices.length === 0) {
+      html += '<div class="empty-state">No hay facturas confirmadas en este filtro.</div>';
+    } else {
+      bossInvoices.forEach(function (doc) {
+        const comp = state.compras.find(function (c) { return c.id === doc.compraId; });
+        const docFotos = Array.isArray(doc.fotos) && doc.fotos.length ? doc.fotos : (doc.fileDataUrl ? [doc.fileDataUrl] : []);
+        const matFotos = [];
+        if (comp) {
+          state.recepciones.filter(function (r) { return r.compraId === comp.id; }).forEach(function (r) {
+            if (Array.isArray(r.fotos) && r.fotos.length) r.fotos.forEach(function (f) { matFotos.push(f); });
+            else if (r.fotoDataUrl) matFotos.push(r.fotoDataUrl);
+          });
+        }
+        const obraNames = (doc.obraIds || []).map(getObraName).join(', ') || 'Sin obra';
+        const ivaAmt = (doc.totalConIva != null && doc.totalSinIva != null) ? Core.round2(doc.totalConIva - doc.totalSinIva) : null;
+
+        html += '<div class="card">';
+        html += '<div class="card-header"><div><h3 class="card-title">' + esc(doc.proveedor) + '</h3>' +
+          '<div class="card-meta">' + esc(doc.numero) + ' · ' + fmtDate(doc.fecha) + ' · ' + esc(obraNames) + '</div></div>' +
+          '<div style="text-align:right"><div style="font-size:16px;font-weight:800;color:var(--navy)">' + eur(doc.totalConIva) + '</div>' +
+          '<div class="small muted">Base ' + eur(doc.totalSinIva) + (ivaAmt !== null ? ' + IVA ' + eur(ivaAmt) : '') + '</div></div></div>';
+
+        if (comp && comp.lines.length > 0) {
+          comp.lines.forEach(function (l) {
+            const lineBase = l.importeSinIva != null ? l.importeSinIva : (l.precioUnitario != null ? l.precioUnitario * l.cantidadEsperada : null);
+            html += '<div class="small" style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--border)">' +
+              '<span>' + esc(l.descripcion) + ' <span class="muted">(' + l.cantidadRecibida + '/' + l.cantidadEsperada + ' ' + esc(l.unidad) + ' · ' + esc(l.oficio || 'Sin oficio') + ')</span></span>' +
+              '<strong>' + eur(lineBase) + '</strong></div>';
+          });
+        }
+
+        if (docFotos.length > 0) {
+          html += '<div class="small muted mt-8"><strong>Fotos de factura (' + docFotos.length + '):</strong></div>';
+          html += renderPhotoGridHtml(docFotos, false);
+        }
+        if (matFotos.length > 0) {
+          html += '<div class="small muted mt-8"><strong>Fotos del material recibido (' + matFotos.length + '):</strong></div>';
+          html += renderPhotoGridHtml(matFotos, false);
+        }
+
+        html += '<div class="mt-8" style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+          '<span class="small muted">Subida por ' + esc(getUserName(doc.uploadedBy)) + '</span>' +
+          (comp ? '<button type="button" class="btn btn-outline btn-sm" data-boss-compra="' + esc(comp.id) + '">Ver detalle completo</button>' : '') +
+          '</div>';
+        html += '</div>';
+      });
+    }
+
     container.innerHTML = html;
+    wireLightboxClicks(container);
+
+    container.querySelectorAll('[data-boss-compra]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openCompraDetailModal(user, btn.getAttribute('data-boss-compra'));
+      });
+    });
 
     document.getElementById('boss-obra-sel').addEventListener('change', function (e) { ui.bossObraFilter = e.target.value; render(); });
     document.getElementById('boss-from').addEventListener('change', function (e) { ui.bossDateFrom = e.target.value; render(); });
@@ -1887,12 +1993,36 @@
 
   // ---- WIRE GLOBAL EVENTS ----
 
+  document.querySelectorAll('[data-pick-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      applyAppMode(btn.getAttribute('data-pick-mode'), false);
+    });
+  });
+
+  document.querySelectorAll('.mode-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      applyAppMode(btn.getAttribute('data-mode'), false);
+    });
+  });
+
+  const brandGateBtn = document.getElementById('brand-open-gate');
+  if (brandGateBtn) {
+    brandGateBtn.addEventListener('click', function () {
+      const gate = document.getElementById('role-gate');
+      if (gate) gate.classList.remove('hidden');
+    });
+  }
+
   document.getElementById('user-switcher').addEventListener('change', function (e) {
     state.currentUserId = e.target.value;
     saveState();
     ui.obraFilter = 'all';
+    const u = currentUser();
+    if (u.permissions.canAdmin) ui.activeTab = 'jefe';
+    else if (u.permissions.canBuy && !u.permissions.canReceive) ui.activeTab = 'compras';
+    else ui.activeTab = 'recibir';
     render();
-    toast('Cambiado a ' + currentUser().name);
+    toast('Cambiado a ' + u.name);
   });
 
   document.getElementById('btn-reset-demo').addEventListener('click', function () {
@@ -1914,5 +2044,15 @@
     if (e.target.id === 'modal-backdrop') closeModal();
   });
 
-  render();
+  (function initEntry() {
+    var params = new URLSearchParams(window.location.search || '');
+    var modo = (params.get('modo') || '').toLowerCase();
+    if (modo === 'trabajador' || modo === 'compras' || modo === 'jefe' || modo === 'mixto') {
+      applyAppMode(modo, true);
+    } else {
+      render();
+      var gate = document.getElementById('role-gate');
+      if (gate) gate.classList.remove('hidden');
+    }
+  })();
 })();

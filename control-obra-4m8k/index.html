@@ -6,14 +6,48 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0f172a">
   <title>ObraControl — Control de materiales en obra (Demo)</title>
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
+  <!-- Role Chooser Gate (2 separate views: Trabajador vs Compras + Jefe) -->
+  <div id="role-gate" class="role-gate hidden">
+    <div class="role-gate-inner">
+      <div class="role-gate-head">
+        <span class="brand-mark">OC</span>
+        <div>
+          <div class="role-gate-title">ObraControl <span class="demo-pill">DEMO</span></div>
+          <div class="role-gate-sub">Elige cómo quieres entrar</div>
+        </div>
+      </div>
+
+      <button type="button" class="role-card role-card-worker" data-pick-mode="trabajador">
+        <div class="role-card-badge">APP 1 · EN OBRA</div>
+        <div class="role-card-title">Trabajador (Recibir material)</div>
+        <div class="role-card-desc">Saca foto al material que llega, confirma entregas y avisa si falta algo. <strong>No ve facturas ni precios.</strong></div>
+        <div class="role-card-cta">Entrar como Trabajador →</div>
+      </button>
+
+      <button type="button" class="role-card role-card-buyer" data-pick-mode="compras">
+        <div class="role-card-badge">APP 2 · OFICINA / COMPRAS</div>
+        <div class="role-card-title">Compras (Comprar y subir facturas)</div>
+        <div class="role-card-desc">Saca foto a facturas y albaranes con OCR, asigna obra/oficio y gestiona lo que falta por comprar.</div>
+        <div class="role-card-cta">Entrar como Compras →</div>
+      </button>
+
+      <button type="button" class="role-card role-card-boss" data-pick-mode="jefe">
+        <div class="role-card-title" style="font-size:15px">Panel del Jefe (Gastos por obra y oficio)</div>
+        <div class="role-card-desc">Control de costes con/sin IVA, diferencias y permisos.</div>
+      </button>
+
+      <button type="button" class="role-gate-link" data-pick-mode="mixto">¿Una persona hace las dos cosas? Entrar como Compras + Obra</button>
+    </div>
+  </div>
+
   <div id="app" class="app-shell">
     <!-- Top Header -->
     <header class="topbar">
       <div class="topbar-row">
-        <div class="brand">
+        <div class="brand" id="brand-open-gate" style="cursor:pointer" title="Cambiar entre Trabajador y Compras">
           <span class="brand-mark">OC</span>
           <div>
             <div class="brand-title">ObraControl <span class="demo-pill">DEMO</span></div>
@@ -31,9 +65,16 @@
         </div>
       </div>
 
-      <!-- 1-tap Demo Role Switcher -->
+      <!-- 2-App Quick Switcher: Trabajador vs Compras (+ Jefe) -->
+      <div class="mode-bar" role="tablist" aria-label="Cambiar modo de app">
+        <button type="button" class="mode-btn" data-mode="trabajador">Trabajador</button>
+        <button type="button" class="mode-btn" data-mode="compras">Compras</button>
+        <button type="button" class="mode-btn" data-mode="jefe">Jefe</button>
+      </div>
+
+      <!-- Detailed Demo User Switcher -->
       <div class="role-bar">
-        <span class="role-bar-label">Cuenta activa:</span>
+        <span class="role-bar-label">Usuario:</span>
         <select id="user-switcher" class="role-select" aria-label="Cambiar cuenta demo"></select>
         <button type="button" class="reset-chip" id="btn-reset-demo" title="Reiniciar datos de prueba">Reiniciar</button>
       </div>
@@ -61,8 +102,8 @@
   <!-- Toast feedback -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="seed.js?v=3"></script>
-  <script src="core.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="seed.js?v=4"></script>
+  <script src="core.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
