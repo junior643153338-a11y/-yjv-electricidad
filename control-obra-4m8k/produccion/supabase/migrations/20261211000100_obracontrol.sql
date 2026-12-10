@@ -220,7 +220,7 @@ as $$
 $$;
 
 create unique index oc_documents_number_idx on public.oc_documents
-  (kind, obracontrol_private.match_key(supplier), obracontrol_private.match_key(number));
+  (site_id, kind, obracontrol_private.match_key(supplier), obracontrol_private.match_key(number));
 
 create function obracontrol_private.lock_site(p_site uuid, p_roles text[]) returns void
 language plpgsql set search_path = ''
@@ -231,6 +231,9 @@ begin
   end if;
   perform 1 from public.oc_sites where id = p_site for update;
   if not found then raise exception 'Obra no encontrada.'; end if;
+  if not obracontrol_private.can_access(p_site) or not (obracontrol_private.role() = any(p_roles)) then
+    raise exception 'No tienes permiso para esta operación.' using errcode = '42501';
+  end if;
 end;
 $$;
 
