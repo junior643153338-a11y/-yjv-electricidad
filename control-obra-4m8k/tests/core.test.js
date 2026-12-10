@@ -213,3 +213,50 @@ test('Caso 4: Cuenta combinada Compras+Obra opera en ambos flujos; empleado sin 
     Core.getDashboardMetrics(state, miguel);
   }, (err) => err.code === 'FORBIDDEN_ROLE');
 });
+
+test('Caso 5: OCR de texto de foto de factura y guardado de fotos de factura y materiales', () => {
+  const state = Seed.createInitialState();
+  const david = Core.getUser(state, 'usr-david');
+
+  const sampleOcr = [
+    'OBRAMAT MADRID SUR',
+    'Factura Nº: FAC-2026-4410',
+    'Fecha: 10/12/2026',
+    '20 sacos Cemento Portland 25kg 5,40 €',
+    '4 rollos Cable 2,5mm libre halogenos 42,00 €',
+    'IVA 21%'
+  ].join('\n');
+
+  const draft = Core.parseOcrText(sampleOcr, 'foto_camara.jpg', 'obra-serrano', state.oficios);
+  assert.equal(draft.tipo, 'factura');
+  assert.equal(draft.proveedor, 'Obramat');
+  assert.equal(draft.numero, 'FAC-2026-4410');
+  assert.equal(draft.fecha, '2026-12-10');
+  assert.equal(draft.ivaRate, 21);
+  assert.equal(draft.lines.length, 2);
+  assert.equal(draft.lines[0].oficio, 'Albañilería');
+  assert.equal(draft.lines[1].oficio, 'Electricidad');
+
+  const saved = Core.confirmDocumentPurchase(state, david, {
+    tipo: draft.tipo,
+    proveedor: draft.proveedor,
+    numero: draft.numero,
+    fecha: draft.fecha,
+    ivaRate: draft.ivaRate,
+    fileName: draft.fileName,
+    fotos: ['data:image/jpeg;base64,AAA', 'data:image/jpeg;base64,BBB'],
+    lines: draft.lines
+  });
+  assert.equal(saved.documento.fotos.length, 2);
+  assert.equal(saved.documento.fileDataUrl, 'data:image/jpeg;base64,AAA');
+
+  const rec = Core.registerReception(state, david, saved.compra.id, [
+    { lineId: saved.compra.lines[0].id, cantidadRecibidaAhora: 20 },
+    { lineId: saved.compra.lines[1].id, cantidadRecibidaAhora: 4 }
+  ], {
+    fotos: ['data:image/jpeg;base64,MAT1', 'data:image/jpeg;base64,MAT2']
+  });
+  assert.equal(rec.fotos.length, 2);
+  assert.equal(rec.fotoDataUrl, 'data:image/jpeg;base64,MAT1');
+});
+

@@ -718,6 +718,125 @@ html, body {
   border-radius: 10px;
   margin-top: 8px;
   border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.photo-thumb-wrap {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0f172a;
+  aspect-ratio: 4 / 3;
+}
+
+.photo-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  cursor: pointer;
+}
+
+.photo-del-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  border: none;
+  background: rgba(15, 23, 42, 0.8);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cam-trigger-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  border: none;
+}
+
+.cam-trigger-label.amber { background: var(--amber); }
+.cam-trigger-label.green { background: var(--green); }
+.cam-trigger-label.outline {
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid #cbd5e1;
+}
+
+.cam-file-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ocr-progress-box {
+  background: var(--blue-bg);
+  color: var(--blue-text);
+  border: 1px solid #93c5fd;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.lightbox-img {
+  max-width: 100%;
+  max-height: 82dvh;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.lightbox-close {
+  margin-top: 14px;
+  padding: 10px 22px;
+  border-radius: 99px;
+  border: none;
+  background: #fff;
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
 }
 
 .history-item {

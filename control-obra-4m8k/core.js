@@ -239,6 +239,143 @@
     };
   }
 
+  function parseOcrText(rawText, fileName, defaultObraId, availableOficios) {
+    const text = String(rawText || '');
+    const lower = norm(text);
+    const rawLines = text.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+
+    const isAlbaran = lower.indexOf('albaran') !== -1 && lower.indexOf('factura') === -1;
+    const tipo = isAlbaran ? 'albaran' : 'factura';
+
+    // Proveedor: known Spanish suppliers or first non-generic header line
+    var proveedor = '';
+    const knownSuppliers = [
+      { key: 'leroy merlin', name: 'Leroy Merlin Pro' },
+      { key: 'obramat', name: 'Obramat' },
+      { key: 'bricomart', name: 'Obramat / Bricomart' },
+      { key: 'bigmat', name: 'BigMat' },
+      { key: 'saltoki', name: 'Saltoki' },
+      { key: 'bauhaus', name: 'Bauhaus' },
+      { key: 'suministros electricos', name: 'Suministros Eléctricos' },
+      { key: 'ferreteria', name: 'Ferretería' }
+    ];
+    for (var s = 0; s < knownSuppliers.length; s++) {
+      if (lower.indexOf(knownSuppliers[s].key) !== -1) {
+        proveedor = knownSuppliers[s].name;
+        break;
+      }
+    }
+    if (!proveedor && rawLines.length > 0) {
+      for (var h = 0; h < Math.min(4, rawLines.length); h++) {
+        var cand = rawLines[h];
+        if (cand.length >= 4 && !/^(factura|albar|fecha|cif|nif|tel|www|http)/i.test(norm(cand))) {
+          proveedor = cand.slice(0, 60);
+          break;
+        }
+      }
+    }
+
+    // Número de documento
+    var numero = '';
+    const numRegex = /(?:factura|albar[aá]n|n[º°o]\.?|num\.?)\s*[:#-]?\s*([A-Z0-9][A-Z0-9\/-]{2,20})/i;
+    const numM = text.match(numRegex);
+    if (numM && numM[1]) {
+      numero = numM[1].toUpperCase();
+    }
+
+    // Fecha (DD/MM/YYYY, DD-MM-YYYY o YYYY-MM-DD)
+    var fecha = todayStr();
+    const dmMatch = text.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d{2})/);
+    const ymdMatch = text.match(/(20\d{2})[\/.-](\d{1,2})[\/.-](\d{1,2})/);
+    if (dmMatch) {
+      fecha = dmMatch[3] + '-' + String(dmMatch[2]).padStart(2, '0') + '-' + String(dmMatch[1]).padStart(2, '0');
+    } else if (ymdMatch) {
+      fecha = ymdMatch[1] + '-' + String(ymdMatch[2]).padStart(2, '0') + '-' + String(ymdMatch[3]).padStart(2, '0');
+    }
+
+    // IVA
+    var ivaRate = 21;
+    const ivaMatch = text.match(/iva\s*(?:al\s*)?(21|10|4)\s*%/i);
+    if (ivaMatch) ivaRate = Number(ivaMatch[1]);
+
+    // Líneas de material (heurística sobre filas con cantidad y/o precio en euros)
+    const parsedLines = [];
+    const skipLineRe = /(total|subtotal|base imponible|iva\b|importe|nif|cif|direccion|telefono|forma de pago|cuenta|iban|pagina)/i;
+
+    rawLines.forEach(function (ln) {
+      if (ln.length < 5 || skipLineRe.test(norm(ln))) return;
+      // Pattern 1: "20 sacos Cemento Portland 5,40" or "10 uds Cable 2,5mm 45.00 €"
+      const m1 = ln.match(/^(\d+(?:[.,]\d+)?)\s*(sacos?|uds?|u\.?|ud\.?|rollos?|cajas?|m2|m|kg|litros?|l|barras?|palets?)?\s+(.+?)\s+(\d+(?:[.,]\d{1,2}))\s*€?$/i);
+      if (m1) {
+        const qty = Number(m1[1].replace(',', '.'));
+        const unit = m1[2] ? m1[2].toLowerCase().replace(/\.$/, '') : 'uds';
+        const desc = m1[3].replace(/\s+/g, ' ').trim();
+        const price = Number(m1[4].replace(',', '.'));
+        if (desc.length >= 3 && qty > 0) {
+          parsedLines.push({
+            descripcion: desc,
+            referencia: '',
+            barcode: '',
+            cantidad: qty,
+            unidad: unit,
+            precioUnitario: isNaN(price) ? null : price,
+            obraId: defaultObraId || '',
+            oficio: suggestOficio(desc, availableOficios) || '',
+            pendienteRevision: !suggestOficio(desc, availableOficios),
+            ocrConfidence: 'media'
+          });
+          return;
+        }
+      }
+      // Pattern 2: "Cemento Portland 25kg  15  5,40"
+      const m2 = ln.match(/^([A-Za-zÁÉÍÓÚáéíóúÑñ].{3,60}?)\s{2,}(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d{1,2}))\s*€?$/);
+      if (m2) {
+        const desc2 = m2[1].trim();
+        const qty2 = Number(m2[2].replace(',', '.'));
+        const price2 = Number(m2[3].replace(',', '.'));
+        parsedLines.push({
+          descripcion: desc2,
+          referencia: '',
+          barcode: '',
+          cantidad: qty2,
+          unidad: 'uds',
+          precioUnitario: isNaN(price2) ? null : price2,
+          obraId: defaultObraId || '',
+          oficio: suggestOficio(desc2, availableOficios) || '',
+          pendienteRevision: !suggestOficio(desc2, availableOficios),
+          ocrConfidence: 'media'
+        });
+      }
+    });
+
+    if (parsedLines.length === 0) {
+      parsedLines.push({
+        descripcion: '',
+        referencia: '',
+        barcode: '',
+        cantidad: 1,
+        unidad: 'uds',
+        precioUnitario: null,
+        obraId: defaultObraId || '',
+        oficio: '',
+        pendienteRevision: true,
+        ocrConfidence: 'revisar'
+      });
+    }
+
+    return {
+      tipo: tipo,
+      proveedor: proveedor,
+      numero: numero,
+      fecha: fecha,
+      ivaRate: ivaRate,
+      fileName: fileName || 'foto_factura.jpg',
+      rawOcrText: text,
+      pendienteRevisionCabecera: !proveedor || !numero,
+      lines: parsedLines
+    };
+  }
+
   // ---- DUPLICATE INVOICE CHECK ----
 
   function checkDuplicateInvoice(state, proveedor, numero) {
@@ -354,7 +491,8 @@
         compraId: compra.id,
         obraIds: obraIds.length ? obraIds : compra.lines.map(function (l) { return l.obraId; }).filter(Boolean),
         fileName: payload.fileName || (tipo + '_' + numero + '.pdf'),
-        fileDataUrl: payload.fileDataUrl || null,
+        fileDataUrl: payload.fileDataUrl || (Array.isArray(payload.fotos) && payload.fotos[0]) || null,
+        fotos: Array.isArray(payload.fotos) ? payload.fotos.slice() : (payload.fileDataUrl ? [payload.fileDataUrl] : []),
         ivaRate: ivaRate,
         totalSinIva: totalSinIva,
         totalConIva: totalConIva,
@@ -424,7 +562,8 @@
       compraId: compraId,
       obraIds: obraIds,
       fileName: payload.fileName || (tipo + '_' + numero + '.pdf'),
-      fileDataUrl: payload.fileDataUrl || null,
+      fileDataUrl: payload.fileDataUrl || (Array.isArray(payload.fotos) && payload.fotos[0]) || null,
+      fotos: Array.isArray(payload.fotos) ? payload.fotos.slice() : (payload.fileDataUrl ? [payload.fileDataUrl] : []),
       ivaRate: ivaRate,
       totalSinIva: totalSinIva,
       totalConIva: totalConIva,
@@ -592,6 +731,10 @@
     });
     compra.estado = allReceived ? 'recibido' : (anyReceived ? 'parcial' : 'pendiente_recibir');
 
+    const recFotos = Array.isArray(opts.fotos) && opts.fotos.length
+      ? opts.fotos.slice()
+      : (opts.fotoDataUrl ? [opts.fotoDataUrl] : []);
+
     const rec = {
       id: uid('rec'),
       compraId: compra.id,
@@ -601,7 +744,8 @@
       recibidoPor: user.id,
       createdAt: nowIso(),
       notas: String(opts.notas || '').trim(),
-      fotoDataUrl: opts.fotoDataUrl || null,
+      fotoDataUrl: recFotos[0] || null,
+      fotos: recFotos,
       items: itemsRecord
     };
     state.recepciones.unshift(rec);
@@ -637,6 +781,10 @@
     const oficio = payload.oficio || suggestOficio(material, state.oficios) || (user.oficios && user.oficios[0]) || 'Albañilería';
     const unidad = String(payload.unidad || 'uds').trim();
 
+    const pendFotos = Array.isArray(payload.fotos) && payload.fotos.length
+      ? payload.fotos.slice()
+      : (payload.fotoDataUrl ? [payload.fotoDataUrl] : []);
+
     const pend = {
       id: uid('pend'),
       tipo: 'pendiente_comprar',
@@ -654,7 +802,8 @@
       fechaPrevistaEntrega: null,
       justificanteRef: null,
       justificanteDocId: null,
-      fotoDataUrl: payload.fotoDataUrl || null,
+      fotoDataUrl: pendFotos[0] || null,
+      fotos: pendFotos,
       notas: String(payload.notas || '').trim(),
       leidoPorCompras: false,
       cerradoPor: null,
@@ -1005,6 +1154,7 @@
     getVisibleHistorial: getVisibleHistorial,
     suggestOficio: suggestOficio,
     parseOcrFromFile: parseOcrFromFile,
+    parseOcrText: parseOcrText,
     checkDuplicateInvoice: checkDuplicateInvoice,
     confirmDocumentPurchase: confirmDocumentPurchase,
     findMaterialByBarcodeOrText: findMaterialByBarcodeOrText,

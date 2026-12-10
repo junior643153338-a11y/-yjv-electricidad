@@ -99,12 +99,141 @@
     document.getElementById('modal-body').innerHTML = '';
   }
 
+  const CAM_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+
   function readFileAsDataUrl(file, cb) {
     if (!file) return cb(null);
+    if (file.type && file.type.indexOf('image/') === 0) {
+      return compressImageFile(file, 1000, 0.72, cb);
+    }
     const reader = new FileReader();
     reader.onload = function () { cb(reader.result); };
     reader.onerror = function () { cb(null); };
     reader.readAsDataURL(file);
+  }
+
+  function compressImageFile(file, maxSide, quality, cb) {
+    const reader = new FileReader();
+    reader.onerror = function () { cb(null); };
+    reader.onload = function () {
+      const rawUrl = reader.result;
+      const img = new Image();
+      img.onerror = function () { cb(rawUrl); };
+      img.onload = function () {
+        var w = img.width;
+        var h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+          else { w = Math.round((w * maxSide) / h); h = maxSide; }
+        }
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          cb(canvas.toDataURL('image/jpeg', quality));
+        } catch (e) {
+          cb(rawUrl);
+        }
+      };
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function openLightbox(dataUrl) {
+    if (!dataUrl) return;
+    const lb = document.createElement('div');
+    lb.className = 'lightbox-backdrop';
+    lb.innerHTML = '<img class="lightbox-img" src="' + esc(dataUrl) + '" alt="Foto ampliada">' +
+      '<button type="button" class="lightbox-close">Cerrar foto</button>';
+    lb.addEventListener('click', function (e) {
+      if (e.target === lb || e.target.classList.contains('lightbox-close')) lb.remove();
+    });
+    document.body.appendChild(lb);
+  }
+
+  function renderPhotoGridHtml(fotos, removable) {
+    const list = (fotos || []).filter(function (f) { return f && f.indexOf('data:image') === 0; });
+    if (list.length === 0) return '';
+    return '<div class="photo-grid">' + list.map(function (src, idx) {
+      return '<div class="photo-thumb-wrap">' +
+        '<img src="' + esc(src) + '" alt="Foto ' + (idx + 1) + '" data-lightbox-src="' + esc(src) + '">' +
+        (removable ? '<button type="button" class="photo-del-btn" data-del-photo="' + idx + '" aria-label="Quitar foto">&times;</button>' : '') +
+        '</div>';
+    }).join('') + '</div>';
+  }
+
+  function wireLightboxClicks(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('[data-lightbox-src]').forEach(function (img) {
+      img.addEventListener('click', function () {
+        openLightbox(img.getAttribute('data-lightbox-src'));
+      });
+    });
+  }
+
+  function loadTesseract(cb) {
+    if (window.Tesseract && typeof window.Tesseract.recognize === 'function') return cb(null, window.Tesseract);
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.async = true;
+    s.onload = function () {
+      if (window.Tesseract) cb(null, window.Tesseract);
+      else cb(new Error('OCR no disponible'));
+    };
+    s.onerror = function () { cb(new Error('Sin conexión para OCR automático')); };
+    document.head.appendChild(s);
+  }
+
+  function processFacturaPhotoWithOcr(user, file, defaultObraId) {
+    readFileAsDataUrl(file, function (dataUrl) {
+      if (!dataUrl) {
+        toast('No se pudo leer la foto.', 'error');
+        return;
+      }
+      openModal('Leyendo foto con OCR...',
+        '<div class="ocr-progress-box" id="ocr-status-msg">Preparando lectura automática del texto de la foto...</div>' +
+        '<img class="photo-thumb" src="' + esc(dataUrl) + '" alt="Foto capturada">' +
+        '<button type="button" class="btn btn-outline btn-block mt-12" id="btn-skip-ocr">Saltar OCR y rellenar a mano</button>',
+        function (body) {
+          var cancelled = false;
+          const statusEl = body.querySelector('#ocr-status-msg');
+          body.querySelector('#btn-skip-ocr').addEventListener('click', function () {
+            cancelled = true;
+            const fallback = Core.parseOcrFromFile(file.name || 'foto_factura.jpg', defaultObraId, state.oficios);
+            openOcrReviewModal(user, fallback, [dataUrl]);
+          });
+
+          loadTesseract(function (err, Tesseract) {
+            if (cancelled) return;
+            if (err) {
+              const fallback = Core.parseOcrFromFile(file.name || 'foto_factura.jpg', defaultObraId, state.oficios);
+              openOcrReviewModal(user, fallback, [dataUrl]);
+              return;
+            }
+            if (statusEl) statusEl.textContent = 'Analizando texto de la factura (español)...';
+            Tesseract.recognize(dataUrl, 'spa', {
+              logger: function (m) {
+                if (!cancelled && statusEl && m && m.status === 'recognizing text') {
+                  statusEl.textContent = 'Leyendo factura... ' + Math.round((m.progress || 0) * 100) + '%';
+                }
+              }
+            }).then(function (res) {
+              if (cancelled) return;
+              const rawText = res && res.data && res.data.text ? res.data.text : '';
+              const draft = Core.parseOcrText(rawText, file.name || 'foto_factura.jpg', defaultObraId, state.oficios);
+              openOcrReviewModal(user, draft, [dataUrl]);
+            }).catch(function () {
+              if (cancelled) return;
+              const fallback = Core.parseOcrFromFile(file.name || 'foto_factura.jpg', defaultObraId, state.oficios);
+              openOcrReviewModal(user, fallback, [dataUrl]);
+            });
+          });
+        }
+      );
+    });
   }
 
   // ---- NAVIGATION & HEADER ----
@@ -260,15 +389,24 @@
     if (doneCompras.length > 0) {
       html += '<div class="section-header mt-12"><h2 class="section-title" style="font-size:15px;color:var(--text-muted)">Entregas completadas (' + doneCompras.length + ')</h2></div>';
       doneCompras.forEach(function (c) {
-        html += '<div class="card" style="opacity:0.85">';
+        const recs = state.recepciones.filter(function (r) { return r.compraId === c.id; });
+        const fotos = [];
+        recs.forEach(function (r) {
+          if (Array.isArray(r.fotos) && r.fotos.length) r.fotos.forEach(function (f) { fotos.push(f); });
+          else if (r.fotoDataUrl) fotos.push(r.fotoDataUrl);
+        });
+        html += '<div class="card" style="opacity:0.92">';
         html += '<div class="card-header"><div><h3 class="card-title">' + esc(c.proveedor) + '</h3>' +
-          '<div class="card-meta">' + fmtDate(c.fecha) + ' · ' + c.lines.length + ' línea(s)</div></div>' +
+          '<div class="card-meta">' + fmtDate(c.fecha) + ' · ' + c.lines.length + ' línea(s)' +
+          (fotos.length ? ' · ' + fotos.length + ' foto(s)' : '') + '</div></div>' +
           '<span class="badge badge-green">Recibido completo</span></div>';
+        if (fotos.length > 0) html += renderPhotoGridHtml(fotos, false);
         html += '</div>';
       });
     }
 
     container.innerHTML = html;
+    wireLightboxClicks(container);
 
     container.querySelectorAll('[data-obra]').forEach(function (el) {
       el.addEventListener('click', function () {
@@ -285,28 +423,82 @@
 
     container.querySelectorAll('[data-receive-all]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        const compraId = btn.getAttribute('data-receive-all');
-        const compra = state.compras.find(function (x) { return x.id === compraId; });
-        if (!compra) return;
-        const entries = compra.lines
-          .filter(function (l) { return Core.canAccessObra(user, l.obraId) && l.cantidadEsperada > l.cantidadRecibida; })
-          .map(function (l) {
-            return { lineId: l.id, cantidadRecibidaAhora: Core.round2(l.cantidadEsperada - l.cantidadRecibida) };
-          });
-        try {
-          Core.registerReception(state, user, compraId, entries, { notas: 'Confirmado «Todo recibido»' });
-          saveState();
-          toast('Recepción confirmada. Pendientes actualizados.', 'success');
-          render();
-        } catch (err) {
-          toast(err.message, 'error');
-        }
+        openFullReceptionModal(user, btn.getAttribute('data-receive-all'));
       });
     });
 
     container.querySelectorAll('[data-receive-partial]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         openPartialReceptionModal(user, btn.getAttribute('data-receive-partial'));
+      });
+    });
+  }
+
+  function openFullReceptionModal(user, compraId) {
+    const compra = state.compras.find(function (x) { return x.id === compraId; });
+    if (!compra) return;
+    const pendingLines = compra.lines.filter(function (l) {
+      return Core.canAccessObra(user, l.obraId) && l.cantidadEsperada > l.cantidadRecibida;
+    });
+    const fotos = [];
+
+    let html = '<p class="muted" style="margin-top:0">Vas a confirmar la llegada completa de:</p>';
+    pendingLines.forEach(function (l) {
+      const rem = Core.round2(l.cantidadEsperada - l.cantidadRecibida);
+      html += '<div class="material-line"><strong>' + esc(l.descripcion) + '</strong>' +
+        '<div class="card-meta">' + rem + ' ' + esc(l.unidad) + ' · ' + esc(getObraName(l.obraId)) + '</div></div>';
+    });
+
+    html += '<form id="form-full-rec" class="mt-12">';
+    html += '<div class="form-group">' +
+      '<label class="cam-trigger-label">' + CAM_ICON + '<span>Hacer foto del material recibido</span>' +
+      '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="full-rec-cam"></label>' +
+      '<div id="full-rec-photos"></div></div>';
+    html += '<div class="form-group"><label class="form-label">Nota (opcional)</label>' +
+      '<input type="text" class="form-control" id="full-rec-notas" placeholder="Ej. Descargado en planta baja en buen estado"></div>';
+    html += '<button type="submit" class="btn btn-green btn-block btn-lg">Confirmar todo recibido</button>';
+    html += '</form>';
+
+    openModal('Todo recibido — ' + compra.proveedor, html, function (body) {
+      const photosBox = body.querySelector('#full-rec-photos');
+      function refreshPhotos() {
+        photosBox.innerHTML = renderPhotoGridHtml(fotos, true);
+        wireLightboxClicks(photosBox);
+        photosBox.querySelectorAll('[data-del-photo]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            fotos.splice(Number(b.getAttribute('data-del-photo')), 1);
+            refreshPhotos();
+          });
+        });
+      }
+
+      body.querySelector('#full-rec-cam').addEventListener('change', function (ev) {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!f) return;
+        readFileAsDataUrl(f, function (url) {
+          if (url) { fotos.push(url); refreshPhotos(); toast('Foto del material añadida.', 'success'); }
+        });
+      });
+
+      body.querySelector('#form-full-rec').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        const entries = pendingLines.map(function (l) {
+          return { lineId: l.id, cantidadRecibidaAhora: Core.round2(l.cantidadEsperada - l.cantidadRecibida) };
+        });
+        try {
+          Core.registerReception(state, user, compraId, entries, {
+            notas: body.querySelector('#full-rec-notas').value || 'Confirmado «Todo recibido»',
+            fotos: fotos,
+            fotoDataUrl: fotos[0] || null
+          });
+          saveState();
+          closeModal();
+          toast('Recepción confirmada' + (fotos.length ? ' con ' + fotos.length + ' foto(s).' : '.'), 'success');
+          render();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
       });
     });
   }
@@ -333,8 +525,11 @@
     html += '<div class="form-group"><label class="form-label">Nota / incidencia (opcional)</label>' +
       '<input type="text" class="form-control" id="rec-notas" placeholder="Ej. Faltan 2 sacos rotos o sin descargar"></div>';
 
-    html += '<div class="form-group"><label class="form-label">Foto de la entrega / incidencia (opcional)</label>' +
-      '<input type="file" accept="image/*" capture="environment" class="form-control" id="rec-foto"></div>';
+    const partialFotos = [];
+    html += '<div class="form-group">' +
+      '<label class="cam-trigger-label">' + CAM_ICON + '<span>Hacer foto de los materiales / incidencia</span>' +
+      '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="rec-foto"></label>' +
+      '<div id="partial-rec-photos"></div></div>';
 
     html += '<hr style="border:none;border-top:1px solid var(--border);margin:14px 0">';
     html += '<div class="form-group"><label class="form-label">¿Falta algún material que NO estaba en esta lista? (opcional)</label>' +
@@ -348,47 +543,65 @@
     html += '</form>';
 
     openModal('Falta material — ' + compra.proveedor, html, function (body) {
+      const photosBox = body.querySelector('#partial-rec-photos');
+      function refreshPartialPhotos() {
+        photosBox.innerHTML = renderPhotoGridHtml(partialFotos, true);
+        wireLightboxClicks(photosBox);
+        photosBox.querySelectorAll('[data-del-photo]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            partialFotos.splice(Number(b.getAttribute('data-del-photo')), 1);
+            refreshPartialPhotos();
+          });
+        });
+      }
+
+      body.querySelector('#rec-foto').addEventListener('change', function (ev) {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!f) return;
+        readFileAsDataUrl(f, function (url) {
+          if (url) { partialFotos.push(url); refreshPartialPhotos(); toast('Foto del material añadida.', 'success'); }
+        });
+      });
+
       body.querySelector('#form-partial-rec').addEventListener('submit', function (ev) {
         ev.preventDefault();
-        const fileInput = body.querySelector('#rec-foto');
-        const file = fileInput && fileInput.files && fileInput.files[0];
-
-        readFileAsDataUrl(file, function (fotoDataUrl) {
-          const entries = accessibleLines.map(function (l) {
-            const val = Number(body.querySelector('[name="qty_' + l.id + '"]').value || 0);
-            return { lineId: l.id, cantidadRecibidaAhora: val };
-          });
-          const notas = body.querySelector('#rec-notas').value;
-          try {
-            Core.registerReception(state, user, compraId, entries, {
-              notas: notas,
-              fotoDataUrl: fotoDataUrl,
-              markShortage: true
-            });
-
-            const extraMat = body.querySelector('#rec-extra-mat').value.trim();
-            const extraQty = Number(body.querySelector('#rec-extra-qty').value || 0);
-            const extraUnit = body.querySelector('#rec-extra-unit').value.trim() || 'uds';
-            if (extraMat && extraQty > 0) {
-              const obraId = (accessibleLines[0] && accessibleLines[0].obraId) || user.obraIds[0];
-              Core.reportAdHocShortage(state, user, {
-                obraId: obraId,
-                material: extraMat,
-                cantidad: extraQty,
-                unidad: extraUnit,
-                fotoDataUrl: fotoDataUrl,
-                notas: 'Comunicado durante recepción parcial'
-              });
-            }
-
-            saveState();
-            closeModal();
-            toast('Recepción parcial registrada y compras avisado.', 'success');
-            render();
-          } catch (err) {
-            toast(err.message, 'error');
-          }
+        const entries = accessibleLines.map(function (l) {
+          const val = Number(body.querySelector('[name="qty_' + l.id + '"]').value || 0);
+          return { lineId: l.id, cantidadRecibidaAhora: val };
         });
+        const notas = body.querySelector('#rec-notas').value;
+        try {
+          Core.registerReception(state, user, compraId, entries, {
+            notas: notas,
+            fotos: partialFotos,
+            fotoDataUrl: partialFotos[0] || null,
+            markShortage: true
+          });
+
+          const extraMat = body.querySelector('#rec-extra-mat').value.trim();
+          const extraQty = Number(body.querySelector('#rec-extra-qty').value || 0);
+          const extraUnit = body.querySelector('#rec-extra-unit').value.trim() || 'uds';
+          if (extraMat && extraQty > 0) {
+            const obraId = (accessibleLines[0] && accessibleLines[0].obraId) || user.obraIds[0];
+            Core.reportAdHocShortage(state, user, {
+              obraId: obraId,
+              material: extraMat,
+              cantidad: extraQty,
+              unidad: extraUnit,
+              fotos: partialFotos,
+              fotoDataUrl: partialFotos[0] || null,
+              notas: 'Comunicado durante recepción parcial'
+            });
+          }
+
+          saveState();
+          closeModal();
+          toast('Recepción parcial registrada y compras avisado.', 'success');
+          render();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
       });
     });
   }
@@ -416,14 +629,40 @@
         const sel = (user.oficios && user.oficios[0] === of) ? ' selected' : '';
         return '<option value="' + esc(of) + '"' + sel + '>' + esc(of) + '</option>';
       }).join('') + '</select></div>';
+    const adhocFotos = [];
     html += '<div class="form-group"><label class="form-label">Notas (opcional)</label><input type="text" class="form-control" id="adhoc-notas" placeholder="Ej. Urgente para mañana por la mañana"></div>';
-    html += '<div class="form-group"><label class="form-label">Foto de referencia (opcional)</label><input type="file" accept="image/*" capture="environment" class="form-control" id="adhoc-foto"></div>';
+    html += '<div class="form-group">' +
+      '<label class="cam-trigger-label">' + CAM_ICON + '<span>Hacer foto del material que falta</span>' +
+      '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="adhoc-foto"></label>' +
+      '<div id="adhoc-photos"></div></div>';
     html += '<button type="submit" class="btn btn-amber btn-block btn-lg">Enviar aviso a compras</button>';
     html += '</form>';
 
     openModal('Comunicar falta de material', html, function (body) {
       const matInput = body.querySelector('#adhoc-mat');
       const oficioSel = body.querySelector('#adhoc-oficio');
+      const photosBox = body.querySelector('#adhoc-photos');
+
+      function refreshAdhocPhotos() {
+        photosBox.innerHTML = renderPhotoGridHtml(adhocFotos, true);
+        wireLightboxClicks(photosBox);
+        photosBox.querySelectorAll('[data-del-photo]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            adhocFotos.splice(Number(b.getAttribute('data-del-photo')), 1);
+            refreshAdhocPhotos();
+          });
+        });
+      }
+
+      body.querySelector('#adhoc-foto').addEventListener('change', function (ev) {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!f) return;
+        readFileAsDataUrl(f, function (url) {
+          if (url) { adhocFotos.push(url); refreshAdhocPhotos(); toast('Foto añadida.', 'success'); }
+        });
+      });
+
       matInput.addEventListener('input', function () {
         const sug = Core.suggestOficio(matInput.value, state.oficios);
         if (sug) oficioSel.value = sug;
@@ -431,26 +670,24 @@
 
       body.querySelector('#form-adhoc').addEventListener('submit', function (ev) {
         ev.preventDefault();
-        const file = body.querySelector('#adhoc-foto').files[0];
-        readFileAsDataUrl(file, function (fotoDataUrl) {
-          try {
-            Core.reportAdHocShortage(state, user, {
-              obraId: body.querySelector('#adhoc-obra').value,
-              oficio: oficioSel.value,
-              material: matInput.value,
-              cantidad: Number(body.querySelector('#adhoc-qty').value),
-              unidad: body.querySelector('#adhoc-unit').value,
-              notas: body.querySelector('#adhoc-notas').value,
-              fotoDataUrl: fotoDataUrl
-            });
-            saveState();
-            closeModal();
-            toast('Falta enviada a compras como «Pendiente de comprar».', 'success');
-            render();
-          } catch (err) {
-            toast(err.message, 'error');
-          }
-        });
+        try {
+          Core.reportAdHocShortage(state, user, {
+            obraId: body.querySelector('#adhoc-obra').value,
+            oficio: oficioSel.value,
+            material: matInput.value,
+            cantidad: Number(body.querySelector('#adhoc-qty').value),
+            unidad: body.querySelector('#adhoc-unit').value,
+            notas: body.querySelector('#adhoc-notas').value,
+            fotos: adhocFotos,
+            fotoDataUrl: adhocFotos[0] || null
+          });
+          saveState();
+          closeModal();
+          toast('Falta enviada a compras como «Pendiente de comprar».', 'success');
+          render();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
       });
     });
   }
@@ -461,8 +698,10 @@
     html += '<div style="display:flex;gap:8px"><input type="text" class="form-control" id="scan-query" placeholder="Ej. 8412345000011 o cemento">' +
       '<button type="button" class="btn btn-primary" id="btn-scan-search">Buscar</button></div></div>';
 
-    html += '<div class="form-group"><label class="form-label">Fotografiar etiqueta / código con el móvil</label>' +
-      '<input type="file" accept="image/*" capture="environment" class="form-control" id="scan-photo"></div>';
+    html += '<div class="form-group">' +
+      '<label class="cam-trigger-label amber">' + CAM_ICON + '<span>Hacer foto a etiqueta / código de barras</span>' +
+      '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="scan-photo"></label>' +
+      '<div id="scan-photo-preview"></div></div>';
 
     html += '<div class="form-group"><label class="form-label">Códigos de prueba rápida (1 toque):</label><div class="sample-chip-list">' +
       '<button type="button" class="sample-chip" data-sample-code="8412345000011">EAN 8412345000011 · Saco Cemento Portland 25 kg (Serrano 42)</button>' +
@@ -475,6 +714,8 @@
     openModal('Escanear código o etiqueta', html, function (body) {
       const qInput = body.querySelector('#scan-query');
       const resBox = body.querySelector('#scan-results');
+      const previewBox = body.querySelector('#scan-photo-preview');
+      let capturedPhotoUrl = null;
 
       function runLookup(q) {
         qInput.value = q;
@@ -509,6 +750,8 @@
             try {
               Core.registerReception(state, user, m.compraId, [{ lineId: m.line.id, cantidadRecibidaAhora: qty }], {
                 notas: 'Identificado por etiqueta/código (' + q + ')',
+                fotos: capturedPhotoUrl ? [capturedPhotoUrl] : [],
+                fotoDataUrl: capturedPhotoUrl,
                 markShortage: true
               });
               saveState();
@@ -534,7 +777,15 @@
 
       body.querySelector('#scan-photo').addEventListener('change', function (ev) {
         const file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
         if (!file) return;
+        readFileAsDataUrl(file, function (url) {
+          capturedPhotoUrl = url;
+          if (url && previewBox) {
+            previewBox.innerHTML = renderPhotoGridHtml([url], false);
+            wireLightboxClicks(previewBox);
+          }
+        });
         // Try native BarcodeDetector if browser supports it, otherwise fallback to filename/manual
         if ('BarcodeDetector' in window && typeof createImageBitmap === 'function') {
           createImageBitmap(file).then(function (bmp) {
@@ -604,8 +855,9 @@
         if (p.notas) {
           html += '<div class="card-meta mt-8">' + esc(p.notas) + '</div>';
         }
-        if (p.fotoDataUrl) {
-          html += '<img class="photo-thumb" src="' + esc(p.fotoDataUrl) + '" alt="Foto adjunta">';
+        const pFotos = (Array.isArray(p.fotos) && p.fotos.length) ? p.fotos : (p.fotoDataUrl ? [p.fotoDataUrl] : []);
+        if (pFotos.length > 0) {
+          html += renderPhotoGridHtml(pFotos, false);
         }
         if (p.estado === 'cerrado' && p.cerradoPor) {
           html += '<div class="card-meta mt-8" style="color:var(--green)">Cerrado por ' + esc(getUserName(p.cerradoPor)) + ' el ' + fmtDateTime(p.cerradoAt) + '</div>';
@@ -626,6 +878,7 @@
     }
 
     container.innerHTML = html;
+    wireLightboxClicks(container);
 
     container.querySelectorAll('[data-pf]').forEach(function (el) {
       el.addEventListener('click', function () {
@@ -678,33 +931,51 @@
     html += '<div class="form-group"><label class="form-label">Fecha prevista entrega</label><input type="date" class="form-control" id="buy-eta" value="' + Core.todayStr() + '"></div>';
     html += '</div>';
     html += '<div class="form-group"><label class="form-label">Precio unitario sin IVA (€, opcional)</label><input type="number" step="0.01" min="0" class="form-control" id="buy-price" placeholder="Ej. 4.80"></div>';
-    html += '<div class="form-group"><label class="form-label">Adjuntar justificante / ticket (foto o PDF)</label><input type="file" accept="image/*,.pdf" class="form-control" id="buy-file"></div>';
+    let buyPhotoUrl = null;
+    let buyFileName = null;
+    html += '<div class="form-group">' +
+      '<label class="cam-trigger-label">' + CAM_ICON + '<span>Hacer foto al justificante / ticket</span>' +
+      '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="buy-cam"></label>' +
+      '<div id="buy-photo-preview"></div></div>';
     html += '<button type="submit" class="btn btn-amber btn-block btn-lg">Confirmar compra (queda pendiente de recibir)</button>';
     html += '</form>';
 
     openModal('Marcar como comprado', html, function (body) {
-      body.querySelector('#form-buy-pend').addEventListener('submit', function (ev) {
-        ev.preventDefault();
-        const file = body.querySelector('#buy-file').files[0];
-        readFileAsDataUrl(file, function (fileDataUrl) {
-          try {
-            Core.markPendingAsBought(state, user, pendienteId, {
-              proveedor: body.querySelector('#buy-prov').value,
-              justificanteRef: body.querySelector('#buy-ref').value,
-              fechaPrevistaEntrega: body.querySelector('#buy-eta').value,
-              precioUnitario: body.querySelector('#buy-price').value,
-              fileName: file ? file.name : null,
-              fileDataUrl: fileDataUrl
-            });
-            saveState();
-            closeModal();
-            toast('Marcado como comprado. Ahora aparece en «Pendiente de recibir».', 'success');
-            ui.pendFilter = 'pendiente_recibir';
-            render();
-          } catch (err) {
-            toast(err.message, 'error');
+      const prevBox = body.querySelector('#buy-photo-preview');
+      body.querySelector('#buy-cam').addEventListener('change', function (ev) {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!f) return;
+        buyFileName = f.name;
+        readFileAsDataUrl(f, function (url) {
+          buyPhotoUrl = url;
+          if (url) {
+            prevBox.innerHTML = renderPhotoGridHtml([url], false);
+            wireLightboxClicks(prevBox);
+            toast('Foto del justificante añadida.', 'success');
           }
         });
+      });
+
+      body.querySelector('#form-buy-pend').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        try {
+          Core.markPendingAsBought(state, user, pendienteId, {
+            proveedor: body.querySelector('#buy-prov').value,
+            justificanteRef: body.querySelector('#buy-ref').value,
+            fechaPrevistaEntrega: body.querySelector('#buy-eta').value,
+            precioUnitario: body.querySelector('#buy-price').value,
+            fileName: buyFileName,
+            fileDataUrl: buyPhotoUrl
+          });
+          saveState();
+          closeModal();
+          toast('Marcado como comprado. Ahora aparece en «Pendiente de recibir».', 'success');
+          ui.pendFilter = 'pendiente_recibir';
+          render();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
       });
     });
   }
@@ -715,7 +986,11 @@
     const compras = Core.getVisibleCompras(state, user);
 
     let html = '<div class="section-header"><h1 class="section-title">Facturas y albaranes</h1></div>';
-    html += '<button type="button" class="btn btn-amber btn-block btn-lg" id="btn-new-ocr">+ Subir factura o albarán (Foto / PDF + OCR)</button>';
+    html += '<div class="quick-actions-grid">' +
+      '<label class="cam-trigger-label amber">' + CAM_ICON + '<span>Foto a factura</span>' +
+      '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="quick-cam-factura"></label>' +
+      '<button type="button" class="btn btn-primary" id="btn-new-ocr">PDF / Ejemplos OCR</button>' +
+      '</div>';
 
     html += '<div class="section-header mt-12"><h2 class="section-title" style="font-size:15px;color:var(--text-muted)">Compras registradas (' + compras.length + ')</h2></div>';
 
@@ -756,6 +1031,18 @@
     }
 
     container.innerHTML = html;
+    wireLightboxClicks(container);
+
+    const obrasVis = Core.getVisibleObras(state, user);
+    const defObra = obrasVis[0] ? obrasVis[0].id : '';
+    const qCam = document.getElementById('quick-cam-factura');
+    if (qCam) {
+      qCam.addEventListener('change', function (ev) {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (f) processFacturaPhotoWithOcr(user, f, defObra);
+      });
+    }
 
     document.getElementById('btn-new-ocr').addEventListener('click', function () {
       openOcrUploadModal(user, null);
@@ -800,11 +1087,15 @@
   }
 
   function openOcrUploadModal(user) {
-    let html = '<p class="muted" style="margin-top:0">Haz una foto con el móvil o adjunta un PDF. El OCR propondrá proveedor, líneas y oficio para que lo revises antes de confirmar.</p>';
-    html += '<div class="form-group"><label class="form-label">Subir foto desde cámara o adjuntar PDF</label>' +
-      '<input type="file" accept="image/*,.pdf" capture="environment" class="form-control" id="ocr-file-input"></div>';
+    let html = '<p class="muted" style="margin-top:0">Haz una foto directa con la cámara del móvil o adjunta un PDF. El OCR leerá el texto y propondrá proveedor, líneas y oficio para que lo revises.</p>';
+    html += '<div class="form-group">' +
+      '<label class="cam-trigger-label amber">' + CAM_ICON + '<span>Hacer foto a factura / albarán (cámara)</span>' +
+      '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="ocr-cam-input"></label></div>';
+    html += '<div class="form-group">' +
+      '<label class="cam-trigger-label outline">Adjuntar PDF o elegir foto de la galería' +
+      '<input type="file" accept="image/*,.pdf" class="cam-file-hidden" id="ocr-file-input"></label></div>';
 
-    html += '<div class="form-group"><label class="form-label">O prueba al instante con documentos de ejemplo (OCR simulado):</label>';
+    html += '<div class="form-group"><label class="form-label">O prueba al instante con documentos de ejemplo:</label>';
     html += '<div class="sample-chip-list">';
     Seed.SAMPLE_OCR_TEMPLATES.forEach(function (tpl) {
       html += '<button type="button" class="sample-chip" data-tpl="' + esc(tpl.id) + '">' + esc(tpl.label) + '</button>';
@@ -817,12 +1108,22 @@
       const obras = Core.getVisibleObras(state, user);
       const defaultObraId = obras[0] ? obras[0].id : '';
 
+      body.querySelector('#ocr-cam-input').addEventListener('change', function (ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        processFacturaPhotoWithOcr(user, file, defaultObraId);
+      });
+
       body.querySelector('#ocr-file-input').addEventListener('change', function (ev) {
         const file = ev.target.files && ev.target.files[0];
         if (!file) return;
+        if (file.type && file.type.indexOf('image/') === 0) {
+          processFacturaPhotoWithOcr(user, file, defaultObraId);
+          return;
+        }
         readFileAsDataUrl(file, function (dataUrl) {
           const draft = Core.parseOcrFromFile(file.name, defaultObraId, state.oficios);
-          openOcrReviewModal(user, draft, dataUrl);
+          openOcrReviewModal(user, draft, dataUrl ? [dataUrl] : []);
         });
       });
 
@@ -865,14 +1166,21 @@
     });
   }
 
-  function openOcrReviewModal(user, draft, fileDataUrl) {
+  function openOcrReviewModal(user, draft, initialFotos) {
     const obras = Core.getVisibleObras(state, user);
     const linkableCompras = Core.getVisibleCompras(state, user).filter(function (c) {
       return !c.facturaDocId;
     });
+    const docFotos = Array.isArray(initialFotos)
+      ? initialFotos.filter(Boolean)
+      : (initialFotos ? [initialFotos] : []);
 
     function buildModalContent() {
       let html = '<div id="dup-warning-slot"></div>';
+      html += '<div class="form-group">' +
+        '<div id="ocr-photos-slot"></div>' +
+        '<label class="cam-trigger-label outline mt-8">' + CAM_ICON + '<span>' + (docFotos.length ? 'Añadir otra foto (otra página o material)' : 'Hacer foto a la factura / albarán') + '</span>' +
+        '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="ocr-add-photo"></label></div>';
       html += '<form id="form-ocr-confirm">';
       html += '<div class="form-row-2">';
       html += '<div class="form-group"><label class="form-label">Tipo de documento</label><select class="form-control" id="ocr-tipo">' +
@@ -912,6 +1220,29 @@
       const linesBox = body.querySelector('#ocr-lines-box');
       const totalsBox = body.querySelector('#ocr-totals-box');
       const dupSlot = body.querySelector('#dup-warning-slot');
+      const photosSlot = body.querySelector('#ocr-photos-slot');
+
+      function refreshDocPhotos() {
+        photosSlot.innerHTML = renderPhotoGridHtml(docFotos, true);
+        wireLightboxClicks(photosSlot);
+        photosSlot.querySelectorAll('[data-del-photo]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            docFotos.splice(Number(b.getAttribute('data-del-photo')), 1);
+            refreshDocPhotos();
+          });
+        });
+      }
+
+      body.querySelector('#ocr-add-photo').addEventListener('change', function (ev) {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!f) return;
+        readFileAsDataUrl(f, function (url) {
+          if (url) { docFotos.push(url); refreshDocPhotos(); toast('Foto añadida al documento.', 'success'); }
+        });
+      });
+
+      refreshDocPhotos();
 
       function updateDupWarning() {
         const tipo = body.querySelector('#ocr-tipo').value;
@@ -1037,7 +1368,8 @@
             ivaRate: Number(body.querySelector('#ocr-iva').value || 21),
             linkedCompraId: body.querySelector('#ocr-link').value || null,
             fileName: draft.fileName,
-            fileDataUrl: fileDataUrl,
+            fileDataUrl: docFotos[0] || null,
+            fotos: docFotos,
             lines: draft.lines
           });
           saveState();
@@ -1065,13 +1397,25 @@
 
     html += '<h3 style="font-size:14px;margin:10px 0 6px">Documentos asociados (' + docs.length + ')</h3>';
     docs.forEach(function (d) {
+      const dFotos = (Array.isArray(d.fotos) && d.fotos.length) ? d.fotos : (d.fileDataUrl ? [d.fileDataUrl] : []);
       html += '<div class="ocr-line-card">' +
         '<div style="display:flex;justify-content:space-between"><strong>' + (d.tipo === 'factura' ? 'Factura ' : 'Albarán ') + esc(d.numero) + '</strong><span>' + fmtDate(d.fecha) + '</span></div>' +
         '<div class="card-meta">Archivo: ' + esc(d.fileName) +
         (d.totalSinIva != null ? ' · Sin IVA: ' + eur(d.totalSinIva) + ' · Con IVA: ' + eur(d.totalConIva) : '') + '</div>' +
-        (d.fileDataUrl && d.fileDataUrl.indexOf('data:image') === 0 ? '<img class="photo-thumb" src="' + esc(d.fileDataUrl) + '" alt="Documento">' : '') +
+        renderPhotoGridHtml(dFotos, false) +
         '</div>';
     });
+
+    const recsCompra = state.recepciones.filter(function (r) { return r.compraId === compraId; });
+    const matFotos = [];
+    recsCompra.forEach(function (r) {
+      if (Array.isArray(r.fotos) && r.fotos.length) r.fotos.forEach(function (f) { matFotos.push(f); });
+      else if (r.fotoDataUrl) matFotos.push(r.fotoDataUrl);
+    });
+    if (matFotos.length > 0) {
+      html += '<h3 style="font-size:14px;margin:10px 0 6px">Fotos de materiales recibidos (' + matFotos.length + ')</h3>';
+      html += renderPhotoGridHtml(matFotos, false);
+    }
 
     html += '<h3 style="font-size:14px;margin:10px 0 6px">Líneas de material</h3>';
     compra.lines.forEach(function (l) {
@@ -1094,7 +1438,9 @@
       });
     }
 
-    openModal('Detalle de compra', html);
+    openModal('Detalle de compra', html, function (body) {
+      wireLightboxClicks(body);
+    });
   }
 
   // ---- TAB 4: PANEL DEL JEFE ----
