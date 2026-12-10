@@ -382,6 +382,7 @@ function saveDocument(data, request, link) {
   const target = site;
   const attachments = fileFields(true);
   const kind = select('kind', [['factura', 'Factura'], ['albaran', 'Albarán']]);
+  if (link?.kind === 'factura') kind.value = 'albaran';
   const supplier = text('supplier', 160, link?.supplier);
   const reference = text('reference', 100);
   const date = input('date', { type: 'date', required: true });
@@ -463,8 +464,8 @@ function saveDocument(data, request, link) {
     for (const line of data.lines.filter((item) => item.delivery_id === link.delivery_id)) addLine(line);
   } else addLine(request ? { ...request, quantity: remaining(request.quantity, request.bought) } : {});
   kind.onchange = syncPrices;
-  open(link ? 'Vincular factura al albarán' : 'Registrar compra',
-    p(link ? `Albarán ${link.number}: conserva las cantidades que ya estaban registradas.` :
+  open(link ? (isInvoice() ? 'Vincular factura' : 'Vincular albarán') : 'Registrar compra',
+    p(link ? `Documento ${link.number}: conserva las cantidades que ya estaban registradas.` :
       'Para cruzar las cantidades, usa el mismo material, unidad y oficio del pedido.'),
     form([
       link ? null : label('Tipo de documento', kind), h('div', { class: 'fields' },
@@ -499,7 +500,7 @@ function documentCard(doc, data) {
   const receiptIds = new Set(data.receipts.filter((receipt) => receipt.delivery_id === doc.delivery_id).map((receipt) => receipt.id));
   const docs = data.files.filter((file) => file.document_id === doc.id);
   const evidence = data.files.filter((file) => receiptIds.has(file.receipt_id));
-  const linked = data.docs.some((item) => item.delivery_id === doc.delivery_id && item.kind === 'factura');
+  const linked = data.docs.some((item) => item.delivery_id === doc.delivery_id && item.kind !== doc.kind);
   return card(title(`${doc.kind === 'factura' ? 'Factura' : 'Albarán'} ${doc.number}`),
     p(`${doc.supplier} · ${doc.issued_on.split('-').reverse().join('/')}`),
     doc.kind === 'factura' ? p(`${money.format(doc.gross)} con IVA · ${money.format(doc.net)} sin IVA`) : p('El albarán no suma gasto.'),
@@ -508,7 +509,8 @@ function documentCard(doc, data) {
       button('Comparar documento y material', () => viewFiles(`Comprobar ${doc.number}`, [
         [doc.kind === 'factura' ? 'Factura' : 'Albarán', docs], ['Material recibido', evidence]
       ])),
-      doc.kind === 'albaran' && !linked ? button('Vincular factura', () => saveDocument(data, null, doc), true) : null));
+      !linked ? button(doc.kind === 'factura' ? 'Vincular albarán' : 'Vincular factura',
+        () => saveDocument(data, null, doc), true) : null));
 }
 
 function showBoss(data) {

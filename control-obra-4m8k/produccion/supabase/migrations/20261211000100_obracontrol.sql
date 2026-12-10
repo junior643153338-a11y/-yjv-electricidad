@@ -350,12 +350,12 @@ begin
   end if;
   if delivery is null then
     insert into public.oc_deliveries (site_id, supplier) values (p_site, trim(p_supplier)) returning id into delivery;
-  elsif p_kind <> 'factura' or not exists (
+  elsif not exists (
     select 1 from public.oc_documents
-    where site_id = p_site and delivery_id = delivery and kind = 'albaran'
+    where site_id = p_site and delivery_id = delivery and kind <> p_kind
       and obracontrol_private.match_key(supplier) = obracontrol_private.match_key(p_supplier)
   ) then
-    raise exception 'Solo se puede vincular a un albarán de esta obra y del mismo proveedor.';
+    raise exception 'Solo se pueden vincular una factura y un albarán de la misma obra y proveedor.';
   end if;
 
   insert into public.oc_documents (delivery_id, site_id, author_id, kind, supplier, number, issued_on, net, gross)
@@ -391,7 +391,7 @@ begin
         and obracontrol_private.match_key(trade) = obracontrol_private.match_key(line.trade)
         and obracontrol_private.match_key(unit) = obracontrol_private.match_key(line.unit)
         order by id limit 1;
-      if not found then raise exception 'Las líneas de la factura vinculada deben coincidir con el albarán.'; end if;
+      if not found then raise exception 'Las líneas deben coincidir con la entrega vinculada.'; end if;
       used_lines := array_append(used_lines, material_line);
     end if;
     if p_kind = 'factura' then
@@ -405,7 +405,7 @@ begin
   end loop;
   if p_delivery is not null and cardinality(used_lines) <> (
     select count(*) from public.oc_delivery_lines where delivery_id = delivery
-  ) then raise exception 'La factura vinculada debe incluir todas las líneas del albarán.'; end if;
+  ) then raise exception 'El documento vinculado debe incluir todas las líneas de la entrega.'; end if;
   if p_kind = 'factura' and (p_expected_gross is null or total_gross <> p_expected_gross) then
     select total_net + sum(round(base * vat / 100, 2)) into by_rate_gross
     from (select vat, sum(net) as base from public.oc_cost_lines where document_id = document group by vat) rates;
