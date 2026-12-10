@@ -339,10 +339,26 @@
     });
     html += '</div>';
 
-    // Quick action buttons: Scan barcode/label + Report unlisted shortage
+    // Direct Camera bar right at top of landing screen
     html += '<div class="quick-actions-grid">';
-    html += '<button type="button" class="btn btn-primary" id="btn-scan-barcode">Escanear etiqueta</button>';
-    html += '<button type="button" class="btn btn-amber" id="btn-adhoc-shortage">Comunicar falta</button>';
+    if (user.permissions.canBuy || user.permissions.canAdmin) {
+      html += '<label class="cam-trigger-label amber">' + CAM_ICON + '<span>Foto a factura</span>' +
+        '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="home-cam-factura"></label>';
+    } else {
+      html += '<button type="button" class="btn btn-amber" id="btn-adhoc-shortage">Comunicar falta</button>';
+    }
+    html += '<label class="cam-trigger-label">' + CAM_ICON + '<span>Foto de material</span>' +
+      '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="home-cam-material"></label>';
+    html += '</div>';
+
+    // Secondary quick actions
+    html += '<div class="quick-actions-grid">';
+    html += '<button type="button" class="btn btn-outline btn-sm" id="btn-scan-barcode">Escanear código / etiqueta</button>';
+    if (user.permissions.canBuy || user.permissions.canAdmin) {
+      html += '<button type="button" class="btn btn-outline btn-sm" id="btn-adhoc-shortage">Comunicar falta</button>';
+    } else {
+      html += '<button type="button" class="btn btn-outline btn-sm" id="btn-view-guide-inline">Cómo probar</button>';
+    }
     html += '</div>';
 
     if (pendingCompras.length === 0) {
@@ -415,6 +431,31 @@
       });
     });
 
+    const defObraHome = obras[0] ? obras[0].id : '';
+    const homeCamFac = document.getElementById('home-cam-factura');
+    if (homeCamFac) {
+      homeCamFac.addEventListener('change', function (ev) {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (f) processFacturaPhotoWithOcr(user, f, defObraHome);
+      });
+    }
+
+    const homeCamMat = document.getElementById('home-cam-material');
+    if (homeCamMat) {
+      homeCamMat.addEventListener('change', function (ev) {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!f) return;
+        readFileAsDataUrl(f, function (url) {
+          if (url) openQuickMaterialPhotoModal(user, url, pendingCompras);
+        });
+      });
+    }
+
+    const btnGuideInline = document.getElementById('btn-view-guide-inline');
+    if (btnGuideInline) btnGuideInline.addEventListener('click', openGuideModal);
+
     const btnScan = document.getElementById('btn-scan-barcode');
     if (btnScan) btnScan.addEventListener('click', function () { openBarcodeScannerModal(user); });
 
@@ -434,13 +475,44 @@
     });
   }
 
-  function openFullReceptionModal(user, compraId) {
+  function openQuickMaterialPhotoModal(user, photoUrl, pendingCompras) {
+    let html = '<img class="photo-thumb" src="' + esc(photoUrl) + '" alt="Foto de material" data-lightbox-src="' + esc(photoUrl) + '">';
+    html += '<p class="muted mt-8">¿Qué quieres hacer con esta foto del material?</p>';
+    if (pendingCompras && pendingCompras.length > 0) {
+      html += '<div class="form-group"><label class="form-label">Guardar en una entrega pendiente:</label><div class="sample-chip-list">';
+      pendingCompras.forEach(function (c) {
+        html += '<button type="button" class="sample-chip" data-attach-full="' + esc(c.id) + '">Todo recibido · ' + esc(c.proveedor) + ' (' + c.lines.length + ' lín.)</button>';
+        html += '<button type="button" class="sample-chip" data-attach-partial="' + esc(c.id) + '">Falta material · ' + esc(c.proveedor) + '</button>';
+      });
+      html += '</div></div>';
+    }
+    html += '<button type="button" class="btn btn-amber btn-block mt-8" id="btn-photo-to-shortage">Comunicar falta con esta foto</button>';
+
+    openModal('Foto del material capturada', html, function (body) {
+      wireLightboxClicks(body);
+      body.querySelectorAll('[data-attach-full]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openFullReceptionModal(user, btn.getAttribute('data-attach-full'), [photoUrl]);
+        });
+      });
+      body.querySelectorAll('[data-attach-partial]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openPartialReceptionModal(user, btn.getAttribute('data-attach-partial'), [photoUrl]);
+        });
+      });
+      body.querySelector('#btn-photo-to-shortage').addEventListener('click', function () {
+        openAdHocShortageModal(user, [photoUrl]);
+      });
+    });
+  }
+
+  function openFullReceptionModal(user, compraId, initialFotos) {
     const compra = state.compras.find(function (x) { return x.id === compraId; });
     if (!compra) return;
     const pendingLines = compra.lines.filter(function (l) {
       return Core.canAccessObra(user, l.obraId) && l.cantidadEsperada > l.cantidadRecibida;
     });
-    const fotos = [];
+    const fotos = Array.isArray(initialFotos) ? initialFotos.slice() : [];
 
     let html = '<p class="muted" style="margin-top:0">Vas a confirmar la llegada completa de:</p>';
     pendingLines.forEach(function (l) {
@@ -480,6 +552,7 @@
           if (url) { fotos.push(url); refreshPhotos(); toast('Foto del material añadida.', 'success'); }
         });
       });
+      refreshPhotos();
 
       body.querySelector('#form-full-rec').addEventListener('submit', function (ev) {
         ev.preventDefault();
@@ -503,7 +576,7 @@
     });
   }
 
-  function openPartialReceptionModal(user, compraId) {
+  function openPartialReceptionModal(user, compraId, initialFotos) {
     const compra = state.compras.find(function (x) { return x.id === compraId; });
     if (!compra) return;
     const accessibleLines = compra.lines.filter(function (l) { return Core.canAccessObra(user, l.obraId); });
@@ -525,7 +598,7 @@
     html += '<div class="form-group"><label class="form-label">Nota / incidencia (opcional)</label>' +
       '<input type="text" class="form-control" id="rec-notas" placeholder="Ej. Faltan 2 sacos rotos o sin descargar"></div>';
 
-    const partialFotos = [];
+    const partialFotos = Array.isArray(initialFotos) ? initialFotos.slice() : [];
     html += '<div class="form-group">' +
       '<label class="cam-trigger-label">' + CAM_ICON + '<span>Hacer foto de los materiales / incidencia</span>' +
       '<input type="file" accept="image/*" capture="environment" class="cam-file-hidden" id="rec-foto"></label>' +
@@ -563,6 +636,7 @@
           if (url) { partialFotos.push(url); refreshPartialPhotos(); toast('Foto del material añadida.', 'success'); }
         });
       });
+      refreshPartialPhotos();
 
       body.querySelector('#form-partial-rec').addEventListener('submit', function (ev) {
         ev.preventDefault();
@@ -606,7 +680,7 @@
     });
   }
 
-  function openAdHocShortageModal(user) {
+  function openAdHocShortageModal(user, initialFotos) {
     const obras = Core.getVisibleObras(state, user);
     if (obras.length === 0) {
       toast('No tienes ninguna obra asignada.', 'error');
@@ -629,7 +703,7 @@
         const sel = (user.oficios && user.oficios[0] === of) ? ' selected' : '';
         return '<option value="' + esc(of) + '"' + sel + '>' + esc(of) + '</option>';
       }).join('') + '</select></div>';
-    const adhocFotos = [];
+    const adhocFotos = Array.isArray(initialFotos) ? initialFotos.slice() : [];
     html += '<div class="form-group"><label class="form-label">Notas (opcional)</label><input type="text" class="form-control" id="adhoc-notas" placeholder="Ej. Urgente para mañana por la mañana"></div>';
     html += '<div class="form-group">' +
       '<label class="cam-trigger-label">' + CAM_ICON + '<span>Hacer foto del material que falta</span>' +
@@ -662,6 +736,7 @@
           if (url) { adhocFotos.push(url); refreshAdhocPhotos(); toast('Foto añadida.', 'success'); }
         });
       });
+      refreshAdhocPhotos();
 
       matInput.addEventListener('input', function () {
         const sug = Core.suggestOficio(matInput.value, state.oficios);
