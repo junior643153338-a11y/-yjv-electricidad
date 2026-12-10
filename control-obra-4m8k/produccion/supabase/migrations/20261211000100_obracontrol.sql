@@ -338,6 +338,7 @@ declare
   line_gross numeric;
   total_net numeric := 0;
   total_gross numeric := 0;
+  by_rate_gross numeric;
   used_lines uuid[] := '{}';
 begin
   perform obracontrol_private.lock_site(p_site, array['compras','mixto','jefe']);
@@ -406,7 +407,21 @@ begin
     select count(*) from public.oc_delivery_lines where delivery_id = delivery
   ) then raise exception 'La factura vinculada debe incluir todas las líneas del albarán.'; end if;
   if p_kind = 'factura' and (p_expected_gross is null or total_gross <> p_expected_gross) then
-    raise exception 'El total calculado (% EUR) no coincide con el de la factura. Revisa líneas, descuentos e IVA.', total_gross;
+    select total_net + sum(round(base * vat / 100, 2)) into by_rate_gross
+    from (select vat, sum(net) as base from public.oc_cost_lines where document_id = document group by vat) rates;
+    if p_expected_gross is distinct from by_rate_gross then
+      raise exception 'El total calculado (% EUR) no coincide con el de la factura. Revisa líneas, descuentos e IVA.', total_gross;
+    end if;
+    -- Reparte por línea el IVA redondeado sobre la base total de cada tipo.
+    with amounts as (
+      select line_id, net, vat, sum(net) over (partition by vat order by line_id) as running_base
+      from public.oc_cost_lines where document_id = document
+    )
+    update public.oc_cost_lines cost
+      set gross = a.net + round(a.running_base * a.vat / 100, 2)
+                        - round((a.running_base - a.net) * a.vat / 100, 2)
+      from amounts a where cost.document_id = document and cost.line_id = a.line_id;
+    total_gross := by_rate_gross;
   end if;
 
   update public.oc_documents set net = total_net, gross = total_gross where id = document;
