@@ -7,6 +7,102 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  function makeInvoiceSvg(proveedor, numero, fecha, lines, totalSinIva, totalConIva) {
+    var rows = lines.map(function (l, i) {
+      var y = 148 + i * 26;
+      return '<text x="24" y="' + y + '" fill="#1e293b" font-size="11" font-family="sans-serif">' + l.desc + '</text>' +
+        '<text x="276" y="' + y + '" text-anchor="end" fill="#0f172a" font-size="11" font-weight="700" font-family="sans-serif">' + l.imp + '</text>' +
+        '<line x1="24" y1="' + (y + 8) + '" x2="276" y2="' + (y + 8) + '" stroke="#e2e8f0" stroke-width="1"/>';
+    }).join('');
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 380">' +
+      '<rect width="300" height="380" rx="12" fill="#f8fafc"/>' +
+      '<rect width="300" height="66" rx="12" fill="#0f172a"/>' +
+      '<rect y="54" width="300" height="12" fill="#0f172a"/>' +
+      '<text x="20" y="30" fill="#f59e0b" font-size="11" font-weight="800" font-family="sans-serif">FACTURA OFICIAL</text>' +
+      '<text x="20" y="50" fill="#ffffff" font-size="15" font-weight="800" font-family="sans-serif">' + proveedor + '</text>' +
+      '<text x="24" y="92" fill="#475569" font-size="11" font-family="sans-serif">Nº: ' + numero + '</text>' +
+      '<text x="276" y="92" text-anchor="end" fill="#475569" font-size="11" font-family="sans-serif">Fecha: ' + fecha + '</text>' +
+      '<rect x="20" y="108" width="260" height="22" rx="4" fill="#e2e8f0"/>' +
+      '<text x="26" y="123" fill="#334155" font-size="10" font-weight="700" font-family="sans-serif">CONCEPTO</text>' +
+      '<text x="272" y="123" text-anchor="end" fill="#334155" font-size="10" font-weight="700" font-family="sans-serif">IMPORTE</text>' +
+      rows +
+      '<rect x="20" y="294" width="260" height="66" rx="8" fill="#0f172a"/>' +
+      '<text x="32" y="316" fill="#94a3b8" font-size="11" font-family="sans-serif">Base imponible (sin IVA)</text>' +
+      '<text x="268" y="316" text-anchor="end" fill="#e2e8f0" font-size="11" font-weight="700" font-family="sans-serif">' + totalSinIva + '</text>' +
+      '<text x="32" y="344" fill="#38bdf8" font-size="13" font-weight="800" font-family="sans-serif">TOTAL CON IVA (21%)</text>' +
+      '<text x="268" y="344" text-anchor="end" fill="#38bdf8" font-size="14" font-weight="800" font-family="sans-serif">' + totalConIva + '</text>' +
+      '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  function makeMaterialSvg(titulo, subtitulo, obra, detalle, color1, color2) {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 380">' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="' + color1 + '"/><stop offset="100%" stop-color="' + color2 + '"/></linearGradient></defs>' +
+      '<rect width="300" height="380" rx="12" fill="url(#g)"/>' +
+      '<rect x="22" y="58" width="256" height="175" rx="14" fill="rgba(15,23,42,0.42)" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>' +
+      '<rect x="44" y="138" width="66" height="72" rx="8" fill="#e2e8f0" opacity="0.92"/>' +
+      '<rect x="118" y="114" width="66" height="96" rx="8" fill="#cbd5e1" opacity="0.95"/>' +
+      '<rect x="192" y="150" width="64" height="60" rx="8" fill="#f8fafc" opacity="0.9"/>' +
+      '<rect x="52" y="154" width="50" height="10" rx="3" fill="' + color1 + '"/>' +
+      '<rect x="126" y="132" width="50" height="10" rx="3" fill="' + color2 + '"/>' +
+      '<circle cx="242" cy="86" r="14" fill="#10b981"/>' +
+      '<path d="M236 86 l4 4 l8 -9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<rect x="22" y="20" width="150" height="24" rx="12" fill="rgba(15,23,42,0.68)"/>' +
+      '<text x="34" y="36" fill="#6ee7b7" font-size="10.5" font-weight="800" font-family="sans-serif">FOTO MATERIAL EN OBRA</text>' +
+      '<text x="24" y="268" fill="#ffffff" font-size="16" font-weight="800" font-family="sans-serif">' + titulo + '</text>' +
+      '<text x="24" y="290" fill="#e2e8f0" font-size="12" font-family="sans-serif">' + subtitulo + '</text>' +
+      '<rect x="22" y="308" width="256" height="52" rx="10" fill="rgba(2,6,23,0.62)"/>' +
+      '<text x="34" y="330" fill="#7dd3fc" font-size="11" font-weight="700" font-family="sans-serif">' + obra + '</text>' +
+      '<text x="34" y="348" fill="#cbd5e1" font-size="11" font-family="sans-serif">' + detalle + '</text>' +
+      '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  var SEED_FAC_0891_IMG = makeInvoiceSvg(
+    'OBRAMAT MADRID SUR',
+    'FAC-2026-0891',
+    '05/12/2026',
+    [
+      { desc: '20 sacos Cemento cola C2TE S1', imp: '260,00 €' },
+      { desc: '10 rollos Cable H07Z1-K 2,5mm', imp: '480,00 €' },
+      { desc: '3 rollos Tubo multicapa 20mm', imp: '240,00 €' }
+    ],
+    '980,00 €',
+    '1.185,80 €'
+  );
+
+  var SEED_FAC_0774_IMG = makeInvoiceSvg(
+    'BIGMAT CÁMARA',
+    'FAC-2026-0774',
+    '06/12/2026',
+    [
+      { desc: '15 cajas Azulejo porcelánico 60x60', imp: '825,00 €' },
+      { desc: '10 uds Válvula corte esfera 1/2"', imp: '230,00 €' },
+      { desc: '4 cajas Silicona neutra prof.', imp: '240,00 €' }
+    ],
+    '1.295,00 €',
+    '1.566,95 €'
+  );
+
+  var SEED_MAT_001_IMG = makeMaterialSvg(
+    'Palé cemento + cableado',
+    '20 sacos · 10 rollos cable · 3 tubo',
+    'Reforma Serrano 42',
+    'Recibido completo · Miguel Ángel (03/12)',
+    '#0ea5e9',
+    '#1e3a8a'
+  );
+
+  var SEED_MAT_002_IMG = makeMaterialSvg(
+    'Porcelánico + válvulas',
+    '12 de 15 cajas (faltaron 3 cajas)',
+    'Chalet Pozuelo',
+    'Entrega parcial · Carlos Ruiz (07/12)',
+    '#f59e0b',
+    '#9a3412'
+  );
+
   function createInitialState() {
     return {
       version: 1,
@@ -136,7 +232,8 @@
           compraId: 'comp-obramat-mix',
           obraIds: ['obra-serrano'],
           fileName: 'factura_obramat_0891.pdf',
-          fileDataUrl: null,
+          fileDataUrl: SEED_FAC_0891_IMG,
+          fotos: [SEED_FAC_0891_IMG],
           ivaRate: 21,
           totalSinIva: 980.00,
           totalConIva: 1185.80,
@@ -170,7 +267,8 @@
           compraId: 'comp-pozuelo-bigmat',
           obraIds: ['obra-pozuelo'],
           fileName: 'factura_bigmat_0774.pdf',
-          fileDataUrl: null,
+          fileDataUrl: SEED_FAC_0774_IMG,
+          fotos: [SEED_FAC_0774_IMG],
           ivaRate: 21,
           totalSinIva: 1295.00,
           totalConIva: 1566.95,
@@ -382,7 +480,8 @@
           recibidoPor: 'usr-miguel',
           createdAt: '2026-12-03T11:00:00Z',
           notas: 'Todo descargado en buen estado en portal Serrano 42.',
-          fotoDataUrl: null,
+          fotoDataUrl: SEED_MAT_001_IMG,
+          fotos: [SEED_MAT_001_IMG],
           items: [
             { lineId: 'line-obr-1', descripcion: 'Cemento cola flexible C2TE S1 25 kg', cantidadRecibidaAhora: 20, cantidadEsperada: 20, unidad: 'sacos' },
             { lineId: 'line-obr-2', descripcion: 'Rollo cable H07Z1-K 2,5 mm² libre halógenos (100 m)', cantidadRecibidaAhora: 10, cantidadEsperada: 10, unidad: 'rollos' },
@@ -398,7 +497,8 @@
           recibidoPor: 'usr-carlos',
           createdAt: '2026-12-07T09:45:00Z',
           notas: 'Faltaron 3 cajas de porcelánico en el palé.',
-          fotoDataUrl: null,
+          fotoDataUrl: SEED_MAT_002_IMG,
+          fotos: [SEED_MAT_002_IMG],
           items: [
             { lineId: 'line-poz-1', descripcion: 'Azulejo porcelánico rectificado 60x60 beige', cantidadRecibidaAhora: 12, cantidadEsperada: 15, unidad: 'cajas' },
             { lineId: 'line-poz-2', descripcion: 'Válvula de corte esfera 1/2" latón', cantidadRecibidaAhora: 10, cantidadEsperada: 10, unidad: 'uds' },

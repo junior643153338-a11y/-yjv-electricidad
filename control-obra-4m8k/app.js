@@ -21,12 +21,30 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.version === 1 && Array.isArray(parsed.users)) {
-          // Ensure dedicated pure buyer user exists in existing saved sessions
+          // Ensure dedicated pure buyer user & sample preview photos exist in existing saved sessions
           const fresh = Seed.createInitialState();
           const elena = fresh.users.find(function (u) { return u.id === 'usr-elena'; });
           if (elena && !parsed.users.some(function (u) { return u.id === 'usr-elena'; })) {
             parsed.users.splice(1, 0, elena);
           }
+          (parsed.documentos || []).forEach(function (d) {
+            if (!d.fileDataUrl && (!d.fotos || !d.fotos.length)) {
+              const fd = fresh.documentos.find(function (x) { return x.id === d.id; });
+              if (fd && fd.fileDataUrl) {
+                d.fileDataUrl = fd.fileDataUrl;
+                d.fotos = fd.fotos ? fd.fotos.slice() : [fd.fileDataUrl];
+              }
+            }
+          });
+          (parsed.recepciones || []).forEach(function (r) {
+            if (!r.fotoDataUrl && (!r.fotos || !r.fotos.length)) {
+              const fr = fresh.recepciones.find(function (x) { return x.id === r.id; });
+              if (fr && fr.fotoDataUrl) {
+                r.fotoDataUrl = fr.fotoDataUrl;
+                r.fotos = fr.fotos ? fr.fotos.slice() : [fr.fotoDataUrl];
+              }
+            }
+          });
           return parsed;
         }
       }
@@ -1818,25 +1836,80 @@
           });
         }
 
-        if (docFotos.length > 0) {
-          html += '<div class="small muted mt-8"><strong>Fotos de factura (' + docFotos.length + '):</strong></div>';
-          html += renderPhotoGridHtml(docFotos, false);
-        }
-        if (matFotos.length > 0) {
-          html += '<div class="small muted mt-8"><strong>Fotos del material recibido (' + matFotos.length + '):</strong></div>';
-          html += renderPhotoGridHtml(matFotos, false);
+        // Side-by-side visual verification: Invoice (left) vs Received Material Photos (right)
+        html += '<div class="compare-grid mt-8">';
+        html += '<div class="compare-col">' +
+          '<div class="compare-label">Factura (' + docFotos.length + ')</div>' +
+          (docFotos.length > 0
+            ? '<img class="compare-img" src="' + esc(docFotos[0]) + '" alt="Factura ' + esc(doc.numero) + '" data-lightbox-src="' + esc(docFotos[0]) + '">'
+            : '<div class="compare-empty">Sin foto de factura</div>') +
+          '</div>';
+        html += '<div class="compare-col">' +
+          '<div class="compare-label">Material recibido (' + matFotos.length + ')</div>' +
+          (matFotos.length > 0
+            ? '<img class="compare-img" src="' + esc(matFotos[0]) + '" alt="Material recibido" data-lightbox-src="' + esc(matFotos[0]) + '">'
+            : '<div class="compare-empty">Pendiente de foto en obra</div>') +
+          '</div>';
+        html += '</div>';
+
+        if (docFotos.length > 1 || matFotos.length > 1) {
+          html += '<div class="small muted mt-8">Más fotos adjuntas (' + (docFotos.length + matFotos.length) + ' en total)</div>';
+          html += renderPhotoGridHtml(docFotos.concat(matFotos), false);
         }
 
-        html += '<div class="mt-8" style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+        html += '<div class="mt-8" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
           '<span class="small muted">Subida por ' + esc(getUserName(doc.uploadedBy)) + '</span>' +
-          (comp ? '<button type="button" class="btn btn-outline btn-sm" data-boss-compra="' + esc(comp.id) + '">Ver detalle completo</button>' : '') +
-          '</div>';
+          '<div style="display:flex;gap:6px">' +
+          ((docFotos.length > 0 || matFotos.length > 0) ? '<button type="button" class="btn btn-primary btn-sm" data-boss-compare="' + esc(doc.id) + '">Comparar en grande</button>' : '') +
+          (comp ? '<button type="button" class="btn btn-outline btn-sm" data-boss-compra="' + esc(comp.id) + '">Ver detalle</button>' : '') +
+          '</div></div>';
         html += '</div>';
       });
     }
 
     container.innerHTML = html;
     wireLightboxClicks(container);
+
+    container.querySelectorAll('[data-boss-compare]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const docId = btn.getAttribute('data-boss-compare');
+        const doc = state.documentos.find(function (d) { return d.id === docId; });
+        if (!doc) return;
+        const comp = state.compras.find(function (c) { return c.id === doc.compraId; });
+        const docFotos = Array.isArray(doc.fotos) && doc.fotos.length ? doc.fotos : (doc.fileDataUrl ? [doc.fileDataUrl] : []);
+        const matFotos = [];
+        if (comp) {
+          state.recepciones.filter(function (r) { return r.compraId === comp.id; }).forEach(function (r) {
+            if (Array.isArray(r.fotos) && r.fotos.length) r.fotos.forEach(function (f) { matFotos.push(f); });
+            else if (r.fotoDataUrl) matFotos.push(r.fotoDataUrl);
+          });
+        }
+        let cmpHtml = '<div class="card-meta" style="margin-bottom:10px"><strong>' + esc(doc.proveedor) + '</strong> · ' + esc(doc.numero) + ' · Total c/IVA: <strong style="color:var(--cyan)">' + eur(doc.totalConIva) + '</strong></div>';
+        cmpHtml += '<div class="compare-grid compare-grid-lg">';
+        cmpHtml += '<div class="compare-col"><div class="compare-label">Factura (' + docFotos.length + ')</div>' +
+          (docFotos.length
+            ? docFotos.map(function (f) { return '<img class="compare-img compare-img-lg" src="' + esc(f) + '" alt="Factura" data-lightbox-src="' + esc(f) + '">'; }).join('')
+            : '<div class="compare-empty">Sin foto de factura</div>') +
+          '</div>';
+        cmpHtml += '<div class="compare-col"><div class="compare-label">Material recibido (' + matFotos.length + ')</div>' +
+          (matFotos.length
+            ? matFotos.map(function (f) { return '<img class="compare-img compare-img-lg" src="' + esc(f) + '" alt="Material" data-lightbox-src="' + esc(f) + '">'; }).join('')
+            : '<div class="compare-empty">Sin foto del material aún</div>') +
+          '</div>';
+        cmpHtml += '</div>';
+        if (comp && comp.lines.length) {
+          cmpHtml += '<div class="form-group mt-12"><label class="form-label">Comprobación de cantidades (Facturado vs Recibido)</label>';
+          comp.lines.forEach(function (l) {
+            const ok = l.cantidadRecibida >= l.cantidadEsperada;
+            cmpHtml += '<div class="ocr-line-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+              '<div><strong>' + esc(l.descripcion) + '</strong><div class="card-meta">' + esc(getObraName(l.obraId)) + ' · ' + esc(l.oficio || 'Sin oficio') + '</div></div>' +
+              '<span class="badge ' + (ok ? 'badge-green' : 'badge-amber') + '">' + l.cantidadRecibida + '/' + l.cantidadEsperada + ' ' + esc(l.unidad) + '</span></div>';
+          });
+          cmpHtml += '</div>';
+        }
+        openModal('Comprobar factura vs material', cmpHtml, function (b) { wireLightboxClicks(b); });
+      });
+    });
 
     container.querySelectorAll('[data-boss-compra]').forEach(function (btn) {
       btn.addEventListener('click', function () {
