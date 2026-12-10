@@ -483,7 +483,7 @@ function saveDocument(data, request, link) {
       ));
       const paths = await upload(client, target, 'documento', profile.id, files, attachments.paths);
       result(await client.rpc('oc_save_document', {
-        p_site: target, p_delivery: link?.delivery_id || null, p_kind: kind.value,
+        p_site: target, p_delivery: link?.delivery_id || null, p_request: request?.id || null, p_kind: kind.value,
         p_supplier: supplier.value, p_number: reference.value, p_date: date.value,
         p_expected_gross: isInvoice() ? confirmed.lastElementChild.value : null, p_lines: lines, p_files: paths
       }));

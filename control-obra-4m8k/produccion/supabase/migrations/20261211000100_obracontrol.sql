@@ -323,7 +323,7 @@ $$;
 
 create function public.oc_save_document(
   p_site uuid, p_kind text, p_supplier text, p_number text, p_date date, p_expected_gross numeric,
-  p_delivery uuid, p_lines jsonb, p_files text[]
+  p_delivery uuid, p_lines jsonb, p_files text[], p_request uuid default null
 ) returns uuid language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -348,6 +348,9 @@ begin
   if jsonb_array_length(p_lines) not between 1 and 100 or coalesce(cardinality(p_files), 0) = 0 then
     raise exception 'Añade entre una y cien líneas y al menos una foto o PDF.';
   end if;
+  if p_request is not null and (p_delivery is not null or not exists (
+    select 1 from public.oc_requests where id = p_request and site_id = p_site
+  )) then raise exception 'El pedido seleccionado no pertenece a esta compra.'; end if;
   if delivery is null then
     insert into public.oc_deliveries (site_id, supplier) values (p_site, trim(p_supplier)) returning id into delivery;
   elsif not exists (
@@ -376,7 +379,7 @@ begin
           and obracontrol_private.match_key(material) = obracontrol_private.match_key(line.material)
           and obracontrol_private.match_key(unit) = obracontrol_private.match_key(line.unit)
           and obracontrol_private.match_key(trade) = obracontrol_private.match_key(line.trade)
-        order by started desc, urgent desc, created_at, id
+        order by (p_request is not null and id = p_request) desc, started desc, urgent desc, created_at, id
       loop
         exit when unallocated <= 0;
         allocated := least(unallocated, request.pending);
@@ -469,13 +472,13 @@ revoke all on function public.oc_create_site(text),
   public.oc_set_site_member(uuid,uuid,boolean),
   public.oc_request_material(uuid,uuid,text,text,text,numeric,boolean,text,text[]),
   public.oc_set_purchase_started(uuid,uuid,boolean),
-  public.oc_save_document(uuid,text,text,text,date,numeric,uuid,jsonb,text[]),
+  public.oc_save_document(uuid,text,text,text,date,numeric,uuid,jsonb,text[],uuid),
   public.oc_receive(uuid,uuid,uuid,jsonb,text,text[])
 from public, anon, authenticated;
 grant execute on function public.oc_create_site(text),
   public.oc_set_site_member(uuid,uuid,boolean),
   public.oc_request_material(uuid,uuid,text,text,text,numeric,boolean,text,text[]),
   public.oc_set_purchase_started(uuid,uuid,boolean),
-  public.oc_save_document(uuid,text,text,text,date,numeric,uuid,jsonb,text[]),
+  public.oc_save_document(uuid,text,text,text,date,numeric,uuid,jsonb,text[],uuid),
   public.oc_receive(uuid,uuid,uuid,jsonb,text,text[])
 to authenticated;
