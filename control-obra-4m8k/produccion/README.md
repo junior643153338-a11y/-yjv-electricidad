@@ -40,6 +40,6 @@ VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" np
 ### Antes de cargar documentación real
 
 - Define una política de conservación y una copia independiente del bucket privado y prueba su restauración. La [copia de Postgres](https://supabase.com/docs/guides/platform/backups) no incluye los archivos de Storage.
-- Revisa la reconciliación con facturas reales anonimizadas: las líneas vinculadas han de coincidir con un albarán completo; no se admiten facturas agrupadas, abonos ni ajustes complejos de IVA. Los avisos aparecen en la app, no se envían por WhatsApp.
+- Revisa la reconciliación con facturas reales anonimizadas: se detectan duplicados dentro de cada obra. Las líneas de la factura y del albarán vinculados deben coincidir; no se admiten facturas agrupadas, abonos ni ajustes complejos de IVA. Los avisos aparecen en la app, no se envían por WhatsApp.
 - El OCR lee imágenes en el dispositivo y carga el idioma desde jsDelivr; no sube la imagen a ese proveedor. Revisa sus sugerencias antes de guardar. Los PDF pueden adjuntarse; su transcripción es manual.
 - Configura un procedimiento de recuperación de cuentas. Esta interfaz no habilita registro público ni recuperación por correo.

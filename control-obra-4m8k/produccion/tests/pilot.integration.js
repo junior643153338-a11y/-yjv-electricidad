@@ -111,4 +111,49 @@ test('piloto independiente: cuentas, aislamiento, compras, recepciones, evidenci
   result(await run(boss, 'oc_set_site_member', { p_site: site, p_user: worker.id, p_access: false }));
   assert.deepEqual(await visible(worker, 'sites'), []);
   assert.ok((await worker.client.storage.from(bucket).download(photo[0])).error);
+
+  const selected = randomUUID();
+  const priority = randomUUID();
+  const otherUnit = randomUUID();
+  for (const [id, unit] of [[selected, 'm²'], [priority, 'm²'], [otherUnit, 'm']]) {
+    result(await run(boss, 'oc_request_material', {
+      ...order, p_id: id, p_material: 'Malla', p_unit: unit, p_quantity: 1,
+      p_urgent: id === priority, p_files: []
+    }));
+  }
+  const newDocumentFiles = () => upload(buyer.client, site, 'documento', buyer.id, [png]);
+  const squareMetres = { ...doc.p_lines[0], material: 'Malla', unit: 'm2', quantity: 1 };
+  const paint = { ...squareMetres, material: 'Pintura', unit: 'l' };
+  const invoiceFirst = {
+    ...invoice, p_number: 'FAC-2', p_delivery: null, p_request: selected, p_expected_gross: '0.20',
+    p_lines: [
+      { ...squareMetres, unit_price: '0.03', vat: '21' },
+      { ...paint, unit_price: '0.03', vat: '21' },
+      { ...paint, unit_price: '0.06', vat: '10' },
+      { ...paint, unit_price: '0.06', vat: '10' }
+    ],
+    p_files: await newDocumentFiles()
+  };
+  assert.ok((await run(buyer, 'oc_save_document', { ...invoiceFirst, p_expected_gross: '0.21' })).error);
+  const secondInvoiceId = result(await run(buyer, 'oc_save_document', invoiceFirst));
+  const secondInvoice = (await visible(buyer, 'documents', site)).find((row) => row.id === secondInvoiceId);
+  assert.equal(secondInvoice.gross, 0.20);
+  const costs = result(await buyer.client.from('oc_cost_lines').select('gross').eq('document_id', secondInvoiceId));
+  assert.equal(costs.reduce((sum, row) => sum + Math.round(row.gross * 100), 0), 20);
+
+  result(await run(buyer, 'oc_save_document', {
+    ...doc, p_number: 'ALB-2', p_delivery: secondInvoice.delivery_id,
+    p_lines: [{ ...squareMetres, unit: 'm²' }, paint, paint, paint], p_files: await newDocumentFiles()
+  }));
+  const requests = new Map((await visible(buyer, 'requests', site)).map((row) => [row.id, row.bought]));
+  assert.equal(requests.get(selected), 1);
+  assert.equal(requests.get(priority), 0);
+  assert.equal(requests.get(otherUnit), 0);
+  assert.equal((await visible(buyer, 'deliveries', site)).length, 2);
+  assert.equal((await visible(buyer, 'delivery_lines', site)).length, 5);
+
+  result(await run(boss, 'oc_save_document', {
+    ...doc, p_site: other, p_files: await upload(boss.client, other, 'documento', boss.id, [png])
+  }));
+  assert.deepEqual(await visible(buyer, 'documents', other), []);
 });
