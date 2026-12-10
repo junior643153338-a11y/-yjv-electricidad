@@ -222,6 +222,24 @@ $$;
 create unique index oc_documents_number_idx on public.oc_documents
   (site_id, kind, obracontrol_private.match_key(supplier), obracontrol_private.match_key(number));
 
+create function obracontrol_private.unit_key(p_unit text) returns text
+language sql immutable strict set search_path = ''
+as $$
+  select case
+    when unit in ('m2','m²') then 'm²'
+    when unit in ('m3','m³') then 'm³'
+    when unit in ('u','ud','uds','unidad','unidades') then 'uds'
+    when unit in ('l','litro','litros') then 'l'
+    when unit in ('saco','sacos') then 'sacos'
+    when unit in ('rollo','rollos') then 'rollos'
+    when unit in ('caja','cajas') then 'cajas'
+    when unit in ('barra','barras') then 'barras'
+    when unit in ('palet','palets') then 'palets'
+    else unit
+  end
+  from (select rtrim(obracontrol_private.match_key(p_unit), '.') as unit) normalized;
+$$;
+
 create function obracontrol_private.lock_site(p_site uuid, p_roles text[]) returns void
 language plpgsql set search_path = ''
 as $$
@@ -377,7 +395,7 @@ begin
         select id, quantity - bought as pending from public.oc_requests
         where site_id = p_site and bought < quantity
           and obracontrol_private.match_key(material) = obracontrol_private.match_key(line.material)
-          and obracontrol_private.match_key(unit) = obracontrol_private.match_key(line.unit)
+          and obracontrol_private.unit_key(unit) = obracontrol_private.unit_key(line.unit)
           and obracontrol_private.match_key(trade) = obracontrol_private.match_key(line.trade)
         order by (p_request is not null and id = p_request) desc, started desc, urgent desc, created_at, id
       loop
@@ -392,7 +410,7 @@ begin
         and quantity = line.quantity
         and obracontrol_private.match_key(material) = obracontrol_private.match_key(line.material)
         and obracontrol_private.match_key(trade) = obracontrol_private.match_key(line.trade)
-        and obracontrol_private.match_key(unit) = obracontrol_private.match_key(line.unit)
+        and obracontrol_private.unit_key(unit) = obracontrol_private.unit_key(line.unit)
         order by id limit 1;
       if not found then raise exception 'Las líneas deben coincidir con la entrega vinculada.'; end if;
       used_lines := array_append(used_lines, material_line);
