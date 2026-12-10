@@ -2199,12 +2199,310 @@
     openModal('Guía rápida de prueba', html);
   }
 
+  // ---- DESKTOP ANIMATED AI SIDE PANELS ----
+
+  function getAiVisualMode(user) {
+    if (user.permissions.canAdmin || ui.activeTab === 'jefe') return 'jefe';
+    if (user.permissions.canBuy && (!user.permissions.canReceive || ui.activeTab === 'compras')) return 'compras';
+    return 'trabajador';
+  }
+
+  function renderAiSidePanels(user) {
+    const left = document.getElementById('ai-side-left');
+    const right = document.getElementById('ai-side-right');
+    if (!left || !right) return;
+
+    const mode = getAiVisualMode(user);
+    document.body.setAttribute('data-ai-mode', mode);
+
+    const visibleObras = Core.getVisibleObras(state, user);
+    const visibleCompras = state.compras.filter(function (c) {
+      return c.lineas.some(function (l) { return Core.canAccessObra(user, l.obraId); });
+    });
+    const visiblePends = state.pendientes.filter(function (p) {
+      return p.estado !== 'cerrado' && Core.canAccessObra(user, p.obraId);
+    });
+
+    if (mode === 'jefe') {
+      const m = Core.getDashboardMetrics(state, user, {});
+      const facturas = state.documentos.filter(function (d) { return d.tipo === 'factura'; });
+      const conFoto = facturas.filter(function (d) { return (d.fotos && d.fotos.length) || d.fileDataUrl; }).length;
+      const difs = m.diferencias.length;
+
+      left.innerHTML =
+        '<div class="ai-panel">' +
+          '<span class="ai-badge ai-badge-gold"><span class="ai-live-dot"></span>MODO JEFE · IA EJECUTIVA</span>' +
+          '<div class="ai-stage ai-stage-boss">' +
+            '<svg class="ai-svg" viewBox="0 0 220 200" xmlns="http://www.w3.org/2000/svg">' +
+              '<defs>' +
+                '<radialGradient id="bossAura" cx="50%" cy="50%" r="50%">' +
+                  '<stop offset="0%" stop-color="#fbbf24" stop-opacity="0.45"/>' +
+                  '<stop offset="55%" stop-color="#38bdf8" stop-opacity="0.18"/>' +
+                  '<stop offset="100%" stop-color="#060a14" stop-opacity="0"/>' +
+                '</radialGradient>' +
+                '<linearGradient id="goldCyan" x1="0%" y1="0%" x2="100%" y2="100%">' +
+                  '<stop offset="0%" stop-color="#fde047"/>' +
+                  '<stop offset="50%" stop-color="#fbbf24"/>' +
+                  '<stop offset="100%" stop-color="#38bdf8"/>' +
+                '</linearGradient>' +
+              '</defs>' +
+              '<circle class="ai-aura-pulse" cx="110" cy="102" r="88" fill="url(#bossAura)"/>' +
+              '<!-- Holographic Crown Chevron -->' +
+              '<path d="M84 22 L96 10 L110 20 L124 10 L136 22 L129 28 L91 28 Z" fill="none" stroke="url(#goldCyan)" stroke-width="2" stroke-linejoin="round"/>' +
+              '<!-- Outer Orbital HUD Ring -->' +
+              '<g class="ai-ring-cw">' +
+                '<circle cx="110" cy="102" r="76" fill="none" stroke="rgba(251,191,36,0.45)" stroke-width="1.8" stroke-dasharray="18 8 4 8"/>' +
+                '<circle cx="110" cy="26" r="3.5" fill="#fde047"/>' +
+                '<circle cx="110" cy="178" r="3.5" fill="#38bdf8"/>' +
+              '</g>' +
+              '<!-- Middle Counter-Rotating Ring -->' +
+              '<g class="ai-ring-ccw">' +
+                '<circle cx="110" cy="102" r="61" fill="none" stroke="rgba(56,189,248,0.55)" stroke-width="1.5" stroke-dasharray="28 10 6 10"/>' +
+                '<path d="M110 41 A61 61 0 0 1 164 74" fill="none" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>' +
+                '<path d="M110 163 A61 61 0 0 1 56 130" fill="none" stroke="#a855f7" stroke-width="2.6" stroke-linecap="round"/>' +
+              '</g>' +
+              '<!-- Inner Fast Ring -->' +
+              '<g class="ai-ring-fast">' +
+                '<circle cx="110" cy="102" r="46" fill="none" stroke="rgba(253,224,71,0.45)" stroke-width="1.2" stroke-dasharray="6 6"/>' +
+              '</g>' +
+              '<!-- Executive All-Seeing AI Eye -->' +
+              '<g class="ai-eye-lid">' +
+                '<path d="M56 102 Q110 64 164 102 Q110 140 56 102 Z" fill="rgba(2,6,23,0.9)" stroke="url(#goldCyan)" stroke-width="2.6"/>' +
+                '<g class="ai-pupil ai-pupil-idle" data-ai-pupil="1">' +
+                  '<circle cx="110" cy="102" r="22" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="2"/>' +
+                  '<circle cx="110" cy="102" r="13" fill="rgba(56,189,248,0.32)" stroke="#38bdf8" stroke-width="1.8"/>' +
+                  '<circle cx="110" cy="102" r="6.5" fill="#fde047"/>' +
+                  '<circle cx="115" cy="97" r="2.6" fill="#ffffff"/>' +
+                '</g>' +
+              '</g>' +
+            '</svg>' +
+          '</div>' +
+          '<div class="ai-title">Núcleo IA · Control Total</div>' +
+          '<div class="ai-sub">Supervisión ejecutiva de facturas, fotos en obra y márgenes en tiempo real.</div>' +
+          '<div class="ai-boss-kpi">' +
+            '<div class="ai-metric-lbl">GASTO TOTAL AUDITADO (CON IVA)</div>' +
+            '<div class="ai-boss-kpi-val">' + esc(eur(m.totalConIva)) + '</div>' +
+          '</div>' +
+          '<div class="ai-status-line"><span>◆</span><span>IA auditando ' + visibleObras.length + ' obras activas</span></div>' +
+        '</div>';
+
+      right.innerHTML =
+        '<div class="ai-panel ai-panel-delay">' +
+          '<span class="ai-badge ai-badge-gold"><span class="ai-live-dot"></span>AUDITORÍA NEURAL 24/7</span>' +
+          '<div class="ai-stage">' +
+            '<svg class="ai-svg" viewBox="0 0 220 156" xmlns="http://www.w3.org/2000/svg">' +
+              '<defs>' +
+                '<linearGradient id="synapse" x1="0%" y1="0%" x2="100%" y2="0%">' +
+                  '<stop offset="0%" stop-color="#fbbf24"/>' +
+                  '<stop offset="50%" stop-color="#38bdf8"/>' +
+                  '<stop offset="100%" stop-color="#a855f7"/>' +
+                '</linearGradient>' +
+              '</defs>' +
+              '<!-- Neural Constellation -->' +
+              '<g stroke="url(#synapse)" stroke-width="1.4" opacity="0.65">' +
+                '<line x1="34" y1="36" x2="108" y2="28"/>' +
+                '<line x1="34" y1="36" x2="108" y2="78"/>' +
+                '<line x1="34" y1="116" x2="108" y2="78"/>' +
+                '<line x1="34" y1="116" x2="108" y2="128"/>' +
+                '<line x1="108" y1="28" x2="184" y2="52"/>' +
+                '<line x1="108" y1="78" x2="184" y2="52"/>' +
+                '<line x1="108" y1="78" x2="184" y2="108"/>' +
+                '<line x1="108" y1="128" x2="184" y2="108"/>' +
+                '<line x1="108" y1="28" x2="108" y2="128"/>' +
+              '</g>' +
+              '<circle class="ai-node-pulse" cx="34" cy="36" r="5" fill="#fde047"/>' +
+              '<circle class="ai-node-pulse-2" cx="34" cy="116" r="5" fill="#38bdf8"/>' +
+              '<circle class="ai-node-pulse-3" cx="108" cy="28" r="5" fill="#fbbf24"/>' +
+              '<circle class="ai-node-pulse" cx="108" cy="78" r="7" fill="#38bdf8"/>' +
+              '<circle class="ai-node-pulse-2" cx="108" cy="128" r="5" fill="#a855f7"/>' +
+              '<circle class="ai-node-pulse-3" cx="184" cy="52" r="5.5" fill="#fde047"/>' +
+              '<circle class="ai-node-pulse" cx="184" cy="108" r="5.5" fill="#10b981"/>' +
+              '<!-- Shield Center Accent -->' +
+              '<path d="M108 58 L124 65 L124 81 C124 91 117 98 108 102 C99 98 92 91 92 81 L92 65 Z" fill="rgba(2,6,23,0.75)" stroke="#fde047" stroke-width="1.8"/>' +
+              '<path d="M102 80 L106 84 L115 74" fill="none" stroke="#6ee7b7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '</svg>' +
+          '</div>' +
+          '<div class="ai-title">Cruce Factura ↔ Material</div>' +
+          '<div class="ai-metrics">' +
+            '<div class="ai-metric"><div class="ai-metric-val">' + conFoto + '/' + facturas.length + '</div><div class="ai-metric-lbl">Facturas c/ foto</div></div>' +
+            '<div class="ai-metric"><div class="ai-metric-val" style="color:' + (difs > 0 ? '#fbbf24' : '#6ee7b7') + '">' + difs + '</div><div class="ai-metric-lbl">Diferencias</div></div>' +
+          '</div>' +
+          '<div class="ai-eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
+        '</div>';
+      return;
+    }
+
+    if (mode === 'compras') {
+      const pendComprar = visiblePends.filter(function (p) { return p.estado === 'pendiente_comprar' && !p.compraEnCurso; }).length;
+      const enCurso = visiblePends.filter(function (p) { return p.estado === 'pendiente_comprar' && p.compraEnCurso; }).length;
+      const totalDocs = state.documentos.length;
+
+      left.innerHTML =
+        '<div class="ai-panel">' +
+          '<span class="ai-badge ai-badge-amber"><span class="ai-live-dot"></span>IA COMPRAS · MIRANDO</span>' +
+          '<div class="ai-stage">' +
+            '<svg class="ai-svg" viewBox="0 0 210 164" xmlns="http://www.w3.org/2000/svg">' +
+              '<defs>' +
+                '<radialGradient id="buyGlow" cx="50%" cy="50%" r="50%">' +
+                  '<stop offset="0%" stop-color="#f59e0b" stop-opacity="0.34"/>' +
+                  '<stop offset="100%" stop-color="#060a14" stop-opacity="0"/>' +
+                '</radialGradient>' +
+              '</defs>' +
+              '<circle class="ai-aura-pulse" cx="105" cy="82" r="74" fill="url(#buyGlow)"/>' +
+              '<!-- Rotating OCR Lens Rings -->' +
+              '<g class="ai-ring-cw">' +
+                '<circle cx="105" cy="82" r="64" fill="none" stroke="rgba(245,158,11,0.45)" stroke-width="1.6" stroke-dasharray="14 8"/>' +
+              '</g>' +
+              '<g class="ai-ring-ccw">' +
+                '<circle cx="105" cy="82" r="50" fill="none" stroke="rgba(56,189,248,0.45)" stroke-width="1.4" stroke-dasharray="22 12"/>' +
+              '</g>' +
+              '<!-- AI Optical Visor with Tracking Eye -->' +
+              '<g class="ai-eye-lid">' +
+                '<rect x="44" y="54" width="122" height="56" rx="28" fill="rgba(2,6,23,0.9)" stroke="#f59e0b" stroke-width="2.4"/>' +
+                '<g class="ai-pupil ai-pupil-idle" data-ai-pupil="1">' +
+                  '<circle cx="84" cy="82" r="14" fill="rgba(245,158,11,0.22)" stroke="#fcd34d" stroke-width="2"/>' +
+                  '<circle cx="84" cy="82" r="6" fill="#38bdf8"/>' +
+                  '<circle cx="87" cy="79" r="2" fill="#fff"/>' +
+                  '<circle cx="126" cy="82" r="14" fill="rgba(245,158,11,0.22)" stroke="#fcd34d" stroke-width="2"/>' +
+                  '<circle cx="126" cy="82" r="6" fill="#38bdf8"/>' +
+                  '<circle cx="129" cy="79" r="2" fill="#fff"/>' +
+                '</g>' +
+              '</g>' +
+            '</svg>' +
+          '</div>' +
+          '<div class="ai-title">IA Vigilando Pedidos</div>' +
+          '<div class="ai-sub">Cruza cada factura con los pedidos del personal y detecta faltantes al instante.</div>' +
+          '<div class="ai-status-line"><span>◉</span><span>OCR listo · Comparación activa</span></div>' +
+        '</div>';
+
+      right.innerHTML =
+        '<div class="ai-panel ai-panel-delay">' +
+          '<span class="ai-badge ai-badge-amber"><span class="ai-live-dot"></span>ESCÁNER OCR FACTURAS</span>' +
+          '<div class="ai-stage">' +
+            '<svg class="ai-svg" viewBox="0 0 200 148" xmlns="http://www.w3.org/2000/svg">' +
+              '<rect x="46" y="14" width="108" height="120" rx="10" fill="rgba(15,23,42,0.85)" stroke="rgba(245,158,11,0.55)" stroke-width="1.8"/>' +
+              '<rect x="60" y="28" width="54" height="7" rx="3" fill="#fcd34d" opacity="0.85"/>' +
+              '<rect x="60" y="46" width="80" height="5" rx="2.5" fill="rgba(148,163,184,0.45)"/>' +
+              '<rect x="60" y="60" width="68" height="5" rx="2.5" fill="rgba(148,163,184,0.45)"/>' +
+              '<rect x="60" y="74" width="76" height="5" rx="2.5" fill="rgba(148,163,184,0.45)"/>' +
+              '<rect x="60" y="88" width="58" height="5" rx="2.5" fill="rgba(148,163,184,0.45)"/>' +
+              '<rect x="60" y="108" width="80" height="12" rx="4" fill="rgba(56,189,248,0.22)" stroke="rgba(56,189,248,0.6)" stroke-width="1"/>' +
+              '<!-- Animated Laser Scan Beam -->' +
+              '<g class="ai-scan-beam">' +
+                '<line x1="34" y1="26" x2="166" y2="26" stroke="#38bdf8" stroke-width="2.5"/>' +
+                '<rect x="38" y="26" width="124" height="14" fill="rgba(56,189,248,0.16)"/>' +
+              '</g>' +
+            '</svg>' +
+          '</div>' +
+          '<div class="ai-metrics">' +
+            '<div class="ai-metric"><div class="ai-metric-val" style="color:#fcd34d">' + pendComprar + '</div><div class="ai-metric-lbl">Por comprar</div></div>' +
+            '<div class="ai-metric"><div class="ai-metric-val" style="color:#38bdf8">' + enCurso + '</div><div class="ai-metric-lbl">En curso</div></div>' +
+          '</div>' +
+          '<div class="ai-status-line"><span>▤</span><span>' + totalDocs + ' documentos archivados</span></div>' +
+          '<div class="ai-eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
+        '</div>';
+      return;
+    }
+
+    // Default: Trabajador mode
+    const entregasPend = visibleCompras.filter(function (c) { return c.estado !== 'recibido_completo'; }).length;
+    const entregasOk = visibleCompras.filter(function (c) { return c.estado === 'recibido_completo'; }).length;
+
+    left.innerHTML =
+      '<div class="ai-panel">' +
+        '<span class="ai-badge"><span class="ai-live-dot"></span>IA OBRA · MIRANDO</span>' +
+        '<div class="ai-stage">' +
+          '<svg class="ai-svg" viewBox="0 0 210 164" xmlns="http://www.w3.org/2000/svg">' +
+            '<defs>' +
+              '<radialGradient id="workGlow" cx="50%" cy="50%" r="50%">' +
+                '<stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>' +
+                '<stop offset="100%" stop-color="#060a14" stop-opacity="0"/>' +
+              '</radialGradient>' +
+            '</defs>' +
+            '<circle class="ai-aura-pulse" cx="105" cy="82" r="74" fill="url(#workGlow)"/>' +
+            '<!-- Radar Ring -->' +
+            '<g class="ai-ring-cw">' +
+              '<circle cx="105" cy="82" r="64" fill="none" stroke="rgba(56,189,248,0.4)" stroke-width="1.6" stroke-dasharray="12 8"/>' +
+            '</g>' +
+            '<!-- Friendly Futuristic AI Robot Visor Watching -->' +
+            '<rect x="38" y="42" width="134" height="80" rx="28" fill="rgba(15,23,42,0.9)" stroke="#38bdf8" stroke-width="2.2"/>' +
+            '<rect x="50" y="54" width="110" height="56" rx="20" fill="#020617" stroke="rgba(56,189,248,0.35)" stroke-width="1.2"/>' +
+            '<g class="ai-eye-lid">' +
+              '<g class="ai-pupil ai-pupil-idle" data-ai-pupil="1">' +
+                '<circle cx="84" cy="82" r="13" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="2.2"/>' +
+                '<circle cx="84" cy="82" r="5.5" fill="#7dd3fc"/>' +
+                '<circle cx="87" cy="79" r="2" fill="#ffffff"/>' +
+                '<circle cx="126" cy="82" r="13" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="2.2"/>' +
+                '<circle cx="126" cy="82" r="5.5" fill="#7dd3fc"/>' +
+                '<circle cx="129" cy="79" r="2" fill="#ffffff"/>' +
+              '</g>' +
+            '</g>' +
+            '<!-- Antenna -->' +
+            '<line x1="105" y1="42" x2="105" y2="24" stroke="#38bdf8" stroke-width="2"/>' +
+            '<circle class="ai-node-pulse" cx="105" cy="20" r="4.5" fill="#6ee7b7"/>' +
+          '</svg>' +
+        '</div>' +
+        '<div class="ai-title">Asistente IA de Obra</div>' +
+        '<div class="ai-sub">Vigilando entregas, fotos de materiales y avisos rápidos a Compras.</div>' +
+        '<div class="ai-status-line"><span>●</span><span>Cámara y recepción en directo</span></div>' +
+      '</div>';
+
+    right.innerHTML =
+      '<div class="ai-panel ai-panel-delay">' +
+        '<span class="ai-badge"><span class="ai-live-dot"></span>RADAR DE ENTREGAS</span>' +
+        '<div class="ai-stage">' +
+          '<svg class="ai-svg" viewBox="0 0 200 148" xmlns="http://www.w3.org/2000/svg">' +
+            '<!-- Holographic Material Crate -->' +
+            '<polygon points="100,20 156,48 100,76 44,48" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.8"/>' +
+            '<polygon points="44,48 100,76 100,126 44,98" fill="rgba(15,23,42,0.75)" stroke="rgba(56,189,248,0.55)" stroke-width="1.6"/>' +
+            '<polygon points="156,48 100,76 100,126 156,98" fill="rgba(30,41,59,0.72)" stroke="rgba(56,189,248,0.55)" stroke-width="1.6"/>' +
+            '<!-- Laser Scanner -->' +
+            '<g class="ai-scan-beam">' +
+              '<line x1="32" y1="30" x2="168" y2="30" stroke="#10b981" stroke-width="2.5"/>' +
+              '<rect x="36" y="30" width="128" height="12" fill="rgba(16,185,129,0.16)"/>' +
+            '</g>' +
+          '</svg>' +
+        '</div>' +
+        '<div class="ai-metrics">' +
+          '<div class="ai-metric"><div class="ai-metric-val" style="color:#38bdf8">' + entregasPend + '</div><div class="ai-metric-lbl">Por recibir</div></div>' +
+          '<div class="ai-metric"><div class="ai-metric-val" style="color:#6ee7b7">' + entregasOk + '</div><div class="ai-metric-lbl">Completadas</div></div>' +
+        '</div>' +
+        '<div class="ai-eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
+      '</div>';
+  }
+
+  // Smooth cursor eye-tracking for the AI eyes on desktop
+  (function initAiEyeTracking() {
+    var idleTimer = null;
+    window.addEventListener('mousemove', function (ev) {
+      if (window.innerWidth < 1020) return;
+      var pupils = document.querySelectorAll('[data-ai-pupil]');
+      if (!pupils.length) return;
+      var nx = (ev.clientX / window.innerWidth) * 2 - 1;
+      var ny = (ev.clientY / window.innerHeight) * 2 - 1;
+      var dx = Math.max(-7, Math.min(7, nx * 8));
+      var dy = Math.max(-5, Math.min(5, ny * 6));
+      pupils.forEach(function (el) {
+        el.classList.remove('ai-pupil-idle');
+        el.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
+      });
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () {
+        document.querySelectorAll('[data-ai-pupil]').forEach(function (el) {
+          el.style.transform = '';
+          el.classList.add('ai-pupil-idle');
+        });
+      }, 2600);
+    }, { passive: true });
+  })();
+
   // ---- MAIN RENDER ----
 
   function render() {
     const user = currentUser();
     renderHeader();
     renderNav();
+    renderAiSidePanels(user);
 
     const main = document.getElementById('main-content');
     if (ui.activeTab === 'recibir') renderRecibir(main, user);
