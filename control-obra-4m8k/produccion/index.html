@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#060a14">
+  <title>ObraControl — Acceso privado</title>
+</head>
+<body>
+  <div class="production" id="app">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand"><span class="brand-mark">OC</span><div>
+          <div class="brand-title">ObraControl</div>
+          <div class="brand-sub">Área privada de obras</div>
+        </div></div>
+        <button type="button" id="sign-out" class="btn btn-outline" hidden>Salir</button>
+      </div>
+    </header>
+    <main class="main-content" id="main" aria-busy="true">
+      <p>Cargando…</p>
+    </main>
+    <p class="status-line" id="status" role="status" aria-live="polite"></p>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <header>
+      <h2 id="dialog-title"></h2>
+      <button type="button" class="btn btn-outline" id="dialog-close">Cerrar</button>
+    </header>
+    <div id="dialog-body"></div>
+  </dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
