@@ -67,7 +67,7 @@ dialog.addEventListener('cancel', (event) => {
 function open(title, ...content) {
   if (dialog.open) close();
   $('dialog-title').textContent = title;
-  body.replaceChildren(...content);
+  body.replaceChildren(...content.filter((item) => item != null));
   dialog.showModal();
 }
 
