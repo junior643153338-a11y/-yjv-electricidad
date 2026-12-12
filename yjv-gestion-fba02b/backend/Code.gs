@@ -6,7 +6,7 @@ var COLS = ['clientes', 'equipos', 'instalaciones', 'extras', 'presupuestos', 'c
 var CAL_NAME = 'YJV Gestión (prueba)';
 
 function setup() {
-  if (!PROPS.getProperty('TOKEN')) PROPS.setProperty('TOKEN', Utilities.getUuid().slice(0, 8));
+  if (!PROPS.getProperty('TOKEN')) PROPS.setProperty('TOKEN', Utilities.getUuid());
   var folder = getFolder_();
   if (!PROPS.getProperty('STATE_FILE')) {
     var f = folder.createFile('yjv-gestion-datos.json', JSON.stringify({ rev: 0 }), 'application/json');
@@ -19,7 +19,6 @@ function setup() {
   }
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'tick') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('tick').timeBased().everyMinutes(1).create();
-  Logger.log('Clave de la app: ' + PROPS.getProperty('TOKEN'));
 }
 
 function getFolder_() {
@@ -33,14 +32,19 @@ function load_() {
   var s = JSON.parse(DriveApp.getFileById(PROPS.getProperty('STATE_FILE')).getBlob().getDataAsString() || '{}');
   COLS.forEach(function (c) { s[c] = s[c] || []; });
   s.llamadas = s.llamadas || []; s.cal = s.cal || {}; s.rev = s.rev || 0;
+  s.enviosPendientes = s.enviosPendientes || {};
   return s;
 }
 function save_(s) { s.rev++; DriveApp.getFileById(PROPS.getProperty('STATE_FILE')).setContent(JSON.stringify(s)); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function mask_(p) { return p ? p.slice(0, 3) + ' ••• ' + p.slice(-3) : ''; }
 
-function doGet() { return out_({ ok: true, app: 'YJV Gestión (prueba)' }); }
+function doGet(e) {
+  if (e && e.parameter && e.parameter.voice) return voiceReply_(e.parameter);
+  return out_({ ok: true, app: 'YJV Gestión (prueba)' });
+}
 function doPost(e) {
+  if (e.parameter && e.parameter.voice) return voiceReply_(e.parameter);
   var req; try { req = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, error: 'Petición no válida' }); }
   if (!PROPS.getProperty('TOKEN') || req.token !== PROPS.getProperty('TOKEN')) return out_({ ok: false, error: 'Clave incorrecta' });
   var lock = LockService.getScriptLock();
@@ -101,19 +105,30 @@ function normPhone_(p) {
 /* ---------- correo ---------- */
 function sendQuote_(s, req) {
   var key = String(req.key || '');
-  if (!key) return { ok: false, error: 'Falta la clave de envío' };
+  if (!req.quoteId || !Number.isInteger(req.version) || key !== req.quoteId + '-v' + req.version) {
+    return { ok: false, error: 'El identificador del envío no coincide con el presupuesto' };
+  }
   var prev = s.envios.filter(function (e) { return e.key === key; })[0];
   if (prev) return Object.assign(state_(s), { duplicado: true, envio: prev });
+  if (s.enviosPendientes[key]) {
+    return { ok: false, error: 'El envío anterior no se pudo confirmar. Revisa los correos enviados para evitar un duplicado.' };
+  }
   var q = s.presupuestos.filter(function (p) { return p.id === req.quoteId; })[0];
   if (!q) return { ok: false, error: 'El presupuesto no está guardado todavía. Reintenta.' };
+  if (q.version !== req.version) return { ok: false, error: 'El presupuesto ha cambiado. Confirma el envío de la versión actual.' };
   var to = String(req.to || '').trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { ok: false, error: 'Correo de destino no válido' };
+  if (MailApp.getRemainingDailyQuota() < 1) return { ok: false, error: 'Se agotó la cuota diaria de correo. Reintenta cuando se restablezca.' };
   var blob = Utilities.newBlob(Utilities.base64Decode(req.pdfBase64), 'application/pdf', req.filename || 'presupuesto.pdf');
-  MailApp.sendEmail({ to: to, subject: req.subject, body: req.body, name: (s.config && s.config.empresa) || 'YJV Clima y Confort', attachments: [blob] });
   var file = getFolder_().createFile(blob);
+  // Si Google interrumpe la ejecución después del envío, un reintento conserva esta reserva.
+  s.enviosPendientes[key] = true;
+  save_(s);
+  MailApp.sendEmail({ to: to, subject: req.subject, body: req.body, name: (s.config && s.config.empresa) || 'YJV Clima y Confort', attachments: [blob] });
   var now = new Date().toISOString();
   var envio = { id: 'env-' + key.replace(/[^\w-]/g, '_'), key: key, quoteId: q.id, version: req.version, clienteId: q.clienteId, to: to, numero: q.numero || '', total: q.calc ? q.calc.total : null, fecha: now, pdfUrl: file.getUrl(), updatedAt: Date.now() };
   s.envios.push(envio);
+  delete s.enviosPendientes[key];
   q.estado = q.estado === 'borrador' ? 'enviado' : q.estado; q.enviadoEn = now; q.enviadoA = to; q.enviadoVersion = req.version; q.updatedAt = Date.now();
   save_(s);
   return Object.assign(state_(s), { envio: envio });
@@ -137,7 +152,10 @@ function reconcile_(s) {
       if (ev) { ev.setTime(start, end); ev.setTitle(title); ev.setDescription(desc); }
       else ev = cal.createEvent(title, start, end, { description: desc });
       ev.removeAllReminders();
-      if (c.llamada) ev.addPopupReminder(Math.max(0, Math.round((start - new Date(c.llamada)) / 60000)));
+      if (c.llamada) {
+        var reminderMinutes = Math.round((start - new Date(c.llamada)) / 60000);
+        ev.addPopupReminder(Math.min(40320, Math.max(5, reminderMinutes)));
+      }
       s.cal[c.id] = { eventId: ev.getId(), upd: c.updatedAt };
     }
     var id = 'call-' + c.id, l = s.llamadas.filter(function (x) { return x.id === id; })[0];
@@ -162,7 +180,7 @@ function tick() {
           var q = s.presupuestos.filter(function (p) { return p.id === l.presupuestoId; })[0];
           if (!q || q.deleted || (q.estado !== 'borrador' && q.estado !== 'enviado')) { l.estado = 'omitida'; l.detalle = 'El presupuesto ya no está pendiente (' + (q ? q.estado : 'borrado') + ')'; return; }
         }
-        var r = call_(l.mensaje);
+        var r = call_(l);
         l.intento = new Date().toISOString();
         if (r.ok) { l.estado = 'llamando'; l.sid = r.sid; } else { l.estado = 'error'; l.detalle = r.error; }
       } else if (l.estado === 'llamando' && l.sid) {
@@ -180,17 +198,31 @@ function tick() {
 
 function telefonia_() { return PROPS.getProperty('TWILIO_SID') && PROPS.getProperty('TWILIO_TOKEN') && PROPS.getProperty('TWILIO_FROM') ? 'Twilio' : 'sin configurar'; }
 function esc_(x) { return String(x).replace(/[<>&"']/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]; }); }
-function call_(msg) {
+function voiceSignature_(l) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(JSON.stringify([l.id, l.when, l.upd, l.mensaje]), PROPS.getProperty('TOKEN'))).replace(/=+$/, '');
+}
+function voiceReply_(params) {
+  var l = params.sig && load_().llamadas.find(function (x) { return x.id === params.voice; });
+  var age = l ? Date.now() - new Date(l.when).getTime() : NaN;
+  var twiml = '<Response><Hangup/></Response>';
+  if (l && age >= 0 && age <= 30 * 60000 && (l.estado === 'pendiente' || l.estado === 'llamando') && params.sig === voiceSignature_(l)) {
+    var voice = esc_(PROPS.getProperty('TWILIO_VOICE') || 'Polly.Lucia');
+    var say = '<Say language="es-ES" voice="' + voice + '">' + esc_(l.mensaje) + '</Say>';
+    twiml = '<Response>' + say + '</Response>';
+  }
+  return ContentService.createTextOutput(twiml).setMimeType(ContentService.MimeType.XML);
+}
+function call_(l) {
   var phone = PROPS.getProperty('PHONE');
   if (!phone) return { ok: false, error: 'Falta tu número habitual en Ajustes' };
   if (telefonia_() !== 'Twilio') return { ok: false, error: 'Telefonía sin configurar' };
-  var sid = PROPS.getProperty('TWILIO_SID'), voice = PROPS.getProperty('TWILIO_VOICE') || 'Polly.Lucia';
-  var say = '<Say language="es-ES" voice="' + voice + '">' + esc_(msg) + '</Say>';
-  var twiml = '<Response><Pause length="1"/>' + say + '<Pause length="1"/><Say language="es-ES" voice="' + voice + '">Repito.</Say>' + say + '</Response>';
+  var webhook = PROPS.getProperty('TWILIO_WEBHOOK_URL') || ScriptApp.getService().getUrl();
+  if (!webhook) return { ok: false, error: 'Falta la URL pública del servidor de llamadas' };
+  var sid = PROPS.getProperty('TWILIO_SID');
   var r = UrlFetchApp.fetch('https://api.twilio.com/2010-04-01/Accounts/' + sid + '/Calls.json', {
     method: 'post', muteHttpExceptions: true,
     headers: { Authorization: 'Basic ' + Utilities.base64Encode(sid + ':' + PROPS.getProperty('TWILIO_TOKEN')) },
-    payload: { To: phone, From: PROPS.getProperty('TWILIO_FROM'), Twiml: twiml, Timeout: '40' }
+    payload: { To: phone, From: PROPS.getProperty('TWILIO_FROM'), Url: webhook + '?voice=' + encodeURIComponent(l.id) + '&sig=' + voiceSignature_(l) }
   });
   var j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
   return r.getResponseCode() < 300 ? { ok: true, sid: j.sid } : { ok: false, error: (j.message || r.getContentText()).slice(0, 300) };
