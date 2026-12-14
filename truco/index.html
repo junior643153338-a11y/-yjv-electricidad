@@ -480,8 +480,12 @@ async function netOpen(mode,code){netClose();NET.mode=mode;NET.code=code;NET.got
   c.on('error',()=>{});return c});
  setTimeout(()=>{if(NET.mode===mode&&!netOn())$('onSt').textContent='No se pudo conectar. Revisá tu internet.'},12000);
  clearInterval(NET.hb);NET.hb=setInterval(netBeat,3000)}
+function guestHeartbeat(){
+ const remaining=TM.who==='p'?Math.max(0,TM.end-Date.now()):null;
+ netSend({t:'hb',gid:G.gid,seq:G.seq,remaining});
+}
 function netBeat(){liveBeat();if(!G||!G.online||G.over)return;
- if(G.online==='h'&&G.hand)netSend({t:'st',s:mirror(),v:++NET.ver});else netSend({t:'hb'});
+ if(G.online==='h'&&G.hand)netSend({t:'st',s:mirror(),v:++NET.ver});else guestHeartbeat();
  if(G.online==='g'&&G.busy&&NET.last&&Date.now()-G.busyAt>2500){G.busyAt=Date.now();netSend(Object.assign({},NET.last))}
  if(NET.seen&&Date.now()-NET.seen>12000&&!NET.lost){NET.lost=1;toastL('Se cortó la conexión con '+G.opp.name+'. Reconectando…',3000)}}
 function netClose(){liveStop(true);if(CALL.st!=='idle')callEnd(false);clearInterval(NET.hb);clearInterval(NET.join);NET.join=null;const cs=NET.clis;setTimeout(()=>cs.forEach(c=>{try{c.end()}catch(e){}}),400);NET.clis=[];NET.mode=null;NET.lost=0;NET.seen=0;NET.last=null}
@@ -502,6 +506,13 @@ function netMsg(o){
  if(o.t==='bye'&&G&&G.online&&!G.over){clearT();stopTimer();G.over=true;G.shown=true;S.gs+=G.bet;save();wal();
   overlay(`<h3>${esc(G.opp.name)} salió</h3><p>La partida terminó.${G.bet?'<br>Te devolvimos '+gs(G.bet)+'.':''}</p><button class="mb" onclick="closeOv();netClose();G=null;show('menu')">Menú</button>`);return}
  if(NET.mode==='h'){
+  if(o.t==='hb' && G && G.online==='h' && o.gid===NET.gid && o.seq===NET.seq &&
+     !S.timer && actor()==='c' && Number.isFinite(o.remaining) && o.remaining>0 && o.remaining<=TURN*1000){
+    const first=G.guestClock?.seq!==NET.seq;
+    G.guestClock={seq:NET.seq,end:Date.now()+o.remaining};
+    if(first)livePub();
+    return;
+  }
   if(o.t==='join'){if(!G||!G.online)hostStart(o.name);else if(G.online==='h'&&o.name===G.opp.name)sendStart();return}
   if(o.t==='sync'){if(G&&G.online==='h'&&G.hand)render();return}
   if(o.t!=='act'||!G||G.online!=='h'||!G.hand)return;
@@ -519,6 +530,7 @@ function netMsg(o){
   if(!G||G.online!=='g')return;
   if(o.t==='st'){if(o.s.gid!==G.gid||o.v<G.v)return;G.v=o.v;const prev=G.seq;Object.assign(G,o.s);G.busy=false;NET.last=null;render();
    if(o.s.seq!==prev){if(!G.handOver&&!G.over)startTimer(actor());else stopTimer()}
+   if(o.s.seq!==prev && TM.who==='p')guestHeartbeat();
    if(G.over&&G.win&&!G.shown)later(()=>{if(G&&!G.shown)gameOver(G.win)},1700)}
   else if(o.t==='say')sayL(o.w,o.x,o.sub);
   else if(o.t==='toast')toastL(o.x,o.ms);
@@ -600,6 +612,8 @@ function livePub(){if(NET.mode!=='h'||!LIVE.on||!G||!G.hand)return;clearTimeout(
  // Enviar una duración evita depender del reloj del espectador.
  if(s.turn && TM.who===actor()){
    s.clock={remaining:Math.max(0,TM.end-Date.now()),total:TURN*1000,seq:NET.seq};
+ }else if(!S.timer && s.turn==='g' && G.guestClock?.seq===NET.seq){
+   s.clock={remaining:Math.max(0,G.guestClock.end-Date.now()),total:TURN*1000,seq:NET.seq};
  }
  liveSend({t:'pub',s,v:++LIVE.v})},120)}
 function liveBeat(){if(!LIVE.k)return;if(LIVE.ms)liveSend({t:'cam',on:LIVE.cam});if(NET.mode==='h'&&LIVE.on){livePub();if(LIVE.rival==='wait')netSend({t:'live',x:'ask',key:LIVE.k})}}
