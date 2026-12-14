@@ -781,12 +781,34 @@ function livePub(){if(NET.mode!=='h'||!LIVE.on||!G||!G.hand)return;clearTimeout(
 function liveBeat(){if(!LIVE.k)return;if(LIVE.ms)liveSend({t:'cam',on:LIVE.cam});if(NET.mode==='h'&&LIVE.on){livePub();if(LIVE.rival==='wait')netSend({t:'live',x:'ask',key:LIVE.k})}}
 function liveTog(kind){if(!LIVE.ms)return;if(kind==='cam'){LIVE.cam=!LIVE.cam;LIVE.ms.getVideoTracks().forEach(t=>t.enabled=LIVE.cam);liveSend({t:'cam',on:LIVE.cam})}
  else{LIVE.mic=!LIVE.mic;LIVE.ms.getAudioTracks().forEach(t=>t.enabled=LIVE.mic)}liveUI();livePanel()}
-function liveCopy(){const u=liveURL();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toastL('Enlace copiado')).catch(()=>{const i=$('lUrl');if(i){i.select();document.execCommand('copy');toastL('Enlace copiado')}})}
+async function liveCopy(studio=false){
+ const input=$('lUrl');
+ const url=liveURL()+(studio?'&obs':'');
+ input.value=url;
+ const status=$('copyStatus');
+ try{
+   await navigator.clipboard.writeText(url);
+ }catch(e){
+   input.focus();
+   input.select();
+   if(!document.execCommand('copy')){
+     status.textContent='Mantené pulsado el enlace y elegí Copiar.';
+     return;
+   }
+ }
+ status.textContent=studio?'Fuente vertical copiada para LIVE Studio.':'Enlace del visor copiado.';
+}
 const pnlOn=()=>$('ov').classList.contains('on')&&!!$('livePnl');
 function livePanel(){if(!G||!G.online)return;const tg=`<div class="lrow"><button class="mb dark" onclick="liveTog('cam')">📷 ${LIVE.cam?'Apagar cámara':'Encender cámara'}</button><button class="mb dark" onclick="liveTog('mic')">${LIVE.mic?'🔇 Silenciar':'🎙️ Activar micro'}</button></div>`,back=`<button class="mb dark" onclick="closeOv()">Volver a la mesa</button>`;let h;
- if(G.online==='h'&&!LIVE.ms)h=`<h3>🔴 Modo Directo</h3><p>Retransmití la partida en vertical: tu cámara en grande, la de ${esc(G.opp.name)} en pequeño, el marcador y las cartas ya jugadas. Las manos no se muestran.</p><p><small>${esc(G.opp.name)} elige si muestra su cámara. La vista se abre en otro dispositivo: PC con OBS, tablet o un segundo celular.</small></p><button class="mb" onclick="liveStart()">📷 Activar cámara y empezar</button><button class="mb dark" onclick="closeOv()">Cancelar</button>`;
+ if(G.online==='h'&&!LIVE.ms)h=`<h3>🔴 Modo Directo</h3><p>Retransmití la partida en vertical: tu cámara en grande, la de ${esc(G.opp.name)} en pequeño, el marcador y las cartas ya jugadas. Las manos no se muestran.</p><p><small>${esc(G.opp.name)} elige si muestra su cámara. La vista se abre en otro dispositivo: PC con OBS, tablet o un segundo celular.</small></p><button class="mb" onclick="liveStart()">📷 Activar cámara y preparar vista</button><button class="mb dark" onclick="closeOv()">Cancelar</button>`;
  else if(G.online==='h'){const u=liveURL(),rv={wait:'esperando su permiso…',on:'muestra su cámara ✅',off:'sin cámara'}[LIVE.rival];
-  h=`<h3>🔴 En directo</h3><p><small>${esc(G.opp.name)}: <b>${rv}</b></small></p><input class="lurl" id="lUrl" readonly value="${esc(u)}" onclick="this.select()"><div class="lrow"><button class="mb" onclick="liveCopy()">📋 Copiar</button><a class="mb" target="_blank" href="${esc(u)}">↗ Abrir vista</a></div><a class="mb dark" target="_blank" href="https://wa.me/?text=${encodeURIComponent('Directo de Truco Paraguayo: '+u)}">📲 Enviar enlace por WhatsApp</a><p><small>Abrí el enlace en el equipo que retransmite. Para OBS: fuente Navegador de 1080 × 1920 con el enlace terminado en <b>&amp;obs</b>.</small></p>${tg}<button class="mb dark" style="border-color:var(--red)" onclick="liveStop(true);toastL('Directo terminado')">⏹ Terminar directo</button>${back}`}
+  h=`<h3>🔴 En directo</h3><p><small>${esc(G.opp.name)}: <b>${rv}</b></small></p>
+  <button class="mb" onclick="liveCopy(true)">Copiar fuente para TikTok LIVE</button>
+  <p><small>En LIVE Studio para Windows, elegí una escena vertical y tocá Añadir fuente → Enlace. Pegá la fuente y revisá la imagen y el audio antes de iniciar el LIVE. En OBS usá Navegador a 1080 × 1920.</small></p>
+  <input class="lurl" id="lUrl" aria-label="Enlace de la transmisión" readonly value="${esc(u)}&amp;obs" onclick="this.select()">
+  <small id="copyStatus" role="status"></small>
+  <div class="lrow"><button class="mb dark" onclick="liveCopy()">Copiar visor</button><a class="mb dark" target="_blank" href="${esc(u)}">Abrir vista</a></div>
+  ${tg}<button class="mb dark" style="border-color:var(--red)" onclick="liveStop(true);toastL('Directo terminado')">⏹ Terminar directo</button>${back}`}
  else if(!LIVE.k){toastL('El directo lo inicia quien creó la sala',2200);return}
  else if(LIVE.ms)h=`<h3>🔴 En directo</h3><p>Tu cámara y tu voz se ven en el directo de ${esc(G.opp.name)}. Tus cartas no se muestran.</p>${tg}<button class="mb dark" style="border-color:var(--red)" onclick="liveDecline()">Dejar de mostrarme</button>${back}`;
  else h=`<h3>🔴 Directo</h3><p>${esc(G.opp.name)} está retransmitiendo la partida. Tu cámara no se muestra.</p><button class="mb" onclick="closeOv();liveAccept()">📷 Mostrar mi cámara</button>${back}`;
