@@ -140,6 +140,67 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
 .livebox video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.livebox span{position:absolute;left:0;right:0;bottom:0;background:var(--red);color:#fff;font-size:9px;font-weight:900;text-align:center;letter-spacing:.5px}
 .lurl{width:100%;font-size:12px;padding:8px;border-radius:8px;border:1px solid #7a4d2c;background:#1a0d06;color:#f7e6b5;margin:4px 0}
 .lrow{display:flex;gap:6px}.lrow .mb{flex:1;font-size:15px;padding:11px 8px}
+/* Mesa con video */
+#cameras,#swapVideo,#bid{display:none}
+.friends .top{gap:4px;padding:7px 6px}
+.friends .score{min-width:0;gap:3px}
+.friends .sc{flex:1;min-width:0;max-width:110px;padding:3px}
+.friends .sc b,.filming .who{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.friends .sc svg{max-width:100%}
+.friends .chatbtn,.friends .back{flex:none;width:clamp(32px,9vw,40px);height:clamp(32px,9vw,40px);font-size:17px}
+.friends .back{font-size:26px}
+.friends .callbar{top:calc(67px + env(safe-area-inset-top));flex-wrap:wrap;gap:4px}
+.friends .callbar button{padding:8px}
+.friends #bid:not(:empty){display:block;z-index:2;align-self:center;padding:4px 12px;border-radius:20px;background:#131416db;color:#ffda74;font-size:14px;font-weight:800}
+.friends .tsec{font-size:15px}
+.friends .acts{gap:5px;padding:6px;align-content:center}
+.friends .ab{font-size:clamp(12px,3.4vw,15px);padding:10px 9px}
+.friends .slot{width:min(16vw,11dvh,78px)}
+.friends .phand{height:min(38vw,20dvh,168px)}
+.friends .phand .card{width:min(24vw,12.5dvh,106px)}
+.friends .ohand{height:min(20vw,11dvh)}
+.friends .ohand .card{width:min(13vw,7dvh)}
+#game.filming{background:#141821}
+.filming #cameras{position:absolute;inset:0;display:block;isolation:isolate}
+#cameras::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0008,transparent 27%,transparent 44%,#07080a70 66%,#07080af2)}
+#cameras video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#myVideo{transform:scaleX(-1)}
+.paired:not(.swapped) #myVideo,.paired.swapped #friendVideo,.paired #swapVideo{
+ display:block;inset:auto 3% auto auto;top:26%;position:absolute;width:min(27vw,18dvh,150px);height:auto;aspect-ratio:3/4;
+ border:1px solid #ffffff85;border-radius:14px;z-index:1;box-shadow:0 4px 16px #0004;
+}
+.paired #swapVideo{z-index:2;background:linear-gradient(transparent 65%,#000a);color:white;font-weight:bold;font-size:12px;padding:0 0 8px;display:flex;align-items:flex-end;justify-content:center}
+.filming .rail,.filming .ohand,.filming .sc svg,.filming .opp .av,.filming .opp small,.filming .livebox video{display:none}
+.filming .sc,.filming .chatbtn,.filming .back,.filming .callbar,.filming .opp{background:#11141ac4;border:1px solid #fff3;border-radius:16px;backdrop-filter:blur(8px)}
+.filming .callbar{top:calc(61px + env(safe-area-inset-top));left:6px;right:6px}
+.filming .callbar.connected #callTxt{display:none}
+.filming .opp{margin:55px 0 0 8px;align-self:flex-start;max-width:62%;padding:6px 10px}
+.filming .ot{min-width:0}
+.filming #bubC{left:0;top:100%;width:max-content;max-width:60vw}
+.filming .table{justify-content:end;align-items:flex-start;padding:0 0 8px 5%;z-index:1;pointer-events:none}
+.filming .row{gap:3vw}
+.filming .slot{width:min(15vw,9dvh,72px);background:#0002;border:1px dashed #fff5}
+.filming .info{font-weight:700;text-shadow:0 1px 4px #000;padding:3px}
+.filming .livebox.on{display:block;top:calc(121px + env(safe-area-inset-top));right:10px;height:22px;border-radius:8px;background:var(--red)}
+.filming .livebox span{line-height:18px}
+.filming .ptimer{min-height:18px}
+.filming .ab{border-radius:20px}
+.box{max-height:90dvh;overflow:auto}
+@media(max-height:580px){
+ .friends .ohand,.friends .opp .av,.friends .sc svg{display:none}
+ .friends .opp{padding:1px 6px}
+ .friends .slot{width:8dvh}
+ .friends .ab{padding:7px}
+ .friends .acts{min-height:40px}
+ .friends .info{font-size:10px}
+ .friends .callbar{top:54px}
+ .filming .opp{margin-top:44px}
+}
+
+#practiceRival{display:none}
+.practice #practiceRival{display:grid;place-items:center;position:absolute;right:3%;top:26%;width:min(27vw,18dvh,150px);aspect-ratio:3/4;background:#161c2ac9;border-radius:14px;border:1px solid #ffffff80;font-size:min(14vw,9dvh);z-index:1}
+.practice #practiceRival small{font-size:12px;font-weight:700}
+.practice .opp{margin-top:4px}
 </style>
 </head>
 <body>
@@ -167,7 +228,7 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
     <button class="mb dark" onclick="show('settings');renderSet()"><span class="ic">⚙️</span><span>Ajustes</span></button>
   </div>
   <div class="wal" id="wal"></div>
-  <div class="ver">Demo v0.9 · Truco Paraguayo</div>
+  <div class="ver">Demo v0.10 · Truco Paraguayo</div>
 </section>
 
 <!-- ONLINE -->
@@ -191,13 +252,19 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
 
 <!-- GAME -->
 <section id="game" class="screen">
+  <div id="cameras">
+    <video id="friendVideo" muted autoplay playsinline></video>
+    <div id="practiceRival"><span id="practiceAvatar"></span><small>Rival PC</small></div>
+    <video id="myVideo" muted autoplay playsinline></video>
+    <button id="swapVideo" onclick="$('game').classList.toggle('swapped')" aria-label="Intercambiar cámaras">Cambiar</button>
+  </div>
   <div class="rail"></div>
   <div class="top">
     <button class="back" onclick="askQuit()">‹</button>
     <div class="score"><div class="sc"><b id="lblP">VOS</b><div class="n" id="scP">0</div><div id="fsP"></div></div><div class="sc"><b id="lblC">PC</b><div class="n" id="scC">0</div><div id="fsC"></div></div></div>
-    <button class="chatbtn" id="liveBtn" onclick="livePanel()" style="display:none" aria-label="Directo">🔴</button><button class="chatbtn" id="callBtn" onclick="callBtn()" style="display:none">📞</button><button class="chatbtn" onclick="toggleChat()">💬<span class="dot" id="chatDot"></span></button>
+    <button id="videoBtn" class="chatbtn" style="display:none" aria-label="Videollamada" onclick="callStart(true)">📹</button><button class="chatbtn" id="liveBtn" onclick="livePanel()" style="display:none" aria-label="Directo">🔴</button><button class="chatbtn" id="callBtn" onclick="callBtn()" style="display:none">📞</button><button class="chatbtn" onclick="toggleChat()">💬<span class="dot" id="chatDot"></span></button>
   </div>
-  <div class="callbar" id="callBar"><span id="callTxt"></span><button class="ok" id="callAns" onclick="callAnswer()">Atender</button><button id="muteB" onclick="callMute()">🔇 Silenciar</button><button class="no" id="hangB" onclick="callEnd(true)">Colgar</button></div><audio id="rAudio" autoplay playsinline></audio>
+  <div class="callbar" id="callBar"><span id="callTxt"></span><button class="ok" id="callAns" onclick="callAnswer()">Atender</button><button id="cameraB" onclick="toggleCamera()">Apagar cámara</button><button id="muteB" onclick="callMute()">🔇 Silenciar</button><button class="no" id="hangB" onclick="callEnd(true)">Colgar</button></div><audio id="rAudio" autoplay playsinline></audio>
   <div class="livebox" id="liveBox" onclick="livePanel()"><video id="liveSelf" muted autoplay playsinline></video><span>EN VIVO</span></div>
   <div class="opp"><div class="av" id="oAv">🧔🏽</div><div class="ot"><div class="who" id="oName">Rival<small>—</small></div><div style="display:flex;align-items:center;gap:4px"><div class="tbar" id="tbC"><i></i></div><span class="tsec" id="tsC"></span></div><div class="pozo" id="pozo"></div></div><div class="bub" id="bubC"></div></div>
   <div class="ohand" id="oHand"></div>
@@ -207,6 +274,7 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
     <div class="mid"><div class="toast" id="toast"></div></div>
     <div class="bub" id="bubP"></div>
   </div>
+  <div id="bid"></div>
   <div class="info" id="info"></div>
   <div class="ptimer"><div class="tbar" id="tbP"><i></i></div><span class="tsec" id="tsP"></span></div>
   <div id="chat"><div class="clog" id="clog"></div><div class="chips" id="chips"></div>
@@ -370,7 +438,7 @@ function mazo(w='p'){if(G.online==='g'){netAct({a:'mazo'});return}stopTimer();sa
 function addPts(w,n,msg){G.score[w]=Math.min(G.target,G.score[w]+n);if(msg)toast(msg,1500);beep(w==='p'?880:330,.12,'sine',.12);render();if(G.score[w]>=G.target){G.over=true;G.win=w;later(()=>{if(G.online==='h')netSend({t:'over',w:SW(w),gid:NET.gid});gameOver(w)},1600)}}
 function endHand(w,pts,why){stopTimer();const name=w==='p'?(S.name||'Vos'):G.opp.name;addPts(w,pts,`${name} +${pts}${why==='mazo'?' (al mazo)':why==='noquiero'?' (no quiso)':''}`);
  if(!G.over){if(w==='c'&&!G.online&&Math.random()<.35)later(()=>say('c',G.opp.lines[1+(Math.random()*2|0)]),600);later(()=>{G.mano=other(G.mano);newHand()},2000)}}
-function gameOver(w){if(G.shown)return;G.shown=true;stopTimer();closeChat();const won=w==='p';if(won)S.gs+=G.bet*2;if(won){S.wins++;S.pts+=100+G.opp.diff*50+(G.score.p-G.score.c)*5;if(!G.quick&&!G.online&&!S.beaten.includes(G.opp.id))S.beaten.push(G.opp.id)}else{S.losses++;S.pts+=10}save();
+function gameOver(w){if(G.shown)return;G.shown=true;stopTimer();closeChat();endPractice();const won=w==='p';if(won)S.gs+=G.bet*2;if(won){S.wins++;S.pts+=100+G.opp.diff*50+(G.score.p-G.score.c)*5;if(!G.quick&&!G.online&&!S.beaten.includes(G.opp.id))S.beaten.push(G.opp.id)}else{S.losses++;S.pts+=10}save();
  overlay(`<div style="font-size:54px">${won?'🏆':G.opp.av}</div><h3>${won?'¡Ganaste!':'Perdiste'}</h3><p>${S.name||'Vos'} ${G.score.p} — ${G.score.c} ${G.opp.name}<br><small>${won?(G.quick?'¡Bien jugado!':'¡Desbloqueaste el siguiente departamento!'):'"'+G.opp.lines[2]+'"'}</small>${G.bet?'<br><b style="color:var(--gold)">'+(won?'Cobraste '+gs(G.bet*2):'Perdiste '+gs(G.bet))+'</b>':''}<br><small>Saldo: ${gs(S.gs)}</small></p>
  ${G.online==='h'?'<button class="mb" onclick="hostStart(G.opp.name)">Revancha</button>':G.online==='g'?'<p><small>Esperando que '+esc(G.opp.name)+' dé revancha…</small></p>':`<button class="mb" onclick="closeOv();bet(${G.opp.id},${G.quick})">Revancha</button>`}<button class="mb dark" onclick="closeOv();netLeave();show('menu')">Menú</button>`);speak(won?'Ganaste':'Gané yo')}
 function askQuit(){overlay(`<h3>¿Abandonar?</h3><p>Se pierde la partida actual${G&&G.bet?' y lo apostado ('+gs(G.bet)+')':''}.</p><button class="mb" onclick="closeOv()">Seguir jugando</button><button class="mb dark" onclick="closeOv();clearT();stopTimer();closeChat();netLeave();G=null;show('menu')">Salir</button>`)}
@@ -412,11 +480,16 @@ function fosforos(n){const g=Math.ceil(30/5);let s='';const W=6*16;for(let i=0;i
  const st=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e8c48a" stroke-width="1.8" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="1.6" fill="#d52b1e"/>`;
  const seg=[[x,y+L,x,y],[x,y,x+L,y],[x+L,y,x+L,y+L],[x+L,y+L,x,y+L],[x,y+L,x+L,y]];for(let j=0;j<v;j++)s+=st(...seg[j]);if(i===2)s+=`<line x1="${x+L+2.5}" y1="0" x2="${x+L+2.5}" y2="15" stroke="rgba(255,255,255,.35)" stroke-width="1"/>`}
  return `<svg width="${W}" height="15" viewBox="0 0 ${W} 15">${s}</svg>`}
+function pendingName(){
+ const p=G.pending;
+ return p.kind==='truco'?TNAME[p.level]:ENAME[p.chain[p.chain.length-1]];
+}
 function render(){if(!G)return;
  $('scP').textContent=G.score.p;$('scC').textContent=G.score.c;$('fsP').innerHTML=fosforos(G.score.p*30/G.target);$('fsC').innerHTML=fosforos(G.score.c*30/G.target);
  $('oHand').innerHTML=G.hand.c.map(()=>backSVG()).join('');
  const slot=(w,k)=>{const c=G.table[w][k];const win=G.bz[k]===w;return `<div class="slot ${win?'win':''}">${c?cardSVG(c):''}</div>`};
  $('rowC').innerHTML=[0,1,2].map(k=>slot('c',k)).join('');$('rowP').innerHTML=[0,1,2].map(k=>slot('p',k)).join('');
+ $('bid').textContent=G.pending ? pendingName()+' · '+(actor()==='p'?'Respondé':'Responde '+G.opp.name) : '';
  const me=actor()==='p'&&!G.busy&&!G.handOver&&!G.over;const canPlay=me&&!G.pending;
  const ph=$('pHand');ph.classList.toggle('can',canPlay);ph.innerHTML=G.hand.p.map((c,i)=>`<div onclick="${canPlay?`play('p',${i})`:''}">${cardSVG(c)}</div>`).join('');
  const T=G.truco.level>1?` · Truco: <b>${G.truco.level} pts</b>`:'';
@@ -489,7 +562,7 @@ function netBeat(){liveBeat();if(!G||!G.online||G.over)return;
  if(G.online==='g'&&G.busy&&NET.last&&Date.now()-G.busyAt>2500){G.busyAt=Date.now();netSend(Object.assign({},NET.last))}
  if(NET.seen&&Date.now()-NET.seen>12000&&!NET.lost){NET.lost=1;toastL('Se cortó la conexión con '+G.opp.name+'. Reconectando…',3000)}}
 function netClose(){liveStop(true);if(CALL.st!=='idle')callEnd(false);clearInterval(NET.hb);clearInterval(NET.join);NET.join=null;const cs=NET.clis;setTimeout(()=>cs.forEach(c=>{try{c.end()}catch(e){}}),400);NET.clis=[];NET.mode=null;NET.lost=0;NET.seen=0;NET.last=null}
-function netLeave(){if(NET.mode){liveStop(true);netSend({t:'bye'})}netClose()}
+function netLeave(){endPractice();if(NET.mode){liveStop(true);netSend({t:'bye'})}netClose()}
 function hostRoom(){if(needName())return;NET.bet=NBET;netOpen('h',String(100000+Math.random()*900000|0))}
 function joinRoom(){if(needName())return;const c=$('onCode').value.replace(/\D/g,'');if(c.length!==6){toastL('El código tiene 6 números',1600);return}netOpen('g',c)}
 const netOpp=(n,net)=>({id:0,net,name:String(n||'Rival').slice(0,14),av:'🧑🏽',city:'Online',diff:1,lines:['','','¡Otra vez!']});
@@ -502,7 +575,7 @@ function netMsg(o){
  if(o.t==='rtc'&&G&&G.online){rtcMsg(o);return}
  if(o.t==='live'&&G&&G.online){liveCtl(o);return}
  if(o.t==='chat'&&G&&G.online){sayL('c',o.x,null,2600);logChat('c',o.x);if(!$('chat').classList.contains('on'))$('chatDot').style.display='block';return}
- if(o.t==='bye'&&G&&G.online)callEnd(false);
+ if(o.t==='bye'&&G&&G.online){liveStop(true);callEnd(false)}
  if(o.t==='bye'&&G&&G.online&&!G.over){clearT();stopTimer();G.over=true;G.shown=true;S.gs+=G.bet;save();wal();
   overlay(`<h3>${esc(G.opp.name)} salió</h3><p>La partida terminó.${G.bet?'<br>Te devolvimos '+gs(G.bet)+'.':''}</p><button class="mb" onclick="closeOv();netClose();G=null;show('menu')">Menú</button>`);return}
  if(NET.mode==='h'){
@@ -539,9 +612,34 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden||!NET.mode)
 {const q=new URLSearchParams(location.search).get('sala');if(q&&/^\d{6}$/.test(q))setTimeout(()=>{show('online');renderOnline();$('onCode').value=q},0)}
 // ---------- llamada ----------
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
-const CALL={st:'idle',pc:null,ms:null,offer:null,ice:[],early:[],id:0,muted:false};
+const CALL={st:'idle',pc:null,ms:null,offer:null,ice:[],early:[],id:0,muted:false,video:false};
+function videoUI(){
+ $('callBar').classList.toggle('connected',CALL.st==='live');
+ const video=CALL.video ? CALL.ms : null;
+ const own=video || LIVE.ms;
+ const remote=$('friendVideo').srcObject;
+ $('game').classList.toggle('friends',!!G?.online);
+ $('game').classList.toggle('filming',!!own);
+ $('game').classList.toggle('paired',!!(video && remote));
+ if(!video)$('game').classList.remove('swapped');
+ if($('myVideo').srcObject!==own)$('myVideo').srcObject=own;
+ $('videoBtn').style.display=G?.online && CALL.st==='idle'?'':'none';
+ $('cameraB').style.display=video && CALL.st==='live'?'':'none';
+ $('cameraB').textContent=video?.getVideoTracks()[0]?.enabled?'Apagar cámara':'Activar cámara';
+ $('callAns').textContent=CALL.video?'Aceptar con cámara':'Atender';
+}
+function toggleCamera(){
+ const track=CALL.ms?.getVideoTracks()[0];
+ if(track)track.enabled=!track.enabled;
+ if(track && !track.enabled && LIVE.cam && LIVE.ms){
+   LIVE.cam=false;
+   LIVE.ms.getVideoTracks().forEach(t=>t.enabled=false);
+   liveSend({t:'cam',on:false});
+ }
+ videoUI();
+}
 function callUI(){liveUI();const on=!!(G&&G.online),st=CALL.st;$('callBtn').style.display=on?'':'none';$('callBtn').textContent=st==='idle'?'📞':'📵';$('callBar').classList.toggle('on',on&&st!=='idle');if(!on)return;
- $('callTxt').textContent=st==='calling'?'Llamando a '+G.opp.name+'…':st==='ringing'?'📞 '+G.opp.name+' te llama':st==='connecting'?'Conectando…':'🎙️ En llamada';
+ $('callTxt').textContent=st==='calling'?'Llamando a '+G.opp.name+'…':st==='ringing'?(CALL.video?'Videollamada de ':'Llamada de ')+G.opp.name:st==='permission'?'Esperando permisos…':st==='connecting'?'Conectando…':'🎙️ En llamada';
  $('callAns').style.display=st==='ringing'?'':'none';$('muteB').style.display=st==='live'?'':'none';$('muteB').textContent=CALL.muted?'🎙️ Activar':'🔇 Silenciar';$('hangB').textContent=st==='ringing'?'Rechazar':'Colgar'}
 function callBtn(){if(!G||!G.online)return;if(CALL.st==='idle')callStart();else callEnd(true)}
 function mic(){const a=LIVE.ms&&LIVE.ms.getAudioTracks()[0];if(a&&a.readyState==='live'){const t=a.clone();t.enabled=true;return Promise.resolve(new MediaStream([t]))}return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
@@ -549,51 +647,121 @@ function ring(){stopRing();const f=()=>{beep(780,.18,'sine',.15);setTimeout(()=>
 function stopRing(){clearInterval(CALL.rg)}
 function mkPC(){const pc=new RTCPeerConnection({iceServers:ICE});CALL.pc=pc;
  pc.onicecandidate=e=>{if(e.candidate)netSend({t:'rtc',id:CALL.id,ice:e.candidate.toJSON()})};
- pc.ontrack=e=>{const a=$('rAudio');a.srcObject=e.streams[0];a.play().catch(()=>{})};
- pc.onconnectionstatechange=()=>{if(CALL.pc!==pc)return;const s=pc.connectionState;if(s==='connected'){CALL.st='live';callUI();toastL('Llamada conectada')}else if(s==='failed'){toastL('No se pudo conectar la llamada',2500);callEnd(true)}};
+ pc.ontrack=e=>{
+  if(CALL.pc!==pc)return;
+  const media=$(e.track.kind==='video'?'friendVideo':'rAudio');
+  media.srcObject=new MediaStream([e.track]);
+  media.play().catch(()=>{});
+  videoUI();
+ };
+ pc.onconnectionstatechange=()=>{if(CALL.pc!==pc)return;const s=pc.connectionState;if(s==='connected'){clearTimeout(CALL.tmo);CALL.st='live';callUI();toastL('Llamada conectada')}else if(s==='failed'){toastL('No se pudo conectar la llamada',2500);callEnd(true)}};
  CALL.ms.getTracks().forEach(t=>pc.addTrack(t,CALL.ms));return pc}
 async function flushIce(){const pc=CALL.pc;for(const c of CALL.ice.splice(0))try{await pc.addIceCandidate(c)}catch(e){}}
-async function callStart(){try{CALL.ms=await mic()}catch(e){toastL('Permití el micrófono para llamar',2500);return}
- if(CALL.st!=='idle'){CALL.ms.getTracks().forEach(t=>t.stop());CALL.ms=null;return}
- CALL.id=Date.now();CALL.st='calling';CALL.ice=[];callUI();const pc=mkPC();await pc.setLocalDescription(await pc.createOffer());netSend({t:'rtc',id:CALL.id,sdp:pc.localDescription.toJSON()});
- clearTimeout(CALL.tmo);CALL.tmo=setTimeout(()=>{if(CALL.st==='calling'){toastL(G.opp.name+' no atendió',2000);callEnd(true)}},30000)}
-async function callAnswer(){if(CALL.st!=='ringing')return;stopRing();$('rAudio').play().catch(()=>{});
- try{CALL.ms=await mic()}catch(e){toastL('Permití el micrófono para hablar',2500);callEnd(true);return}
- CALL.st='connecting';callUI();const pc=mkPC();await pc.setRemoteDescription(CALL.offer);await flushIce();
- await pc.setLocalDescription(await pc.createAnswer());netSend({t:'rtc',id:CALL.id,sdp:pc.localDescription.toJSON()})}
+async function callMedia(video){
+ if(!video)return mic();
+ if(LIVE.ms){
+   return LIVE.ms.clone();
+ }
+ return navigator.mediaDevices.getUserMedia({
+   video:{facingMode:'user',width:{ideal:720},height:{ideal:1280}},
+   audio:{echoCancellation:true,noiseSuppression:true}
+ });
+}
+async function connectCall(answer,video){
+ if(!G?.online || CALL.st!==(answer?'ringing':'idle'))return;
+ stopRing();
+ if(!answer){
+   CALL.id=Date.now();
+   CALL.video=video;
+   CALL.ice=[];
+ }
+ const id=CALL.id;
+ CALL.st='permission';
+ callUI();
+ try{
+   const stream=await callMedia(video);
+   if(CALL.id!==id || CALL.st!=='permission'){
+     stream.getTracks().forEach(track=>track.stop());
+     return;
+   }
+   CALL.ms=stream;
+   CALL.muted=!stream.getAudioTracks()[0]?.enabled;
+   CALL.st=answer?'connecting':'calling';
+   callUI();
+   const pc=mkPC();
+   if(answer){
+     await pc.setRemoteDescription(CALL.offer);
+     if(CALL.pc!==pc)return;
+     await flushIce();
+   }
+   await pc.setLocalDescription(answer?await pc.createAnswer():await pc.createOffer());
+   if(CALL.pc!==pc)return;
+   netSend({t:'rtc',id,video,sdp:pc.localDescription.toJSON()});
+   CALL.tmo=setTimeout(()=>{
+     if(CALL.pc===pc && CALL.st!=='live'){
+       toastL('La llamada no conectó',2500);
+       callEnd(true);
+     }
+   },30000);
+ }catch(e){
+   if(CALL.id!==id || CALL.st==='idle')return;
+   toastL(video?'Revisá los permisos de cámara y micrófono':'No se pudo iniciar la llamada',2500);
+   callEnd(true);
+ }
+}
+function callStart(video=false){return connectCall(false,video)}
+function callAnswer(){return connectCall(true,CALL.video)}
 function callEnd(send){if(send&&CALL.st!=='idle')netSend({t:'rtc',id:CALL.id,x:'end'});clearTimeout(CALL.tmo);stopRing();const pc=CALL.pc;CALL.pc=null;if(pc)try{pc.close()}catch(e){}
- if(CALL.ms)CALL.ms.getTracks().forEach(t=>t.stop());Object.assign(CALL,{st:'idle',ms:null,offer:null,ice:[],muted:false});$('rAudio').srcObject=null;callUI()}
-function callMute(){if(!CALL.ms)return;CALL.muted=!CALL.muted;CALL.ms.getAudioTracks().forEach(t=>t.enabled=!CALL.muted);callUI()}
+ if(CALL.ms)CALL.ms.getTracks().forEach(t=>t.stop());Object.assign(CALL,{st:'idle',ms:null,offer:null,ice:[],muted:false,video:false});$('friendVideo').srcObject=null;$('rAudio').srcObject=null;callUI()}
+function callMute(){if(!CALL.ms)return;CALL.muted=!CALL.muted;CALL.ms.getAudioTracks().forEach(t=>t.enabled=!CALL.muted);
+ if(CALL.muted && LIVE.ms){
+   LIVE.mic=false;
+   LIVE.ms.getAudioTracks().forEach(t=>t.enabled=false);
+ }
+ callUI()}
 async function rtcMsg(o){
  if(o.x==='end'){if(o.id===CALL.id&&CALL.st!=='idle'){toastL(CALL.st==='calling'?G.opp.name+' no puede atender':CALL.st==='ringing'?'Llamada perdida':'Llamada terminada',2000);callEnd(false)}return}
  if(o.sdp&&o.sdp.type==='offer'){let auto=false;
-  if(CALL.st!=='idle'){if(CALL.st==='calling'&&o.id<CALL.id){callEnd(false);auto=true}else return}
-  CALL.id=o.id;CALL.offer=o.sdp;CALL.ice=CALL.early.filter(e=>e.id===o.id).map(e=>e.ice);CALL.early=[];CALL.st='ringing';callUI();if(auto)callAnswer();else ring();return}
+  if(CALL.st!=='idle'){if(CALL.st==='calling'&&o.id<CALL.id){auto=!o.video&&!CALL.video;callEnd(false)}else return}
+  CALL.id=o.id;CALL.video=o.video===true;CALL.offer=o.sdp;CALL.ice=CALL.early.filter(e=>e.id===o.id).map(e=>e.ice);CALL.early=[];CALL.st='ringing';callUI();if(auto)callAnswer();else ring();return}
  if(o.id!==CALL.id){if(o.ice){CALL.early.push({id:o.id,ice:o.ice});if(CALL.early.length>60)CALL.early.shift()}return}
- if(o.sdp&&o.sdp.type==='answer'&&CALL.pc&&CALL.st==='calling'){clearTimeout(CALL.tmo);CALL.st='connecting';callUI();await CALL.pc.setRemoteDescription(o.sdp);await flushIce();return}
+ if(o.sdp&&o.sdp.type==='answer'&&CALL.pc&&CALL.st==='calling'){CALL.st='connecting';callUI();await CALL.pc.setRemoteDescription(o.sdp);await flushIce();return}
  if(o.ice){if(CALL.pc&&CALL.pc.remoteDescription)try{await CALL.pc.addIceCandidate(o.ice)}catch(e){}else CALL.ice.push(o.ice)}}
 // ---------- directo ----------
 const LIVE={on:false,k:null,ms:null,cam:true,mic:true,ans:null,rival:'off',peers:new Map(),early:[],v:0};
 const liveTopic=x=>`trucopy/${NET.code}/live/${LIVE.k}/${x}`;
-const liveURL=()=>new URL('directo.html',location.href).href.split('#')[0]+`#sala=${NET.code}&k=${LIVE.k}`;
+const liveURL=()=>new URL('directo.html?v=10',location.href).href.split('#')[0]+`#sala=${NET.code}&k=${LIVE.k}`;
 function liveSend(o){if(!LIVE.k||!NET.mode)return;o.sid=NET.sid;o.k=++NET.out;o.from=NET.mode;const m=JSON.stringify(o),tp=liveTopic('v');NET.clis.forEach(c=>{if(c.connected)c.publish(tp,m)})}
 function liveSub(on){if(!LIVE.k)return;const tp=liveTopic('p');NET.clis.forEach(c=>{try{on?c.subscribe(tp):c.unsubscribe(tp)}catch(e){}})}
 async function liveMedia(){const video={facingMode:'user',width:{ideal:720},height:{ideal:1280},frameRate:{ideal:24,max:30}};
+ if(CALL.video && CALL.ms){
+   return CALL.ms.clone();
+ }
  const ca=CALL.ms&&CALL.ms.getAudioTracks()[0],useCall=ca&&ca.readyState==='live';
  const ms=await navigator.mediaDevices.getUserMedia(useCall?{video}:{video,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
- if(useCall){const t=ca.clone();t.enabled=true;ms.addTrack(t)}return ms}
-function liveUI(){const on=!!(G&&G.online);$('liveBtn').style.display=on?'':'none';$('liveBtn').classList.toggle('live',!!LIVE.ms);
+ if(useCall){ms.addTrack(ca.clone())}return ms}
+function liveUI(){
+ if(LIVE.ms){
+   LIVE.cam=!!LIVE.ms.getVideoTracks()[0]?.enabled;
+   LIVE.mic=!!LIVE.ms.getAudioTracks()[0]?.enabled;
+ }
+ videoUI();const on=!!(G&&G.online);$('liveBtn').style.display=on?'':'none';$('liveBtn').classList.toggle('live',!!LIVE.ms);
  $('liveBox').classList.toggle('on',on&&!!LIVE.ms);const v=$('liveSelf');if(v.srcObject!==LIVE.ms){v.srcObject=LIVE.ms;if(LIVE.ms)v.play().catch(()=>{})}}
 function liveDrop(){LIVE.peers.forEach(P=>{try{P.pc.close()}catch(e){}});LIVE.peers.clear();LIVE.early=[];if(LIVE.ms)LIVE.ms.getTracks().forEach(t=>t.stop());LIVE.ms=null;LIVE.cam=LIVE.mic=true}
 function liveStop(send){if(!LIVE.k)return;if(send&&NET.mode==='h'){netSend({t:'live',x:'end',key:LIVE.k});liveSend({t:'end'})}else if(send&&LIVE.ans==='yes'){netSend({t:'live',x:'no'});liveSend({t:'cam',on:false})}
  liveSub(false);liveDrop();clearTimeout(LIVE.pt);Object.assign(LIVE,{on:false,k:null,ans:null,rival:'off'});if(pnlOn())closeOv();if(G)liveUI()}
-async function liveStart(){if(!G||G.online!=='h'||LIVE.ms)return;
- try{LIVE.ms=await liveMedia()}catch(e){toastL('Permití la cámara y el micrófono para el directo',2800);return}
- if(!G||G.online!=='h'){liveDrop();return}
+async function liveStart(){if(!G||G.online!=='h'||LIVE.ms||LIVE.busy)return;
+ const game=G;
+ LIVE.busy=true;
+ let stream;
+ try{stream=await liveMedia()}catch(e){toastL('Permití la cámara y el micrófono para el directo',2800);return}
+ finally{LIVE.busy=false}
+ if(G!==game || NET.mode!=='h' || !pnlOn()){stream.getTracks().forEach(t=>t.stop());return}
+ LIVE.ms=stream;
  LIVE.k=Math.random().toString(36).slice(2,12);LIVE.on=true;LIVE.rival='wait';liveSub(true);liveUI();netSend({t:'live',x:'ask',key:LIVE.k});livePub();livePanel()}
 async function liveAccept(){const k=LIVE.k;if(!k||LIVE.ms||LIVE.busy)return;LIVE.busy=true;let ms;
  try{ms=await liveMedia()}catch(e){LIVE.busy=false;if(LIVE.k===k){toastL('No se pudo usar la cámara',2500);liveDecline()}return}
- LIVE.busy=false;if(LIVE.k!==k||LIVE.ms){ms.getTracks().forEach(t=>t.stop());return}LIVE.ms=ms;LIVE.ans='yes';liveSub(true);liveUI();netSend({t:'live',x:'yes'});liveSend({t:'cam',on:true});toastL('Tu cámara está en el directo',2000)}
+ LIVE.busy=false;if(LIVE.k!==k||LIVE.ms){ms.getTracks().forEach(t=>t.stop());return}LIVE.ms=ms;LIVE.ans='yes';liveSub(true);liveUI();netSend({t:'live',x:'yes'});liveSend({t:'cam',on:LIVE.cam});toastL('Tu cámara está en el directo',2000)}
 function liveDecline(){if(!LIVE.k)return;const was=LIVE.ans==='yes';LIVE.ans='no';liveSub(false);liveDrop();liveUI();netSend({t:'live',x:'no'});if(was)liveSend({t:'cam',on:false});if(pnlOn())livePanel()}
 function liveCtl(o){
  if(NET.mode==='g'){
@@ -605,10 +773,7 @@ function liveCtl(o){
 function livePub(){if(NET.mode!=='h'||!LIVE.on||!G||!G.hand)return;clearTimeout(LIVE.pt);LIVE.pt=setTimeout(()=>{if(!G||!G.hand||!LIVE.on)return;const R=x=>x==='p'?'h':x==='c'?'g':x;
  const s={names:{h:S.name||'Anfitrión',g:G.opp.name},score:{h:G.score.p,g:G.score.c},target:G.target,table:{h:G.table.p.map(c=>({n:c.n,s:c.s})),g:G.table.c.map(c=>({n:c.n,s:c.s}))},bz:G.bz.map(R),
   left:{h:G.hand.p.length,g:G.hand.c.length},mano:R(G.mano),turn:G.handOver||G.over?null:R(actor()),truco:G.truco.level,over:!!G.over,win:G.win?R(G.win):null,rival:LIVE.rival,gid:NET.gid};
- if(s.turn && G.pending){
-   const p=G.pending;
-   s.canto=p.kind==='truco'?TNAME[p.level]:ENAME[p.chain[p.chain.length-1]];
- }
+ if(s.turn && G.pending)s.canto=pendingName();
  // Enviar una duración evita depender del reloj del espectador.
  if(s.turn && TM.who===actor()){
    s.clock={remaining:Math.max(0,TM.end-Date.now()),total:TURN*1000,seq:NET.seq};
@@ -641,6 +806,39 @@ async function liveMsg(o){if(!LIVE.ms||!o.vid)return;const me=NET.mode;
  if(o.to!==me)return;const P=LIVE.peers.get(o.vid);if(!P||o.n!==P.n)return;
  if(o.sdp&&o.sdp.type==='answer'){if(P.pc.signalingState!=='have-local-offer')return;try{await P.pc.setRemoteDescription(o.sdp);for(const c of P.ice.splice(0))await P.pc.addIceCandidate(c).catch(()=>{})}catch(e){}}
  else if(o.ice){if(P.pc.remoteDescription)P.pc.addIceCandidate(o.ice).catch(()=>{});else P.ice.push(o.ice)}}
+// Práctica local con la misma mesa, sin sala ni micrófono.
+let practiceStream=null;
+function endPractice(){
+ if(!practiceStream)return;
+ practiceStream.getTracks().forEach(track=>track.stop());
+ practiceStream=null;
+ $('myVideo').srcObject=null;
+ $('game').classList.remove('friends','filming','practice');
+}
+async function practice(button){
+ button.disabled=true;
+ try{
+   practiceStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+ }catch(e){
+   button.disabled=false;
+   $('practiceHint').textContent='Permití la cámara en el navegador para ver la mesa con video.';
+   return;
+ }
+ if(!$('ov').classList.contains('on') || !button.isConnected){
+   endPractice();
+   return;
+ }
+ startGame(0,true);
+ $('practiceAvatar').textContent=G.opp.av;
+ $('game').classList.add('friends','filming','practice');
+ $('myVideo').srcObject=practiceStream;
+}
+if(new URLSearchParams(location.search).has('practica')){
+ overlay(`<h3>Probar la mesa con cámara</h3>
+ <p id="practiceHint">Jugá contra la PC. Solo vos ves tu cámara. Podés salir con la flecha de arriba.</p>
+ <button class="mb" onclick="practice(this)">Probar con mi cámara</button>
+ <button class="mb dark" onclick="closeOv()">Ir al menú</button>`);
+}
 if(window.speechSynthesis)speechSynthesis.getVoices();
 </script>
 </body>
