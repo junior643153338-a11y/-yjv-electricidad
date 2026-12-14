@@ -169,9 +169,26 @@ function render(){if(!S)return;const s=S;updateAction(s);
  $('end').classList.toggle('on',!!(s.over&&s.win));if(s.over&&s.win){$('endW').textContent='¡Ganó '+s.names[s.win]+'!';$('endS').textContent=s.names.h+' '+s.score.h+' — '+s.score.g+' '+s.names.g}
  if(!ended)msg('');camUI()}
 let bt;function bubble(w,x){if(!S)return;$('bubW').textContent=S.names[w]||'';$('bubX').textContent=x;$('bub').classList.add('on');clearTimeout(bt);bt=setTimeout(()=>$('bub').classList.remove('on'),2400)}
-function play(v){v.muted=!sound;v.play().catch(()=>{if(!v.muted){sound=false;v.muted=true;v.play().catch(()=>{});sndUI()}})}
-function sndUI(){$('snd').textContent=sound?'🔇 Silenciar':'🔊 Activar sonido';['h','g'].forEach(r=>R[r].v.muted=!sound)}
-$('snd').onclick=()=>{sound=!sound;sndUI();['h','g'].forEach(r=>{if(R[r].v.srcObject)R[r].v.play().catch(()=>{})})};
+function play(v){
+ const stream=v.srcObject;
+ v.muted=!sound;
+ v.play().catch(error=>{
+   if(v.srcObject!==stream || error.name!=='NotAllowedError')return;
+   sound=false;
+   sndUI();
+   v.play().catch(()=>{});
+ });
+}
+function sndUI(){
+ $('snd').textContent=sound?'🔇 Silenciar':'🔊 Activar sonido';
+ if(OBS)$('ctl').style.display=sound?'none':'flex';
+ for(const {v} of Object.values(R))v.muted=!sound;
+}
+$('snd').onclick=()=>{
+ sound=!sound;
+ sndUI();
+ for(const {v} of Object.values(R))if(v.srcObject)play(v);
+};
 $('fs').onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(()=>{})};
 async function offer(o){const r=R[o.from];if(!r)return;if(r.pc)try{r.pc.close()}catch(e){}
  const pc=new RTCPeerConnection({iceServers:ICE});r.pc=pc;r.n=o.n;r.cam=o.cam!==false;r.ice=early.filter(e=>e.n===o.n).map(e=>e.ice);early=early.filter(e=>e.n!==o.n);
@@ -200,7 +217,10 @@ function start(){
  setInterval(()=>{hi();status();if(!ended&&S&&seen&&Date.now()-seen>15000)msg('Se cortó la conexión con la partida. Reconectando…')},4000);
  setTimeout(()=>{if(!S&&!ended)msg('Esperando la partida…<br><small>Quien creó la sala tiene que tener el directo activo.</small>')},6000)}
 let ht;function wake(){if(OBS)return;$('ctl').classList.remove('off');clearTimeout(ht);ht=setTimeout(()=>$('ctl').classList.add('off'),4000)}
-if(OBS)$('ctl').style.display='none';else{addEventListener('pointermove',wake);addEventListener('pointerdown',wake);wake()}
+if(OBS){
+ $('st').hidden=true;
+ $('fs').hidden=true;
+}else{addEventListener('pointermove',wake);addEventListener('pointerdown',wake);wake()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)clis.forEach(c=>{if(!c.connected)try{c.reconnect()}catch(e){}})});
 addEventListener('hashchange',()=>location.reload());
 sndUI();camUI();start();
