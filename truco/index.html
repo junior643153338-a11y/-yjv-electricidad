@@ -167,7 +167,7 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
     <button class="mb dark" onclick="show('settings');renderSet()"><span class="ic">⚙️</span><span>Ajustes</span></button>
   </div>
   <div class="wal" id="wal"></div>
-  <div class="ver">Demo v0.8 · Truco Paraguayo</div>
+  <div class="ver">Demo v0.9 · Truco Paraguayo</div>
 </section>
 
 <!-- ONLINE -->
@@ -593,6 +593,14 @@ function liveCtl(o){
 function livePub(){if(NET.mode!=='h'||!LIVE.on||!G||!G.hand)return;clearTimeout(LIVE.pt);LIVE.pt=setTimeout(()=>{if(!G||!G.hand||!LIVE.on)return;const R=x=>x==='p'?'h':x==='c'?'g':x;
  const s={names:{h:S.name||'Anfitrión',g:G.opp.name},score:{h:G.score.p,g:G.score.c},target:G.target,table:{h:G.table.p.map(c=>({n:c.n,s:c.s})),g:G.table.c.map(c=>({n:c.n,s:c.s}))},bz:G.bz.map(R),
   left:{h:G.hand.p.length,g:G.hand.c.length},mano:R(G.mano),turn:G.handOver||G.over?null:R(actor()),truco:G.truco.level,over:!!G.over,win:G.win?R(G.win):null,rival:LIVE.rival,gid:NET.gid};
+ if(s.turn && G.pending){
+   const p=G.pending;
+   s.canto=p.kind==='truco'?TNAME[p.level]:ENAME[p.chain[p.chain.length-1]];
+ }
+ // Enviar una duración evita depender del reloj del espectador.
+ if(s.turn && TM.who===actor()){
+   s.clock={remaining:Math.max(0,TM.end-Date.now()),total:TURN*1000,seq:NET.seq};
+ }
  liveSend({t:'pub',s,v:++LIVE.v})},120)}
 function liveBeat(){if(!LIVE.k)return;if(LIVE.ms)liveSend({t:'cam',on:LIVE.cam});if(NET.mode==='h'&&LIVE.on){livePub();if(LIVE.rival==='wait')netSend({t:'live',x:'ask',key:LIVE.k})}}
 function liveTog(kind){if(!LIVE.ms)return;if(kind==='cam'){LIVE.cam=!LIVE.cam;LIVE.ms.getVideoTracks().forEach(t=>t.enabled=LIVE.cam);liveSend({t:'cam',on:LIVE.cam})}
