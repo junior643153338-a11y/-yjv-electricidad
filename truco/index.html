@@ -150,7 +150,7 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
 .friends .chatbtn,.friends .back{flex:none;width:clamp(32px,9vw,40px);height:clamp(32px,9vw,40px);font-size:17px}
 .friends .back{font-size:26px}
 .friends .callbar{top:calc(67px + env(safe-area-inset-top));flex-wrap:wrap;gap:4px}
-.friends .callbar button{padding:8px}
+.friends .callbar button{padding:8px;flex:1;min-width:0;overflow-wrap:anywhere}
 .friends #bid:not(:empty){display:block;z-index:2;align-self:center;padding:4px 12px;border-radius:20px;background:#131416db;color:#ffda74;font-size:14px;font-weight:800}
 .friends .tsec{font-size:15px}
 .friends .acts{gap:5px;padding:6px;align-content:center}
@@ -181,8 +181,8 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
 .filming .row{gap:3vw}
 .filming .slot{width:min(15vw,9dvh,72px);background:#0002;border:1px dashed #fff5}
 .filming .info{font-weight:700;text-shadow:0 1px 4px #000;padding:3px}
-.filming .livebox.on{display:block;top:calc(121px + env(safe-area-inset-top));right:10px;height:22px;border-radius:8px;background:var(--red)}
-.filming .livebox span{line-height:18px}
+.filming .livebox.on{display:block;top:calc(121px + env(safe-area-inset-top));right:10px;width:46%;max-width:192px;height:auto;border-radius:8px;background:var(--red)}
+.filming .livebox span{position:static;display:block;padding:3px;line-height:13px}
 .filming .ptimer{min-height:18px}
 .filming .ab{border-radius:20px}
 .box{max-height:90dvh;overflow:auto}
@@ -265,7 +265,7 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
     <button id="videoBtn" class="chatbtn" style="display:none" aria-label="Videollamada" onclick="callStart(true)">📹</button><button class="chatbtn" id="liveBtn" onclick="livePanel()" style="display:none" aria-label="Directo">🔴</button><button class="chatbtn" id="callBtn" onclick="callBtn()" style="display:none">📞</button><button class="chatbtn" onclick="toggleChat()">💬<span class="dot" id="chatDot"></span></button>
   </div>
   <div class="callbar" id="callBar"><span id="callTxt"></span><button class="ok" id="callAns" onclick="callAnswer()">Atender</button><button id="cameraB" onclick="toggleCamera()">Apagar cámara</button><button id="muteB" onclick="callMute()">🔇 Silenciar</button><button class="no" id="hangB" onclick="callEnd(true)">Colgar</button></div><audio id="rAudio" autoplay playsinline></audio>
-  <div class="livebox" id="liveBox" onclick="livePanel()"><video id="liveSelf" muted autoplay playsinline></video><span>EN VIVO</span></div>
+  <div class="livebox" id="liveBox" onclick="livePanel()"><video id="liveSelf" muted autoplay playsinline></video><span id="broadcastState">EN VIVO</span></div>
   <div class="opp"><div class="av" id="oAv">🧔🏽</div><div class="ot"><div class="who" id="oName">Rival<small>—</small></div><div style="display:flex;align-items:center;gap:4px"><div class="tbar" id="tbC"><i></i></div><span class="tsec" id="tsC"></span></div><div class="pozo" id="pozo"></div></div><div class="bub" id="bubC"></div></div>
   <div class="ohand" id="oHand"></div>
   <div class="table">
@@ -626,21 +626,22 @@ function videoUI(){
  $('videoBtn').style.display=G?.online && CALL.st==='idle'?'':'none';
  $('cameraB').style.display=video && CALL.st==='live'?'':'none';
  $('cameraB').textContent=video?.getVideoTracks()[0]?.enabled?'Apagar cámara':'Activar cámara';
+ $('muteB').textContent=CALL.muted?'Activar micro':'Silenciar';
+ if(LIVE.ms){
+   $('cameraB').textContent=video?.getVideoTracks()[0]?.enabled?'Apagar video de llamada':'Activar video de llamada';
+   $('muteB').textContent=CALL.muted?'Activar micro de llamada':'Silenciar llamada';
+   $('broadcastState').textContent='EN VIVO · '+(LIVE.cam?'Cámara activa':'Sin cámara')+' · '+(LIVE.mic?'Con audio':'Sin audio');
+ }
  $('callAns').textContent=CALL.video?'Aceptar con cámara':'Atender';
 }
 function toggleCamera(){
  const track=CALL.ms?.getVideoTracks()[0];
  if(track)track.enabled=!track.enabled;
- if(track && !track.enabled && LIVE.cam && LIVE.ms){
-   LIVE.cam=false;
-   LIVE.ms.getVideoTracks().forEach(t=>t.enabled=false);
-   liveSend({t:'cam',on:false});
- }
  videoUI();
 }
 function callUI(){liveUI();const on=!!(G&&G.online),st=CALL.st;$('callBtn').style.display=on?'':'none';$('callBtn').textContent=st==='idle'?'📞':'📵';$('callBar').classList.toggle('on',on&&st!=='idle');if(!on)return;
  $('callTxt').textContent=st==='calling'?'Llamando a '+G.opp.name+'…':st==='ringing'?(CALL.video?'Videollamada de ':'Llamada de ')+G.opp.name:st==='permission'?'Esperando permisos…':st==='connecting'?'Conectando…':'🎙️ En llamada';
- $('callAns').style.display=st==='ringing'?'':'none';$('muteB').style.display=st==='live'?'':'none';$('muteB').textContent=CALL.muted?'🎙️ Activar':'🔇 Silenciar';$('hangB').textContent=st==='ringing'?'Rechazar':'Colgar'}
+ $('callAns').style.display=st==='ringing'?'':'none';$('muteB').style.display=st==='live'?'':'none';$('hangB').textContent=st==='ringing'?'Rechazar':'Colgar'}
 function callBtn(){if(!G||!G.online)return;if(CALL.st==='idle')callStart();else callEnd(true)}
 function mic(){const a=LIVE.ms&&LIVE.ms.getAudioTracks()[0];if(a&&a.readyState==='live'){const t=a.clone();t.enabled=true;return Promise.resolve(new MediaStream([t]))}return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
 function ring(){stopRing();const f=()=>{beep(780,.18,'sine',.15);setTimeout(()=>beep(780,.18,'sine',.15),280)};f();CALL.rg=setInterval(f,1800)}
@@ -714,10 +715,6 @@ function callAnswer(){return connectCall(true,CALL.video)}
 function callEnd(send){if(send&&CALL.st!=='idle')netSend({t:'rtc',id:CALL.id,x:'end'});clearTimeout(CALL.tmo);stopRing();const pc=CALL.pc;CALL.pc=null;if(pc)try{pc.close()}catch(e){}
  if(CALL.ms)CALL.ms.getTracks().forEach(t=>t.stop());Object.assign(CALL,{st:'idle',ms:null,offer:null,ice:[],muted:false,video:false});$('friendVideo').srcObject=null;$('rAudio').srcObject=null;callUI()}
 function callMute(){if(!CALL.ms)return;CALL.muted=!CALL.muted;CALL.ms.getAudioTracks().forEach(t=>t.enabled=!CALL.muted);
- if(CALL.muted && LIVE.ms){
-   LIVE.mic=false;
-   LIVE.ms.getAudioTracks().forEach(t=>t.enabled=false);
- }
  callUI()}
 async function rtcMsg(o){
  if(o.x==='end'){if(o.id===CALL.id&&CALL.st!=='idle'){toastL(CALL.st==='calling'?G.opp.name+' no puede atender':CALL.st==='ringing'?'Llamada perdida':'Llamada terminada',2000);callEnd(false)}return}
@@ -783,7 +780,7 @@ function livePub(){if(NET.mode!=='h'||!LIVE.on||!G||!G.hand)return;clearTimeout(
  liveSend({t:'pub',s,v:++LIVE.v})},120)}
 function liveBeat(){if(!LIVE.k)return;if(LIVE.ms)liveSend({t:'cam',on:LIVE.cam});if(NET.mode==='h'&&LIVE.on){livePub();if(LIVE.rival==='wait')netSend({t:'live',x:'ask',key:LIVE.k})}}
 function liveTog(kind){if(!LIVE.ms)return;if(kind==='cam'){LIVE.cam=!LIVE.cam;LIVE.ms.getVideoTracks().forEach(t=>t.enabled=LIVE.cam);liveSend({t:'cam',on:LIVE.cam})}
- else{LIVE.mic=!LIVE.mic;LIVE.ms.getAudioTracks().forEach(t=>t.enabled=LIVE.mic)}livePanel()}
+ else{LIVE.mic=!LIVE.mic;LIVE.ms.getAudioTracks().forEach(t=>t.enabled=LIVE.mic)}liveUI();livePanel()}
 function liveCopy(){const u=liveURL();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toastL('Enlace copiado')).catch(()=>{const i=$('lUrl');if(i){i.select();document.execCommand('copy');toastL('Enlace copiado')}})}
 const pnlOn=()=>$('ov').classList.contains('on')&&!!$('livePnl');
 function livePanel(){if(!G||!G.online)return;const tg=`<div class="lrow"><button class="mb dark" onclick="liveTog('cam')">📷 ${LIVE.cam?'Apagar cámara':'Encender cámara'}</button><button class="mb dark" onclick="liveTog('mic')">${LIVE.mic?'🔇 Silenciar':'🎙️ Activar micro'}</button></div>`,back=`<button class="mb dark" onclick="closeOv()">Volver a la mesa</button>`;let h;
