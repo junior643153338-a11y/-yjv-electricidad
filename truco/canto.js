@@ -93,7 +93,7 @@ const cantoDemo=(()=>{
    next();
   };
   // Si el envido puede cerrar la partida, resolver antes de jugar otra carta.
-  if(G.score[leader]+stake>=G.target){
+  if(Math.max(G.score.p,G.score.c)+stake>=G.target){
    settle(resume);
   }else{
    dismiss();
