@@ -1,6 +1,6 @@
 // El correo solo se utiliza en el perfil local. Nunca forma parte de un mensaje de sala.
 const profileKey='truco.player.v1';
-let player=JSON.parse(localStorage.getItem(profileKey)||'null');
+player=JSON.parse(localStorage.getItem(profileKey)||'null');
 let installPrompt;
 window.addEventListener('beforeinstallprompt',event=>{
  installPrompt=event;
@@ -41,11 +41,11 @@ function forgetPlayer(){
  if(NET.mode||!confirm('¿Borrar el perfil de este navegador?'))return;
  stopDirectory();
  localStorage.removeItem(profileKey);
+ if(S.guestMatch){delete S.guestMatch.ticket;save()}
  player=null;
  $('onEmail').value='';
  $('onName').value='';
- S.name='Vos';
- save();
+
  renderOnline();
 }
 function profileUI(){
@@ -54,8 +54,7 @@ function profileUI(){
  $('profileError').textContent='';
  if(!player)return;
  drawLobby();
- S.name=player.name;
- save();
+
  $('playerName').textContent=player.name;
  startDirectory();
 }
@@ -228,7 +227,9 @@ function prepareLobby(mode,code){
  sentInvites.clear();
  if(mode==='g'){
   const key='truco.request.'+code;
-  NET.ticket=sessionStorage.getItem(key)||crypto.randomUUID().replaceAll('-','');
+  const match=S.guestMatch;
+  const resume=match?.code===code&&!match.settled&&match.ticket;
+  NET.ticket=resume||sessionStorage.getItem(key)||crypto.randomUUID().replaceAll('-','');
   sessionStorage.setItem(key,NET.ticket);
  }else NET.ticket=null;
  if(directory)announce();
