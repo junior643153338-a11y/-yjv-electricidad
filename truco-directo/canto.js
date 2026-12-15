@@ -93,7 +93,7 @@ const cantoDemo=(()=>{
    next();
   };
   // Si el envido puede cerrar la partida, resolver antes de jugar otra carta.
-  if(G.score[leader]+stake>=G.target){
+  if(Math.max(G.score.p,G.score.c)+stake>=G.target){
    settle(resume);
   }else{
    dismiss();
@@ -113,7 +113,8 @@ const cantoDemo=(()=>{
    const detail=check?
     `<p>${leader==='p'?'La PC reclamó':'Reclamaste'}. ${wrong?'Mal cantado':'Canto correcto'} · ${actual} reales.</p>`:
     '<p>Sin reclamo, vale lo cantado.</p>';
-   const proof=check&&G.handOver?cards(G.orig[leader]):'';
+   const endsGame=G.score[winner]+stake>=G.target;
+   const proof=check&&(G.handOver||endsGame)?cards(G.orig[leader]):'';
    onContinue=()=>{
     delete G.env.claim;
     addPts(winner,stake,'Envido · +'+stake);
