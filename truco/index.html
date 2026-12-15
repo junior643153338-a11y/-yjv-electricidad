@@ -846,7 +846,7 @@ function netMsg(o){
    if(!resume){
     if(S.gs<b){S.gs+=100000;toastL('Te recargamos ₲ 100.000',2000)}
     S.gs-=b;
-    S.guestMatch={gid:o.gid,bet:b,settled:false};
+    S.guestMatch={gid:o.gid,bet:b,settled:false,code:NET.code,ticket:NET.ticket};
     save();wal();
    }
    if(NET.ticket)stopDirectory();

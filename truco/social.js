@@ -41,6 +41,7 @@ function forgetPlayer(){
  if(NET.mode||!confirm('¿Borrar el perfil de este navegador?'))return;
  stopDirectory();
  localStorage.removeItem(profileKey);
+ if(S.guestMatch){delete S.guestMatch.ticket;save()}
  player=null;
  $('onEmail').value='';
  $('onName').value='';
@@ -228,7 +229,9 @@ function prepareLobby(mode,code){
  sentInvites.clear();
  if(mode==='g'){
   const key='truco.request.'+code;
-  NET.ticket=sessionStorage.getItem(key)||crypto.randomUUID().replaceAll('-','');
+  const match=S.guestMatch;
+  const resume=match?.code===code&&!match.settled&&match.ticket;
+  NET.ticket=resume||sessionStorage.getItem(key)||crypto.randomUUID().replaceAll('-','');
   sessionStorage.setItem(key,NET.ticket);
  }else NET.ticket=null;
  if(directory)announce();
