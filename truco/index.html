@@ -265,7 +265,7 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
     <button class="mb dark" onclick="show('settings');renderSet()"><span class="ic">⚙️</span><span>Ajustes</span></button>
   </div>
   <div class="wal" id="wal"></div>
-  <div class="ver">Demo v0.15 · Truco Paraguayo</div>
+  <div class="ver">Demo v0.17 · Truco Paraguayo</div>
 </section>
 
 <!-- ONLINE -->
@@ -462,18 +462,22 @@ function florPicker(){
  <option value="0" ${S.withFlor?'':'selected'}>Sin flor</option>
  <option value="1" ${S.withFlor?'selected':''}>Con flor</option>
  </select></label>`}
+let manualEnvido=new URLSearchParams(location.search).has('rapida');
 function bet(i,q){const o=RIVALS[i];if(BET>S.gs)BET=0;
  overlay(`<div style="font-size:44px">${o.av}</div><h3>¿Cuánto apostás?</h3><p>Contra ${esc(o.name)}<br>Tu saldo: <b>${gs(S.gs)}</b></p>
  ${florPicker()}
+ ${q?`<label class="flor-option">Cantar puntos por voz o teclado
+ <input type="checkbox" ${manualEnvido?'checked':''} onchange="manualEnvido=this.checked;bet(${i},true)"></label>
+ ${manualEnvido?'<small>Podés cantar mal. Si nadie reclama, vale lo cantado. La PC acepta el primer envido simple para probar.</small>':''}`:''}
  <div class="bets">${BETS.map(b=>`<button class="${b===BET?'sel':''}" ${b>S.gs?'disabled':''} onclick="BET=${b};bet(${i},${!!q})">${b?gs(b):'Sin apuesta'}</button>`).join('')}</div>
  ${S.gs<5000?'<button class="mb dark" onclick="S.gs+=100000;save();wal();bet('+i+','+!!q+')">Recargar ₲ 100.000 gratis</button>':''}
  <p><small>Si ganás, cobrás el doble. Plata de juego, sin valor real.</small></p>
- <button class="mb" onclick="closeOv();S.gs-=BET;save();wal();startGame(${i},${!!q},BET)">Jugar</button><button class="mb dark" onclick="closeOv()">Cancelar</button>`)}
+ <button class="mb" onclick="closeOv();S.gs-=BET;save();wal();startGame(${i},${!!q},BET,null,${!!q}&&manualEnvido)">Jugar</button><button class="mb dark" onclick="closeOv()">Cancelar</button>`)}
 let player;
 function tableName(){
  return G?.online&&player?player.name:S.name||'Vos';
 }
-function startGame(i,q,b=0,o){resetHands();clearT();closeOv();const opp=o||RIVALS[i];$('pozo').textContent=b?'En juego: '+gs(b*2):'';G={opp,withFlor:o?!!NET.withFlor:S.withFlor,quick:!!q,bet:b,online:o?o.net:null,target:S.target,score:{p:0,c:0},mano:Math.random()<.5?'p':'c',over:false};
+function startGame(i,q,b=0,o,manual=false){resetHands();clearT();closeOv();const opp=o||RIVALS[i];$('pozo').textContent=b?'En juego: '+gs(b*2):'';G={opp,manual,withFlor:o?!!NET.withFlor:S.withFlor,quick:!!q,bet:b,online:o?o.net:null,target:S.target,score:{p:0,c:0},mano:Math.random()<.5?'p':'c',over:false};
  $('oAv').textContent=opp.av;$('oName').innerHTML=`${esc(opp.name)}<small>${o?'Online':opp.city+' · '+'★'.repeat(opp.diff+1)}</small>`;$('lblP').textContent=tableName().toUpperCase();$('lblC').textContent=opp.name.toUpperCase();$('clog').innerHTML='';closeChat();
  show('game');callUI();if(!o)later(()=>say('c',opp.lines[0]),300);if(!o||o.net==='h')later(newHand,900)}
 function newHand(){
@@ -545,6 +549,11 @@ function respond(w,yes){if(G.online==='g'){netAct({a:'resp',yes:!!yes});return}
  G.resolving=true;G.env.done=true;const ch=P.chain;G.pending=null;
  if(!yes){say(w,'No quiero');const pts=Math.max(1,ch.slice(0,-1).reduce((s,x)=>s+(EV[x]||0),0));render();later(()=>{addPts(P.by,pts,`${pts} por el envido`);if(!G.over){G.resolving=false;G.pending=G.susp;G.susp=null;next()}},1000);return}
  say(w,'¡Quiero!');const pts=ch.includes('falta')?G.target-Math.max(G.score.p,G.score.c):ch.reduce((s,x)=>s+EV[x],0);
+ if(G.manual){
+  render();
+  cantoDemo.promptPoints(pts);
+  return;
+ }
  const ep=envOf(G.orig.p),ec=envOf(G.orig.c);const m=G.mano,o=other(m);const em=m==='p'?ep:ec,eo=m==='p'?ec:ep;const win=eo>em?o:m;
  render();
  later(()=>say(m,`Tengo ${em}`),900);
@@ -614,6 +623,10 @@ function addPts(w,n,msg){
 }
 function endHand(w,pts,why){
  stopTimer();
+ if(G.env.claim){
+  cantoDemo.settle(()=>endHand(w,pts,why));
+  return;
+ }
  const name=w==='p'?tableName():G.opp.name;
  addPts(w,pts,`${name} +${pts}${why==='mazo'?' (al mazo)':why==='noquiero'?' (no quiso)':''}`);
  if(G.over)return;
@@ -645,6 +658,10 @@ function cpuAct(){if(!G||G.handOver||G.over||actor()!=='c')return;const D=G.opp.
   if(P.bid==='plain'&&strength>=30)return callFlor('c','envido');
   return respond('c',P.bid==='plain'||strength>=(P.bid==='resto'?29:26))}
  if(P&&P.kind==='envido'){const ch=P.chain,rs=envRaises(ch);
+  if(G.manual&&!G.triedSimple&&ch.length===1&&ch[0]==='envido'){
+   G.triedSimple=true;
+   return respond('c',true);
+  }
   if(e>=31&&rs.includes('real')&&Math.random()<.6)return callEnv('c','real');
   if(e>=32&&rs.includes('falta')&&Math.random()<.4)return callEnv('c','falta');
   const need=24.5+ch.length*1.5+(ch.includes('falta')?3:0)-(G.mano==='c'?1:0);
@@ -688,7 +705,7 @@ function render(){if(!G)return;
  const T=G.truco.level>1?` · Truco: <b>${G.truco.level} pts</b>`:'';
  const flor=G.withFlor?florOf(G.orig.p):null;
  const value=flor===null?'Envido '+envOf(G.orig.p):'Flor '+flor;
- $('info').innerHTML=`${florLabel(G.withFlor)} · <b>${value}</b> · Mano: <b>${G.mano==='p'?'vos':esc(G.opp.name)}</b>${T}`;
+ $('info').innerHTML=`${florLabel(G.withFlor)} · <b>${G.env.claim?'Cantaste '+G.env.claim.p+' · PC '+G.env.claim.c:value}</b> · Mano: <b>${G.mano==='p'?'vos':esc(G.opp.name)}</b>${T}`;
  let a='';
  if(G.resolving&&!G.over)a='<div class="wait">Resolviendo envido…</div>';
  else if(G.handOver||G.over){
@@ -1190,6 +1207,6 @@ if(new URLSearchParams(location.search).has('practica')){
 if(window.speechSynthesis)speechSynthesis.getVoices();
 </script>
 <script src="social.js?v=14.1"></script>
-<script src="canto.js?v=16.1"></script>
+<script src="canto.js?v=17"></script>
 </body>
 </html>
