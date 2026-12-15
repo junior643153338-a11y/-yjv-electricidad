@@ -201,6 +201,10 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
 .practice #practiceRival{display:grid;place-items:center;position:absolute;right:3%;top:26%;width:min(27vw,18dvh,150px);aspect-ratio:3/4;background:#161c2ac9;border-radius:14px;border:1px solid #ffffff80;font-size:min(14vw,9dvh);z-index:1}
 .practice #practiceRival small{font-size:12px;font-weight:700}
 .practice .opp{margin-top:4px}
+#handsBtn{align-self:center;z-index:2;font-size:13px;font-weight:800;padding:7px 14px;border-radius:18px;color:#fff;background:#111b;border:1px solid #fff6}
+#handsBtn.sharing{background:#b31237}
+.hand-options{padding:10px;background:#0003;border-radius:12px;margin-bottom:12px}
+.hand-options p{font-size:13px}
 </style>
 </head>
 <body>
@@ -228,7 +232,7 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
     <button class="mb dark" onclick="show('settings');renderSet()"><span class="ic">⚙️</span><span>Ajustes</span></button>
   </div>
   <div class="wal" id="wal"></div>
-  <div class="ver">Demo v0.10 · Truco Paraguayo</div>
+  <div class="ver">Demo v0.11 · Truco Paraguayo</div>
 </section>
 
 <!-- ONLINE -->
@@ -274,6 +278,7 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
     <div class="mid"><div class="toast" id="toast"></div></div>
     <div class="bub" id="bubP"></div>
   </div>
+  <button id="handsBtn" hidden onclick="handShare.mine?chooseHands():livePanel()"></button>
   <div id="bid"></div>
   <div class="info" id="info"></div>
   <div class="ptimer"><div class="tbar" id="tbP"><i></i></div><span class="tsec" id="tsP"></span></div>
@@ -398,10 +403,10 @@ function bet(i,q){const o=RIVALS[i];if(BET>S.gs)BET=0;
  ${S.gs<5000?'<button class="mb dark" onclick="S.gs+=100000;save();wal();bet('+i+','+!!q+')">Recargar ₲ 100.000 gratis</button>':''}
  <p><small>Si ganás, cobrás el doble. Plata de juego, sin valor real.</small></p>
  <button class="mb" onclick="closeOv();S.gs-=BET;save();wal();startGame(${i},${!!q},BET)">Jugar</button><button class="mb dark" onclick="closeOv()">Cancelar</button>`)}
-function startGame(i,q,b=0,o){clearT();closeOv();const opp=o||RIVALS[i];$('pozo').textContent=b?'En juego: '+gs(b*2):'';G={opp,quick:!!q,bet:b,online:o?o.net:null,target:S.target,score:{p:0,c:0},mano:Math.random()<.5?'p':'c',over:false};
+function startGame(i,q,b=0,o){resetHands();clearT();closeOv();const opp=o||RIVALS[i];$('pozo').textContent=b?'En juego: '+gs(b*2):'';G={opp,quick:!!q,bet:b,online:o?o.net:null,target:S.target,score:{p:0,c:0},mano:Math.random()<.5?'p':'c',over:false};
  $('oAv').textContent=opp.av;$('oName').innerHTML=`${opp.name}<small>${o?'Online':opp.city+' · '+'★'.repeat(opp.diff+1)}</small>`;$('lblP').textContent=(S.name||'Vos').toUpperCase();$('lblC').textContent=opp.name.toUpperCase();$('clog').innerHTML='';closeChat();
  show('game');callUI();if(!o)later(()=>say('c',opp.lines[0]),300);if(!o||o.net==='h')later(newHand,900)}
-function newHand(){const d=shuffle(DECK);G.hand={p:d.slice(0,3).sort((a,b)=>power(b)-power(a)),c:d.slice(3,6)};G.orig={p:G.hand.p.slice(),c:G.hand.c.slice()};
+function newHand(){G.deal=(G.deal||0)+1;const d=shuffle(DECK);G.hand={p:d.slice(0,3).sort((a,b)=>power(b)-power(a)),c:d.slice(3,6)};G.orig={p:G.hand.p.slice(),c:G.hand.c.slice()};
  G.table={p:[],c:[]};G.bz=[];G.truco={level:1,lastBy:null};G.env={done:false};G.pending=null;G.susp=null;G.turn=G.mano;G.handOver=false;G.busy=false;
  toast(G.mano==='p'?'Sos mano':`${G.opp.name} es mano`,1100,G.mano==='c'?'Sos mano':`${S.name||'Vos'} es mano`);beep(660,.05);next()}
 function actor(){return G.pending?other(G.pending.by):G.turn}
@@ -570,7 +575,7 @@ function sendStart(){netSend({t:'start',name:S.name,bet:G.bet,target:G.target,gi
 function hostStart(name){const b=Math.min(NET.bet,S.gs);S.gs-=b;save();wal();NET.gid=Date.now();NET.seq=0;startGame(0,true,b,netOpp(name,'h'));sendStart()}
 function netAct(o){if(!G||G.busy)return;G.busy=true;G.busyAt=Date.now();stopTimer();render();NET.last=Object.assign({t:'act',q:G.seq},o);netSend(Object.assign({},NET.last))}
 function mirror(){const sw=x=>({p:x.c,c:x.p});return{score:sw(G.score),hand:{p:G.hand.c,c:G.hand.p.map(()=>0)},orig:{p:G.orig.c,c:[]},table:sw(G.table),bz:G.bz.map(SW),truco:{level:G.truco.level,lastBy:SW(G.truco.lastBy)},env:G.env,
- pending:G.pending&&Object.assign({},G.pending,{by:SW(G.pending.by)}),turn:SW(G.turn),mano:SW(G.mano),handOver:G.handOver,over:G.over,win:G.win?SW(G.win):null,seq:NET.seq,gid:NET.gid}}
+ pending:G.pending&&Object.assign({},G.pending,{by:SW(G.pending.by)}),turn:SW(G.turn),mano:SW(G.mano),handOver:G.handOver,over:G.over,win:G.win?SW(G.win):null,seq:NET.seq,gid:NET.gid,deal:G.deal}}
 function netMsg(o){
  if(o.t==='rtc'&&G&&G.online){rtcMsg(o);return}
  if(o.t==='live'&&G&&G.online){liveCtl(o);return}
@@ -586,7 +591,7 @@ function netMsg(o){
     if(first)livePub();
     return;
   }
-  if(o.t==='join'){if(!G||!G.online)hostStart(o.name);else if(G.online==='h'&&o.name===G.opp.name)sendStart();return}
+  if(o.t==='join'){if(!G||!G.online){NET.peer=o.sid;hostStart(o.name)}else if(G.online==='h'&&o.name===G.opp.name)sendStart();return}
   if(o.t==='sync'){if(G&&G.online==='h'&&G.hand)render();return}
   if(o.t!=='act'||!G||G.online!=='h'||!G.hand)return;
   if(G.handOver||G.over||actor()!=='c'||o.q!==NET.seq){render();return}
@@ -599,9 +604,11 @@ function netMsg(o){
   else render();return}
  if(NET.mode==='g'){
   if(o.t==='start'){if(G&&G.online==='g'&&G.gid===o.gid)return;clearInterval(NET.join);NET.join=null;let b=o.bet||0;if(S.gs<b){S.gs+=100000;toastL('Te recargamos ₲ 100.000',2000)}S.gs-=b;save();wal();
-   startGame(0,true,b,netOpp(o.name,'g'));Object.assign(G,{target:o.target||15,gid:o.gid,v:0});return}
+   NET.peer=o.sid;startGame(0,true,b,netOpp(o.name,'g'));Object.assign(G,{target:o.target||15,gid:o.gid,v:0});return}
   if(!G||G.online!=='g')return;
-  if(o.t==='st'){if(o.s.gid!==G.gid||o.v<G.v)return;G.v=o.v;const prev=G.seq;Object.assign(G,o.s);G.busy=false;NET.last=null;render();
+  if(o.t==='st'){if(o.s.gid!==G.gid||o.v<G.v)return;G.v=o.v;const prev=G.seq,prevDeal=G.deal;Object.assign(G,o.s);
+   if(G.deal!==prevDeal && handShare.mine)sendHandChoice();
+   G.busy=false;NET.last=null;render();
    if(o.s.seq!==prev){if(!G.handOver&&!G.over)startTimer(actor());else stopTimer()}
    if(o.s.seq!==prev && TM.who==='p')guestHeartbeat();
    if(G.over&&G.win&&!G.shown)later(()=>{if(G&&!G.shown)gameOver(G.win)},1700)}
@@ -727,7 +734,7 @@ async function rtcMsg(o){
 // ---------- directo ----------
 const LIVE={on:false,k:null,ms:null,cam:true,mic:true,ans:null,rival:'off',peers:new Map(),early:[],v:0};
 const liveTopic=x=>`trucopy/${NET.code}/live/${LIVE.k}/${x}`;
-const liveURL=()=>new URL('directo.html?v=10',location.href).href.split('#')[0]+`#sala=${NET.code}&k=${LIVE.k}`;
+const liveURL=()=>new URL('directo.html?v=11',location.href).href.split('#')[0]+`#sala=${NET.code}&k=${LIVE.k}`;
 function liveSend(o){if(!LIVE.k||!NET.mode)return;o.sid=NET.sid;o.k=++NET.out;o.from=NET.mode;const m=JSON.stringify(o),tp=liveTopic('v');NET.clis.forEach(c=>{if(c.connected)c.publish(tp,m)})}
 function liveSub(on){if(!LIVE.k)return;const tp=liveTopic('p');NET.clis.forEach(c=>{try{on?c.subscribe(tp):c.unsubscribe(tp)}catch(e){}})}
 async function liveMedia(){const video={facingMode:'user',width:{ideal:720},height:{ideal:1280},frameRate:{ideal:24,max:30}};
@@ -738,6 +745,7 @@ async function liveMedia(){const video={facingMode:'user',width:{ideal:720},heig
  const ms=await navigator.mediaDevices.getUserMedia(useCall?{video}:{video,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
  if(useCall){ms.addTrack(ca.clone())}return ms}
 function liveUI(){
+ handUI();
  if(LIVE.ms){
    LIVE.cam=!!LIVE.ms.getVideoTracks()[0]?.enabled;
    LIVE.mic=!!LIVE.ms.getAudioTracks()[0]?.enabled;
@@ -745,7 +753,7 @@ function liveUI(){
  videoUI();const on=!!(G&&G.online);$('liveBtn').style.display=on?'':'none';$('liveBtn').classList.toggle('live',!!LIVE.ms);
  $('liveBox').classList.toggle('on',on&&!!LIVE.ms);const v=$('liveSelf');if(v.srcObject!==LIVE.ms){v.srcObject=LIVE.ms;if(LIVE.ms)v.play().catch(()=>{})}}
 function liveDrop(){LIVE.peers.forEach(P=>{try{P.pc.close()}catch(e){}});LIVE.peers.clear();LIVE.early=[];if(LIVE.ms)LIVE.ms.getTracks().forEach(t=>t.stop());LIVE.ms=null;LIVE.cam=LIVE.mic=true}
-function liveStop(send){if(!LIVE.k)return;if(send&&NET.mode==='h'){netSend({t:'live',x:'end',key:LIVE.k});liveSend({t:'end'})}else if(send&&LIVE.ans==='yes'){netSend({t:'live',x:'no'});liveSend({t:'cam',on:false})}
+function liveStop(send){if(!LIVE.k)return;resetHands();if(send&&NET.mode==='h'){netSend({t:'live',x:'end',key:LIVE.k});liveSend({t:'end'})}else if(send&&LIVE.ans==='yes'){netSend({t:'live',x:'no'});liveSend({t:'cam',on:false})}
  liveSub(false);liveDrop();clearTimeout(LIVE.pt);Object.assign(LIVE,{on:false,k:null,ans:null,rival:'off'});if(pnlOn())closeOv();if(G)liveUI()}
 async function liveStart(){if(!G||G.online!=='h'||LIVE.ms||LIVE.busy)return;
  const game=G;
@@ -760,16 +768,70 @@ async function liveAccept(){const k=LIVE.k;if(!k||LIVE.ms||LIVE.busy)return;LIVE
  try{ms=await liveMedia()}catch(e){LIVE.busy=false;if(LIVE.k===k){toastL('No se pudo usar la cámara',2500);liveDecline()}return}
  LIVE.busy=false;if(LIVE.k!==k||LIVE.ms){ms.getTracks().forEach(t=>t.stop());return}LIVE.ms=ms;LIVE.ans='yes';liveSub(true);liveUI();netSend({t:'live',x:'yes'});liveSend({t:'cam',on:LIVE.cam});toastL('Tu cámara está en el directo',2000)}
 function liveDecline(){if(!LIVE.k)return;const was=LIVE.ans==='yes';LIVE.ans='no';liveSub(false);liveDrop();liveUI();netSend({t:'live',x:'no'});if(was)liveSend({t:'cam',on:false});if(pnlOn())livePanel()}
+// Permisos del visor únicamente. La mesa del invitado sigue recibiendo mirror().
+let handShare;
+function resetHands(){
+ handShare={mine:false,other:false,last:0,seen:0,deal:null};
+ $('handsBtn').hidden=true;
+}
+function handGameId(){return NET.mode==='h'?NET.gid:G.gid}
+function sendHandChoice(){
+ if(!LIVE.on || !LIVE.k || !G?.online || G.over)return;
+ netSend({t:'live',x:'cards',key:LIVE.k,gid:handGameId(),deal:G.deal,allow:handShare.mine});
+}
+function bothShare(){
+ return handShare.mine && handShare.other && Date.now()-handShare.seen<9000 &&
+   handShare.deal===G.deal && !!G.deal && !G.over;
+}
+function handUI(){
+ const btn=$('handsBtn');
+ btn.hidden=!LIVE.on || !G?.online || G.over;
+ if(btn.hidden)return;
+ const visible=bothShare();
+ btn.classList.toggle('sharing',visible);
+ btn.textContent=visible?'Ambas manos en vivo · Ocultar':
+   handShare.mine?'Permiso dado · Retirar':handShare.other?'Tu rival propone mostrar las manos':'Mostrar manos en vivo';
+ const control=$('handChoice');
+ if(control)control.textContent=handShare.mine?'Retirar mi permiso':'Acepto mostrar mi mano en vivo';
+}
+function chooseHands(){
+ if(!LIVE.on || !G?.online || G.over)return;
+ handShare.mine=!handShare.mine;
+ sendHandChoice();
+ livePub();
+ handUI();
+ closeOv();
+}
+function handOptions(){
+ return `<div class="hand-options">
+   <b>Cartas del Directo</b>
+   <p>Si ambos aceptan, cualquiera con el visor podrá ver las dos manos desde el reparto hasta el final de esta partida, incluso el rival si abre el visor.</p>
+   <button class="mb" id="handChoice" onclick="chooseHands()"></button>
+ </div>`;
+}
+function receiveHandChoice(o){
+ if(!LIVE.on || o.key!==LIVE.k || o.gid!==handGameId() || !NET.peer || o.sid!==NET.peer ||
+    !Number.isSafeInteger(o.k) || o.k<=handShare.last || typeof o.allow!=='boolean')return;
+ const changed=o.allow!==handShare.other || o.deal!==handShare.deal || Date.now()-handShare.seen>=9000;
+ Object.assign(handShare,{other:o.allow,last:o.k,deal:o.deal,seen:Date.now()});
+ if(changed)livePub();
+ handUI();
+}
 function liveCtl(o){
+ if(o.x==='cards'){receiveHandChoice(o);return}
  if(NET.mode==='g'){
   if(o.x==='ask'){if(LIVE.k===o.key){if(LIVE.ans)netSend({t:'live',x:LIVE.ans});return}
    liveStop(false);LIVE.k=o.key;LIVE.on=true;liveUI();
-   overlay(`<h3>🔴 Directo</h3><p><b>${esc(G.opp.name)}</b> quiere retransmitir la partida.<br>¿Mostrás tu cámara y tu voz?</p><p><small>Tus cartas no se muestran. Podés dejar de mostrarte cuando quieras.</small></p><button class="mb" onclick="closeOv();liveAccept()">📷 Sí, mostrar mi cámara</button><button class="mb dark" onclick="closeOv();liveDecline()">No, gracias</button>`)}
+   overlay(`<h3>🔴 Directo</h3><p><b>${esc(G.opp.name)}</b> quiere retransmitir la partida.<br>¿Mostrás tu cámara y tu voz?</p><p><small>El permiso para mostrar cartas se elige aparte en la mesa.</small></p><button class="mb" onclick="closeOv();liveAccept()">📷 Sí, mostrar mi cámara</button><button class="mb dark" onclick="closeOv();liveDecline()">No, gracias</button>`)}
   else if(o.x==='end'&&o.key===LIVE.k){liveStop(false);toastL('Terminó el directo',2000)}return}
  if(NET.mode==='h'&&LIVE.on&&(o.x==='yes'||o.x==='no')){const r=o.x==='yes'?'on':'off';if(r!==LIVE.rival){LIVE.rival=r;toastL(G.opp.name+(r==='on'?' se sumó al directo':' no muestra su cámara'),2200);livePub();if(pnlOn())livePanel()}}}
 function livePub(){if(NET.mode!=='h'||!LIVE.on||!G||!G.hand)return;clearTimeout(LIVE.pt);LIVE.pt=setTimeout(()=>{if(!G||!G.hand||!LIVE.on)return;const R=x=>x==='p'?'h':x==='c'?'g':x;
  const s={names:{h:S.name||'Anfitrión',g:G.opp.name},score:{h:G.score.p,g:G.score.c},target:G.target,table:{h:G.table.p.map(c=>({n:c.n,s:c.s})),g:G.table.c.map(c=>({n:c.n,s:c.s}))},bz:G.bz.map(R),
   left:{h:G.hand.p.length,g:G.hand.c.length},mano:R(G.mano),turn:G.handOver||G.over?null:R(actor()),truco:G.truco.level,over:!!G.over,win:G.win?R(G.win):null,rival:LIVE.rival,gid:NET.gid};
+ if(bothShare()){
+   const publicCard=({n,s})=>({n,s});
+   s.hands={h:G.hand.p.map(publicCard),g:G.hand.c.map(publicCard)};
+ }
  if(s.turn && G.pending)s.canto=pendingName();
  // Enviar una duración evita depender del reloj del espectador.
  if(s.turn && TM.who===actor()){
@@ -778,7 +840,7 @@ function livePub(){if(NET.mode!=='h'||!LIVE.on||!G||!G.hand)return;clearTimeout(
    s.clock={remaining:Math.max(0,G.guestClock.end-Date.now()),total:TURN*1000,seq:NET.seq};
  }
  liveSend({t:'pub',s,v:++LIVE.v})},120)}
-function liveBeat(){if(!LIVE.k)return;if(LIVE.ms)liveSend({t:'cam',on:LIVE.cam});if(NET.mode==='h'&&LIVE.on){livePub();if(LIVE.rival==='wait')netSend({t:'live',x:'ask',key:LIVE.k})}}
+function liveBeat(){if(!LIVE.k)return;sendHandChoice();handUI();if(LIVE.ms)liveSend({t:'cam',on:LIVE.cam});if(NET.mode==='h'&&LIVE.on){livePub();if(LIVE.rival==='wait')netSend({t:'live',x:'ask',key:LIVE.k})}}
 function liveTog(kind){if(!LIVE.ms)return;if(kind==='cam'){LIVE.cam=!LIVE.cam;LIVE.ms.getVideoTracks().forEach(t=>t.enabled=LIVE.cam);liveSend({t:'cam',on:LIVE.cam})}
  else{LIVE.mic=!LIVE.mic;LIVE.ms.getAudioTracks().forEach(t=>t.enabled=LIVE.mic)}liveUI();livePanel()}
 async function liveCopy(studio=false){
@@ -800,7 +862,7 @@ async function liveCopy(studio=false){
 }
 const pnlOn=()=>$('ov').classList.contains('on')&&!!$('livePnl');
 function livePanel(){if(!G||!G.online)return;const tg=`<div class="lrow"><button class="mb dark" onclick="liveTog('cam')">📷 ${LIVE.cam?'Apagar cámara':'Encender cámara'}</button><button class="mb dark" onclick="liveTog('mic')">${LIVE.mic?'🔇 Silenciar':'🎙️ Activar micro'}</button></div>`,back=`<button class="mb dark" onclick="closeOv()">Volver a la mesa</button>`;let h;
- if(G.online==='h'&&!LIVE.ms)h=`<h3>🔴 Modo Directo</h3><p>Retransmití la partida en vertical: tu cámara en grande, la de ${esc(G.opp.name)} en pequeño, el marcador y las cartas ya jugadas. Las manos no se muestran.</p><p><small>${esc(G.opp.name)} elige si muestra su cámara. La vista se abre en otro dispositivo: PC con OBS, tablet o un segundo celular.</small></p><button class="mb" onclick="liveStart()">📷 Activar cámara y preparar vista</button><button class="mb dark" onclick="closeOv()">Cancelar</button>`;
+ if(G.online==='h'&&!LIVE.ms)h=`<h3>🔴 Modo Directo</h3><p>Retransmití la partida en vertical: tu cámara en grande, la de ${esc(G.opp.name)} en pequeño, el marcador y las cartas ya jugadas. Las manos se muestran solo si ambos lo autorizan después.</p><p><small>${esc(G.opp.name)} elige si muestra su cámara. La vista se abre en otro dispositivo: PC con OBS, tablet o un segundo celular.</small></p><button class="mb" onclick="liveStart()">📷 Activar cámara y preparar vista</button><button class="mb dark" onclick="closeOv()">Cancelar</button>`;
  else if(G.online==='h'){const u=liveURL(),rv={wait:'esperando su permiso…',on:'muestra su cámara ✅',off:'sin cámara'}[LIVE.rival];
   h=`<h3>🔴 En directo</h3><p><small>${esc(G.opp.name)}: <b>${rv}</b></small></p>
   <button class="mb" onclick="liveCopy(true)">Copiar fuente para TikTok LIVE</button>
@@ -810,9 +872,10 @@ function livePanel(){if(!G||!G.online)return;const tg=`<div class="lrow"><button
   <div class="lrow"><button class="mb dark" onclick="liveCopy()">Copiar visor</button><a class="mb dark" target="_blank" href="${esc(u)}">Abrir vista</a></div>
   ${tg}<button class="mb dark" style="border-color:var(--red)" onclick="liveStop(true);toastL('Directo terminado')">⏹ Terminar directo</button>${back}`}
  else if(!LIVE.k){toastL('El directo lo inicia quien creó la sala',2200);return}
- else if(LIVE.ms)h=`<h3>🔴 En directo</h3><p>Tu cámara y tu voz se ven en el directo de ${esc(G.opp.name)}. Tus cartas no se muestran.</p>${tg}<button class="mb dark" style="border-color:var(--red)" onclick="liveDecline()">Dejar de mostrarme</button>${back}`;
+ else if(LIVE.ms)h=`<h3>🔴 En directo</h3><p>Tu cámara y tu voz se ven en el directo de ${esc(G.opp.name)}. El permiso para las cartas se elige aparte.</p>${tg}<button class="mb dark" style="border-color:var(--red)" onclick="liveDecline()">Dejar de mostrarme</button>${back}`;
  else h=`<h3>🔴 Directo</h3><p>${esc(G.opp.name)} está retransmitiendo la partida. Tu cámara no se muestra.</p><button class="mb" onclick="closeOv();liveAccept()">📷 Mostrar mi cámara</button>${back}`;
- overlay(`<div id="livePnl">${h}</div>`)}
+ overlay(`<div id="livePnl">${LIVE.on && !G.over?handOptions():''}${h}</div>`);
+ handUI()}
 function livePeer(vid){const old=LIVE.peers.get(vid);if(old)try{old.pc.close()}catch(e){}
  if(!old&&LIVE.peers.size>=3){const [id,P0]=LIVE.peers.entries().next().value;try{P0.pc.close()}catch(e){}LIVE.peers.delete(id)}
  const pc=new RTCPeerConnection({iceServers:ICE}),P={pc,n:Date.now()+'-'+Math.random().toString(36).slice(2,6),at:Date.now(),ice:[]};LIVE.peers.set(vid,P);
