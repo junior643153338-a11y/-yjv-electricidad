@@ -222,6 +222,14 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
 #finalCards{display:grid;justify-items:center;gap:6px}
 #finalCards img{display:inline-block;width:min(15vw,62px);margin:0 3px}
 .reveal-note{font-size:13px;font-weight:bold;text-align:center;color:#ffe78c}
+#online [hidden]{display:none!important}
+#profileForm label{display:block;margin:12px 0;font-weight:700}
+#profileForm input{display:block;width:100%;border:1px solid #94784e;border-radius:10px;padding:12px;font-size:16px;margin-top:4px}
+#profileError{color:#ffb19a}
+#online small,#installHelp{display:block;line-height:1.45;margin:8px 0}
+.player-line{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:10px 0;overflow-wrap:anywhere}
+.player-line b{flex:1}
+.player-line .ab{flex:none;font-size:13px;padding:9px}
 </style>
 </head>
 <body>
@@ -249,18 +257,38 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
     <button class="mb dark" onclick="show('settings');renderSet()"><span class="ic">⚙️</span><span>Ajustes</span></button>
   </div>
   <div class="wal" id="wal"></div>
-  <div class="ver">Demo v0.13 · Truco Paraguayo</div>
+  <div class="ver">Demo v0.14 · Truco Paraguayo</div>
 </section>
 
 <!-- ONLINE -->
 <section id="online" class="screen">
-  <div class="hdr wood"><button class="back" onclick="netLeave();show('menu')">‹</button><h2>Online con amigos</h2></div>
+  <div class="hdr wood"><button class="back" onclick="cancelRoom();stopDirectory();$('welcome').hidden=true;show('menu')">‹</button><h2>Online con amigos</h2></div>
   <div class="flag"></div>
   <div class="scroll">
-    <div class="set"><span>Tu nombre</span><input type="text" id="onName" maxlength="14" placeholder="Tu nombre" oninput="S.name=this.value.trim()||'Vos';save()"></div>
-    <div class="card2"><h4>Crear sala</h4><div id="roomFlor"></div><small>Apuesta (fichas en guaraníes)</small><div class="bets" id="onBets"></div><button class="mb" onclick="hostRoom()">Crear sala</button></div>
-    <div class="card2"><h4>Unirme a una sala</h4><input id="onCode" inputmode="numeric" maxlength="6" placeholder="Código"><button class="mb" onclick="joinRoom()">Unirme</button></div>
-    <div id="onSt" class="onst"></div>
+    <div class="card2" id="welcome" hidden>
+      <h4>Te invitaron a jugar</h4>
+      <p id="inviteRoom"></p>
+      <button class="mb dark" onclick="installGame()">Instalar Truco Paraguayo</button>
+      <p id="installHelp" hidden>En iPhone, abrí este enlace en Safari y tocá Compartir → Añadir a pantalla de inicio. En Android, abrí el menú de Chrome y elegí Instalar aplicación. Guardá el código para entrar desde el icono.</p>
+      <small>También podés jugar desde el navegador.</small>
+    </div>
+    <form id="profileForm" class="card2" onsubmit="registerPlayer(event)">
+      <h4>Registrate para jugar online</h4>
+      <label>Nombre de jugador<input id="onName" autocomplete="nickname" maxlength="14" placeholder="Tu nombre" required></label>
+      <label>Correo electrónico<input id="onEmail" type="email" maxlength="254" autocomplete="email" placeholder="tu@correo.com" required></label>
+      <small>Perfil de prueba guardado en este dispositivo. Tu nombre será visible para los jugadores conectados. Tu correo queda en este navegador.</small>
+      <p role="alert" id="profileError"></p>
+      <button class="mb">Registrarme</button>
+    </form>
+    <div id="club" hidden>
+      <div class="player-line"><b id="playerName"></b><button class="ab mz" id="forgetPlayer" onclick="forgetPlayer()">Borrar perfil</button></div>
+      <div id="onSt" class="onst" role="status"></div>
+      <button class="mb dark" id="cancelRoom" hidden onclick="cancelRoom()">Cancelar</button>
+      <div id="requests" class="card2" hidden></div>
+      <div id="joinBox" class="card2"><h4>Solicitar partida</h4><input id="onCode" inputmode="numeric" maxlength="6" placeholder="Código de sala" aria-label="Código de sala"><button class="mb" onclick="joinRoom()">Solicitar jugar</button></div>
+      <div id="roomOptions" class="card2"><h4>Crear sala</h4><div id="roomFlor"></div><small>Apuesta (fichas en guaraníes)</small><div class="bets" id="onBets"></div><button class="mb" onclick="hostRoom()">Crear sala</button></div>
+      <div id="players" class="card2" hidden></div>
+    </div>
   </div>
 </section>
 
@@ -434,7 +462,7 @@ function bet(i,q){const o=RIVALS[i];if(BET>S.gs)BET=0;
  <p><small>Si ganás, cobrás el doble. Plata de juego, sin valor real.</small></p>
  <button class="mb" onclick="closeOv();S.gs-=BET;save();wal();startGame(${i},${!!q},BET)">Jugar</button><button class="mb dark" onclick="closeOv()">Cancelar</button>`)}
 function startGame(i,q,b=0,o){resetHands();clearT();closeOv();const opp=o||RIVALS[i];$('pozo').textContent=b?'En juego: '+gs(b*2):'';G={opp,withFlor:o?!!NET.withFlor:S.withFlor,quick:!!q,bet:b,online:o?o.net:null,target:S.target,score:{p:0,c:0},mano:Math.random()<.5?'p':'c',over:false};
- $('oAv').textContent=opp.av;$('oName').innerHTML=`${opp.name}<small>${o?'Online':opp.city+' · '+'★'.repeat(opp.diff+1)}</small>`;$('lblP').textContent=(S.name||'Vos').toUpperCase();$('lblC').textContent=opp.name.toUpperCase();$('clog').innerHTML='';closeChat();
+ $('oAv').textContent=opp.av;$('oName').innerHTML=`${esc(opp.name)}<small>${o?'Online':opp.city+' · '+'★'.repeat(opp.diff+1)}</small>`;$('lblP').textContent=(S.name||'Vos').toUpperCase();$('lblC').textContent=opp.name.toUpperCase();$('clog').innerHTML='';closeChat();
  show('game');callUI();if(!o)later(()=>say('c',opp.lines[0]),300);if(!o||o.net==='h')later(newHand,900)}
 function newHand(){
  if(!G||G.over)return;
@@ -584,7 +612,7 @@ function endHand(w,pts,why){
 function gameOver(w){if(G.shown)return;G.shown=true;
  if(G.online==='g'&&S.guestMatch?.gid===G.gid)S.guestMatch.settled=true;
  stopTimer();closeChat();endPractice();const won=w==='p';if(won)S.gs+=G.bet*2;if(won){S.wins++;S.pts+=100+G.opp.diff*50+(G.score.p-G.score.c)*5;if(!G.quick&&!G.online&&!S.beaten.includes(G.opp.id))S.beaten.push(G.opp.id)}else{S.losses++;S.pts+=10}save();
- overlay(`<div style="font-size:54px">${won?'🏆':G.opp.av}</div><h3>${won?'¡Ganaste!':'Perdiste'}</h3><p>${S.name||'Vos'} ${G.score.p} — ${G.score.c} ${G.opp.name}<br><small>${won?(G.quick?'¡Bien jugado!':'¡Desbloqueaste el siguiente departamento!'):'"'+G.opp.lines[2]+'"'}</small>${G.bet?'<br><b style="color:var(--gold)">'+(won?'Cobraste '+gs(G.bet*2):'Perdiste '+gs(G.bet))+'</b>':''}<br><small>Saldo: ${gs(S.gs)}</small></p>
+ overlay(`<div style="font-size:54px">${won?'🏆':G.opp.av}</div><h3>${won?'¡Ganaste!':'Perdiste'}</h3><p>${esc(S.name||'Vos')} ${G.score.p} — ${G.score.c} ${esc(G.opp.name)}<br><small>${won?(G.quick?'¡Bien jugado!':'¡Desbloqueaste el siguiente departamento!'):'"'+G.opp.lines[2]+'"'}</small>${G.bet?'<br><b style="color:var(--gold)">'+(won?'Cobraste '+gs(G.bet*2):'Perdiste '+gs(G.bet))+'</b>':''}<br><small>Saldo: ${gs(S.gs)}</small></p>
  <div id="finalCards">${revealControls()}</div>
  ${G.online==='h'?'<button class="mb" onclick="hostStart(G.opp.name)">Revancha</button>':G.online==='g'?'<p><small>Esperando que '+esc(G.opp.name)+' dé revancha…</small></p>':`<button class="mb" onclick="closeOv();bet(${G.opp.id},${G.quick})">Revancha</button>`}<button class="mb dark" onclick="closeOv();netLeave();G=null;show('menu')">Menú</button>`);speak(won?'Ganaste':'Gané yo')}
 function askQuit(){overlay(`<h3>¿Abandonar?</h3><p>Se pierde la partida actual${G&&G.bet?' y lo apostado ('+gs(G.bet)+')':''}.</p><button class="mb" onclick="closeOv()">Seguir jugando</button><button class="mb dark" onclick="closeOv();clearT();stopTimer();closeChat();netLeave();G=null;show('menu')">Salir</button>`)}
@@ -655,7 +683,7 @@ function render(){if(!G)return;
   a=revealControls();
   if(G.shown&&$('finalCards'))$('finalCards').innerHTML=a;
  }
- else if(!me)a=`<div class="wait">${G.pending&&G.pending.by==='p'?'Esperando respuesta…':`Juega ${G.opp.name}…`}</div>`;
+ else if(!me)a=`<div class="wait">${G.pending&&G.pending.by==='p'?'Esperando respuesta…':`Juega ${esc(G.opp.name)}…`}</div>`;
  else if(G.pending?.kind==='flor'){
   const bid=G.pending.bid;
   a+=`<button class="ab ok" onclick="respond('p',true)">${bid==='plain'?'Mi flor':'Quiero'}</button>`;
@@ -700,20 +728,20 @@ const SW=w=>w==='p'?'c':w==='c'?'p':w;
 function loadMqtt(){return window.mqtt?Promise.resolve():new Promise((ok,ko)=>{const e=document.createElement('script');e.src='mqtt.min.js';e.onload=ok;e.onerror=ko;document.head.appendChild(e)})}
 const netOn=()=>NET.clis.some(c=>c.connected);
 function netSend(o){if(!NET.mode)return;o.sid=NET.sid;o.k=++NET.out;const m=JSON.stringify(o),tp=`trucopy/${NET.code}/${NET.mode}`;NET.clis.forEach(c=>{if(c.connected)c.publish(tp,m)})}
-function renderOnline(){$('roomFlor').innerHTML=florPicker();$('onName').value=S.name==='Vos'?'':S.name;if(NBET>S.gs)NBET=0;
- $('onBets').innerHTML=BETS.map(b=>`<button class="${b===NBET?'sel':''}" ${b>S.gs?'disabled':''} onclick="NBET=${b};renderOnline()">${b?gs(b):'Sin apuesta'}</button>`).join('');if(!NET.mode)$('onSt').innerHTML=`Tu saldo: ${gs(S.gs)}`}
-function needName(){if(!S.name||S.name==='Vos'){toastL('Primero escribí tu nombre',1600);$('onName').focus();return true}}
+function renderOnline(){profileUI();$('roomFlor').innerHTML=florPicker();$('onName').value=S.name==='Vos'?'':S.name;if(NBET>S.gs)NBET=0;
+ $('onBets').innerHTML=BETS.map(b=>`<button class="${b===NBET?'sel':''}" ${b>S.gs?'disabled':''} onclick="NBET=${b};renderOnline()">${b?gs(b):'Sin apuesta'}</button>`).join('');if(!NET.mode)$('onSt').textContent=player?('Tu saldo: '+gs(S.gs)):''}
+function needProfile(){return !player}
 function lobby(){if(G&&G.online)return;const code=NET.code;
- if(NET.mode==='h'){const u=location.origin+location.pathname+'?sala='+code;
-  $('onSt').innerHTML=`Código de la sala · ${florLabel(NET.withFlor)}<div class="code">${code}</div>Pasáselo a tu hermano.<a class="mb" style="margin-top:10px" target="_blank" href="https://wa.me/?text=${encodeURIComponent('¡Vamos a jugar Truco Paraguayo! Entrá acá: '+u)}">📲 Invitar por WhatsApp</a><p><small>Esperando a tu rival… No cierres esta pantalla.</small></p>`}
- else if(NET.mode==='g'){$('onSt').innerHTML=`Buscando la sala ${code}…<p><small>Tu hermano tiene que tener abierta la sala.</small></p>`;if(!NET.join){const j=()=>netSend({t:'join',name:S.name});j();NET.join=setInterval(j,1500)}}}
-async function netOpen(mode,code){netClose();NET.mode=mode;NET.code=code;NET.got.clear();$('onSt').textContent='Conectando…';
+ if(NET.mode==='h'){const u=location.origin+location.pathname+'?sala='+code+'&v=14';
+  $('onSt').innerHTML=`Código de la sala · ${florLabel(NET.withFlor)}<div class="code">${code}</div>Compartí el código o invitá a un jugador.<a class="mb" style="margin-top:10px" target="_blank" href="https://wa.me/?text=${encodeURIComponent('¡Te invito a jugar Truco Paraguayo! Sala '+code+'. Instalá la app o jugá desde el navegador. Registrate y tocá Solicitar jugar. '+u)}">📲 Invitar por WhatsApp</a><p><small>Esperando a tu rival… No cierres esta pantalla.</small></p>`}
+ else if(NET.mode==='g'){$('onSt').innerHTML=`Buscando la sala ${code}…<p><small>Esperando que acepten tu solicitud…</small></p>`;if(!NET.join){const j=()=>netSend({t:'join',name:S.name,request:NET.ticket});j();NET.join=setInterval(j,1500)}}}
+async function netOpen(mode,code){netClose();NET.peer=null;NET.mode=mode;NET.code=code;prepareLobby(mode,code);NET.got.clear();$('onSt').textContent='Conectando…';
  try{await loadMqtt()}catch(e){$('onSt').textContent='No hay internet. Probá de nuevo.';NET.mode=null;return}
  if(NET.mode!==mode||NET.code!==code)return;
  const tp=`trucopy/${code}/${mode==='h'?'g':'h'}`;
  NET.clis=BROKERS.map(u=>{const c=mqtt.connect(u,{clientId:'tpy'+Math.random().toString(36).slice(2,10),reconnectPeriod:1500,keepalive:15,connectTimeout:8000,resubscribe:true});
-  c.on('connect',()=>{c.subscribe(tp);if(LIVE.k)c.subscribe(liveTopic('p'));lobby();if(mode==='g'&&G&&G.online==='g')netSend({t:'sync'})});
-  c.on('message',(t,m)=>{let o;try{o=JSON.parse(m)}catch(e){return}const key=o.sid+':'+o.k;if(NET.got.has(key))return;NET.got.add(key);if(NET.got.size>3000)NET.got=new Set([...NET.got].slice(-1500));
+  c.on('connect',()=>{if(!NET.clis.includes(c))return;c.subscribe(tp);if(LIVE.k)c.subscribe(liveTopic('p'));lobby();if(mode==='g'&&G&&G.online==='g')netSend({t:'sync'})});
+  c.on('message',(t,m)=>{if(!NET.clis.includes(c))return;let o;try{o=JSON.parse(m)}catch(e){return}const key=o.sid+':'+o.k;if(NET.got.has(key))return;NET.got.add(key);if(NET.got.size>3000)NET.got=new Set([...NET.got].slice(-1500));
    if(t.includes('/live/')){liveMsg(o);return}NET.seen=Date.now();if(NET.lost){NET.lost=0;toastL('Conexión recuperada')}netMsg(o)});
   c.on('error',()=>{});return c});
  setTimeout(()=>{if(NET.mode===mode&&!netOn())$('onSt').textContent='No se pudo conectar. Revisá tu internet.'},12000);
@@ -735,15 +763,26 @@ function netBeat(){liveBeat();if(!G||!G.online)return;
  if(NET.seen&&Date.now()-NET.seen>12000&&!NET.lost){NET.lost=1;toastL('Se cortó la conexión con '+G.opp.name+'. Reconectando…',3000)}}
 function netClose(){liveStop(true);if(CALL.st!=='idle')callEnd(false);clearInterval(NET.hb);clearInterval(NET.join);NET.join=null;const cs=NET.clis;setTimeout(()=>cs.forEach(c=>{try{c.end()}catch(e){}}),400);NET.clis=[];NET.mode=null;NET.lost=0;NET.seen=0;NET.last=null}
 function netLeave(){endPractice();if(NET.mode){liveStop(true);netSend({t:'bye'})}netClose()}
-function hostRoom(){if(needName())return;NET.bet=NBET;NET.withFlor=S.withFlor;netOpen('h',String(100000+Math.random()*900000|0))}
-function joinRoom(){if(needName())return;const c=$('onCode').value.replace(/\D/g,'');if(c.length!==6){toastL('El código tiene 6 números',1600);return}netOpen('g',c)}
+function hostRoom(){if(needProfile())return;NET.bet=NBET;NET.withFlor=S.withFlor;netOpen('h',String(100000+Math.random()*900000|0))}
+function joinRoom(){if(needProfile())return;const c=$('onCode').value.replace(/\D/g,'');if(c.length!==6){toastL('El código tiene 6 números',1600);return}netOpen('g',c)}
 const netOpp=(n,net)=>({id:0,net,name:String(n||'Rival').slice(0,14),av:'🧑🏽',city:'Online',diff:1,lines:['','','¡Otra vez!']});
-function sendStart(){netSend({t:'start',name:S.name,withFlor:G.withFlor,bet:G.bet,target:G.target,gid:NET.gid})}
+function sendStart(){netSend({t:'start',to:NET.peer,request:NET.ticket,name:S.name,withFlor:G.withFlor,bet:G.bet,target:G.target,gid:NET.gid})}
 function hostStart(name){const b=Math.min(NET.bet,S.gs);S.gs-=b;save();wal();NET.gid=Date.now();NET.seq=0;startGame(0,true,b,netOpp(name,'h'));sendStart()}
 function netAct(o){if(!G||G.busy)return;G.busy=true;G.busyAt=Date.now();stopTimer();render();NET.last=Object.assign({t:'act',q:G.seq},o);netSend(Object.assign({},NET.last))}
 function mirror(){const sw=x=>({p:x.c,c:x.p});return{resolving:!!G.resolving,revealed:G.revealed?sw(G.revealed):{p:[],c:[]},score:sw(G.score),hand:{p:G.hand.c,c:G.hand.p.map(()=>0)},orig:{p:G.orig.c,c:[]},table:sw(G.table),bz:G.bz.map(SW),truco:{level:G.truco.level,lastBy:SW(G.truco.lastBy)},env:G.env,
  pending:G.pending&&Object.assign({},G.pending,{by:SW(G.pending.by)}),turn:SW(G.turn),mano:SW(G.mano),handOver:G.handOver,over:G.over,win:G.win?SW(G.win):null,seq:NET.seq,gid:NET.gid,deal:G.deal}}
 function netMsg(o){
+ if(!o||(o.to&&o.to!==NET.sid))return;
+ if(G?.online&&NET.peer&&o.sid&&o.sid!==NET.peer&&o.t!=='join')return;
+ if(NET.mode==='g'&&o.t==='decline'&&!G?.online&&o.request===NET.ticket){
+  cancelRoom('La solicitud fue rechazada o la mesa ya está ocupada.');
+  return;
+ }
+ if(NET.mode==='h'&&o.t==='cancel'&&!G?.online){
+  if(requests.get(o.sid)?.request===o.request)requests.delete(o.sid);
+  drawLobby();
+  return;
+ }
  if(o.t==='rtc'&&G&&G.online){rtcMsg(o);return}
  if(o.t==='live'&&G&&G.online){liveCtl(o);return}
  if(o.t==='chat'&&G&&G.online){sayL('c',o.x,null,2600);logChat('c',o.x);if(!$('chat').classList.contains('on'))$('chatDot').style.display='block';return}
@@ -764,12 +803,13 @@ function netMsg(o){
   }
   if(o.t==='join'){
    if(!G||!G.online){
-    NET.peer=o.sid;
-    NET.previousPeers=new Set();
-    hostStart(o.name);
+    requestSeat(o);
     return;
    }
-   if(G.over)return;
+   if(G.over||o.request!==NET.ticket){
+    netSend({t:'decline',to:o.sid,request:o.request});
+    return;
+   }
    if(G.online!=='h'||o.name!==G.opp.name||!o.sid||NET.previousPeers.has(o.sid))return;
    if(NET.peer!==o.sid){
     // Una pestaña nueva requiere permisos nuevos. Ignorar reintentos de la anterior.
@@ -795,7 +835,11 @@ function netMsg(o){
   else if(o.a==='mazo'&&!P)mazo('c');
   else render();return}
  if(NET.mode==='g'){
-  if(o.t==='start'){if(G&&G.online==='g'&&G.gid===o.gid)return;clearInterval(NET.join);NET.join=null;
+  if(o.t==='start'){
+   if(NET.ticket&&(o.request!==NET.ticket||o.to!==NET.sid))return;
+   if(G&&G.online==='g'&&G.gid===o.gid)return;
+   clearInterval(NET.join);
+   NET.join=null;
    const resume=S.guestMatch?.gid===o.gid;
    if(resume&&S.guestMatch.settled)return;
    const b=resume?S.guestMatch.bet:o.bet||0;
@@ -805,6 +849,7 @@ function netMsg(o){
     S.guestMatch={gid:o.gid,bet:b,settled:false};
     save();wal();
    }
+   if(NET.ticket)stopDirectory();
    NET.peer=o.sid;startGame(0,true,b,netOpp(o.name,'g'));Object.assign(G,{withFlor:!!o.withFlor,target:o.target||15,gid:o.gid,v:0});
    netSend({t:'sync'});
    return}
@@ -822,7 +867,6 @@ function netMsg(o){
   else if(o.t==='toast')toastL(o.x,o.ms);
   else if(o.t==='over'&&o.gid===G.gid&&!G.shown){G.over=true;stopTimer();gameOver(o.w)}}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!NET.mode)return;NET.clis.forEach(c=>{if(!c.connected)try{c.reconnect()}catch(e){}});if(G&&G.online==='g')netSend({t:'sync'})});
-{const q=new URLSearchParams(location.search).get('sala');if(q&&/^\d{6}$/.test(q))setTimeout(()=>{show('online');renderOnline();$('onCode').value=q},0)}
 // ---------- llamada ----------
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
 const CALL={st:'idle',pc:null,ms:null,offer:null,ice:[],early:[],id:0,muted:false,video:false};
@@ -1133,5 +1177,6 @@ if(new URLSearchParams(location.search).has('practica')){
 }
 if(window.speechSynthesis)speechSynthesis.getVoices();
 </script>
+<script src="social.js?v=14"></script>
 </body>
 </html>
