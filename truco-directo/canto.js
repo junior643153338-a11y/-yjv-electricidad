@@ -104,6 +104,14 @@ const cantoDemo=(()=>{
   const claim=G.env.claim;
   const {p,c,leader,stake}=claim;
   const summary=`<p>Vos cantaste ${p} · PC ${c}</p>`;
+  // Un reclamo ya puntuado solo espera el cierre de la mano para enseñar las cartas.
+  if(stake===0){
+   delete G.env.claim;
+   onContinue=resume;
+   screen('Cartas de la PC',summary+cards(G.orig.c)+
+    `<p>Envido real · ${envOf(G.orig.c)}</p>`+button('Seguir','advance()'),false);
+   return;
+  }
   function resolve(check){
    stop();
    onClaim=null;
@@ -114,9 +122,12 @@ const cantoDemo=(()=>{
     `<p>${leader==='p'?'La PC reclamó':'Reclamaste'}. ${wrong?'Mal cantado':'Canto correcto'} · ${actual} reales.</p>`:
     '<p>Sin reclamo, vale lo cantado.</p>';
    const endsGame=G.score[winner]+stake>=G.target;
-   const proof=check&&(G.handOver||endsGame)?cards(G.orig[leader]):'';
+   const deferProof=check&&leader==='c'&&!G.handOver&&!endsGame;
+   const proof=deferProof?'<p>Vas a ver las cartas de la PC al terminar la mano.</p>':
+    check?cards(G.orig[leader]):'';
    onContinue=()=>{
-    delete G.env.claim;
+    if(deferProof)claim.stake=0;
+    else delete G.env.claim;
     addPts(winner,stake,'Envido · +'+stake);
     if(!G.over)resume();
    };
