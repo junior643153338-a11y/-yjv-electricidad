@@ -1,6 +1,6 @@
 // El correo solo se utiliza en el perfil local. Nunca forma parte de un mensaje de sala.
 const profileKey='truco.player.v1';
-let player=JSON.parse(localStorage.getItem(profileKey)||'null');
+player=JSON.parse(localStorage.getItem(profileKey)||'null');
 let installPrompt;
 window.addEventListener('beforeinstallprompt',event=>{
  installPrompt=event;
@@ -45,8 +45,7 @@ function forgetPlayer(){
  player=null;
  $('onEmail').value='';
  $('onName').value='';
- S.name='Vos';
- save();
+
  renderOnline();
 }
 function profileUI(){
@@ -55,8 +54,7 @@ function profileUI(){
  $('profileError').textContent='';
  if(!player)return;
  drawLobby();
- S.name=player.name;
- save();
+
  $('playerName').textContent=player.name;
  startDirectory();
 }
