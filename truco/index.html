@@ -591,7 +591,26 @@ function netMsg(o){
     if(first)livePub();
     return;
   }
-  if(o.t==='join'){if(!G||!G.online){NET.peer=o.sid;hostStart(o.name)}else if(G.online==='h'&&o.name===G.opp.name)sendStart();return}
+  if(o.t==='join'){
+   if(!G||!G.online){
+    NET.peer=o.sid;
+    NET.previousPeers=new Set();
+    hostStart(o.name);
+    return;
+   }
+   if(G.online!=='h'||o.name!==G.opp.name||!o.sid||NET.previousPeers.has(o.sid))return;
+   if(NET.peer!==o.sid){
+    // Una pestaña nueva requiere permisos nuevos. Ignorar reintentos de la anterior.
+    NET.previousPeers.add(NET.peer);
+    if(LIVE.on){
+     liveStop(true);
+     toastL('Tu rival volvió a entrar. Iniciá otro Directo para renovar los permisos.',5000);
+    }
+    NET.peer=o.sid;
+   }
+   sendStart();
+   return;
+  }
   if(o.t==='sync'){if(G&&G.online==='h'&&G.hand)render();return}
   if(o.t!=='act'||!G||G.online!=='h'||!G.hand)return;
   if(G.handOver||G.over||actor()!=='c'||o.q!==NET.seq){render();return}
@@ -805,7 +824,7 @@ function chooseHands(){
 function handOptions(){
  return `<div class="hand-options">
    <b>Cartas del Directo</b>
-   <p>Si ambos aceptan, cualquiera con el visor podrá ver las dos manos desde el reparto hasta el final de esta partida, incluso el rival si abre el visor.</p>
+   <p>Si ambos aceptan, las manos serán públicas desde el reparto. Tu rival también puede verlas. El servidor de prueba no verifica identidades y permite acceder a las cartas sin enlace.</p>
    <button class="mb" id="handChoice" onclick="chooseHands()"></button>
  </div>`;
 }
