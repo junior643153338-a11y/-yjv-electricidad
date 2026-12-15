@@ -163,21 +163,24 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
 #game.filming{background:#141821}
 .filming #cameras{position:absolute;inset:0;display:block;isolation:isolate}
 #cameras::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0008,transparent 27%,transparent 44%,#07080a70 66%,#07080af2)}
-#cameras video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cameras video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #myVideo{transform:scaleX(-1)}
+.filming:not(.paired) #friendVideo{display:none}
 @media (orientation:portrait){
- /* Encuadre completo en la cámara principal. La parte inferior queda para la mesa. */
- .filming:not(.paired) #myVideo,.filming.paired.swapped #myVideo{
-  top:7%;height:72%;object-fit:contain;object-position:center 35%;
+ /* Ambas cámaras conservan el cuadro completo al intercambiar posiciones. */
+ .filming #cameras video{
+  inset:14% 8% auto;width:84%;height:60%;object-position:center;
  }
- .filming:not(.paired) #friendVideo{display:none}
- .filming:not(.paired) #cameras::after,.filming.paired.swapped #cameras::after{
-  background:linear-gradient(#141821 7%,transparent 20%,transparent 45%,#141821 79%);
+ .filming #cameras::after{
+  background:linear-gradient(#141821 14%,transparent 20%,transparent 53%,#141821 74%);
  }
 }
 .paired:not(.swapped) #myVideo,.paired.swapped #friendVideo,.paired #swapVideo{
  display:block;inset:auto 3% auto auto;top:26%;position:absolute;width:min(27vw,18dvh,150px);height:auto;aspect-ratio:3/4;
  border:1px solid #ffffff85;border-radius:14px;z-index:1;box-shadow:0 4px 16px #0004;
+}
+.paired:not(.swapped) #myVideo,.paired.swapped #friendVideo{
+ box-sizing:border-box;padding:4px 4px 22px;background:#141821;
 }
 .paired #swapVideo{z-index:2;background:linear-gradient(transparent 65%,#000a);color:white;font-weight:bold;font-size:12px;padding:0 0 8px;display:flex;align-items:flex-end;justify-content:center}
 .filming .rail,.filming .ohand,.filming .sc svg,.filming .opp .av,.filming .opp small,.filming .livebox video{display:none}
@@ -257,7 +260,7 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
     <button class="mb dark" onclick="show('settings');renderSet()"><span class="ic">⚙️</span><span>Ajustes</span></button>
   </div>
   <div class="wal" id="wal"></div>
-  <div class="ver">Demo v0.14 · Truco Paraguayo</div>
+  <div class="ver">Demo v0.15 · Truco Paraguayo</div>
 </section>
 
 <!-- ONLINE -->
@@ -736,7 +739,7 @@ function renderOnline(){profileUI();$('roomFlor').innerHTML=florPicker();$('onNa
  $('onBets').innerHTML=BETS.map(b=>`<button class="${b===NBET?'sel':''}" ${b>S.gs?'disabled':''} onclick="NBET=${b};renderOnline()">${b?gs(b):'Sin apuesta'}</button>`).join('');if(!NET.mode)$('onSt').textContent=player?('Tu saldo: '+gs(S.gs)):''}
 function needProfile(){return !player}
 function lobby(){if(G&&G.online)return;const code=NET.code;
- if(NET.mode==='h'){const u=location.origin+location.pathname+'?sala='+code+'&v=14';
+ if(NET.mode==='h'){const u=location.origin+location.pathname+'?sala='+code+'&v=15';
   $('onSt').innerHTML=`Código de la sala · ${florLabel(NET.withFlor)}<div class="code">${code}</div>Compartí el código o invitá a un jugador.<a class="mb" style="margin-top:10px" target="_blank" href="https://wa.me/?text=${encodeURIComponent('¡Te invito a jugar Truco Paraguayo! Sala '+code+'. Instalá la app o jugá desde el navegador. Registrate y tocá Solicitar jugar. '+u)}">📲 Invitar por WhatsApp</a><p><small>Esperando a tu rival… No cierres esta pantalla.</small></p>`}
  else if(NET.mode==='g'){$('onSt').innerHTML=`Buscando la sala ${code}…<p><small>Esperando que acepten tu solicitud…</small></p>`;if(!NET.join){const j=()=>netSend({t:'join',name:player?.name||S.name,request:NET.ticket});j();NET.join=setInterval(j,1500)}}}
 async function netOpen(mode,code){netClose();NET.peer=null;NET.mode=mode;NET.code=code;prepareLobby(mode,code);NET.got.clear();$('onSt').textContent='Conectando…';
