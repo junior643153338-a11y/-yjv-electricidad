@@ -140,23 +140,23 @@ const SUITS=['espada','basto','oro','copa'],NUMS=[1,2,3,4,5,6,7,10,11,12];
 const okCard=c=>c&&SUITS.includes(c.s)&&NUMS.includes(c.n);
 function slots(cards,role){
  const played=Array.isArray(cards)?cards:[];
- const hand=S.hands?.[role];
+ const hand=S.revealed?.[role]?.length?S.revealed[role]:S.hands?.[role];
  const remaining=Array.isArray(hand)?hand:[];
  return [0,1,2].map(i=>{
    const held=i>=played.length;
    const c=held?remaining[i-played.length]:played[i];
    if(!okCard(c))return '<div class="slot"></div>';
    const win=!held && S.bz[i]===role;
-   const label=held?'En mano':'Jugada';
+   const label=held?(S.revealed?.[role]?.length?'Mostrada':'En mano'):'Jugada';
    return `<div class="slot full ${win?'win':''}">
      <img src="cartas/${c.s}-${c.n}.webp" alt="${label}, ${c.n} de ${c.s}">
-     ${S.hands?`<small class="${held?'held':''}">${label}</small>`:''}
+     ${S.hands||S.revealed?`<small class="${held?'held':''}">${label}</small>`:''}
    </div>`;
  }).join('');
 }
 function renderRows(){
  for(const role of ['h','g']){
-   const key=JSON.stringify([S.table[role],S.bz,S.hands?.[role]]);
+   const key=JSON.stringify([S.table[role],S.bz,S.hands?.[role],S.revealed?.[role]]);
    if(key===lastT[role])continue;
    lastT[role]=key;
    $(role==='h'?'rH':'rG').innerHTML=slots(S.table[role],role);
