@@ -30,8 +30,10 @@ const cantoDemo=(()=>{
  }
  function screen(title,body){
   stop();
-  overlay(`<div class="canto"><h3>${title}</h3>${body}
+  document.querySelector('.screen.on').inert=true;
+  overlay(`<div class="canto" role="dialog" aria-modal="true" aria-labelledby="cantoTitle"><h3 id="cantoTitle" tabindex="-1">${title}</h3>${body}
    <button class="exit" onclick="cantoDemo.exit()">Volver al menú</button></div>`);
+  $('cantoTitle').focus({preventScroll:true});
   $('ovBox').scrollTop=0;
  }
  function cards(hand){
@@ -113,6 +115,13 @@ const cantoDemo=(()=>{
    status.textContent='No se pudo iniciar la voz. Usá los controles.';
   }
  }
- return {start,declare,challenge,finish,listen,exit(){stop();closeOv()}};
+ function exit(){
+  stop();
+  closeOv();
+  const active=document.querySelector('.screen.on');
+  active.inert=false;
+  active.querySelector('button')?.focus();
+ }
+ return {start,declare,challenge,finish,listen,exit};
 })();
 if(new URLSearchParams(location.search).has('canto'))cantoDemo.start();
