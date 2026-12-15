@@ -233,6 +233,11 @@ input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px soli
 .player-line{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:10px 0;overflow-wrap:anywhere}
 .player-line b{flex:1}
 .player-line .ab{flex:none;font-size:13px;padding:9px}
+.canto .sampleHand{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.canto .card{width:min(26%,10dvh)}
+.canto input{width:100%;font-size:22px;padding:8px;text-align:center;border:0;border-radius:10px}
+.canto .exit{background:none;color:var(--gold);padding:14px 0 0;font-size:15px}
+.canto #heard{font-size:13px;margin:12px 0}
 </style>
 </head>
 <body>
@@ -1185,5 +1190,6 @@ if(new URLSearchParams(location.search).has('practica')){
 if(window.speechSynthesis)speechSynthesis.getVoices();
 </script>
 <script src="social.js?v=14.1"></script>
+<script src="canto.js?v=16"></script>
 </body>
 </html>
