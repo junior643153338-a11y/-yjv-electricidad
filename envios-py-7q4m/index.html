@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#081625" />
+    <title>Ñande Envíos Paraguay · Madrid</title>
+    <meta property="og:title" content="Ñande Envíos Paraguay · Madrid" />
+    <meta
+      property="og:description"
+      content="Sigue el viaje de tus cajas y vehículos hasta la puerta de tu familia."
+    />
+    <meta
+      property="og:image"
+      content="https://junior643153338-a11y.github.io/-yjv-electricidad/envios-py-7q4m/preview.jpg"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="story.js"></script>
+    <script defer src="orders.js"></script>
+  </head>
+  <body>
+    <main>
+      <section id="inicio">
+        <header>
+          <a class="logo" href="#inicio"
+            ><img src="logo.png" alt="Ñande Envíos Paraguay"
+          /></a>
+          <nav>
+            <a href="#viaje">El viaje</a><a href="#servicios">Qué enviamos</a
+            ><button data-panel>Panel de pedidos</button>
+          </nav>
+          <button class="outline" data-order>Pedir cajas <b>↗</b></button>
+          <button id="menu" aria-expanded="false" aria-label="Menú">☰</button>
+        </header>
+        <div class="hero">
+          <div class="label"><i></i> Madrid &nbsp; → &nbsp; Paraguay</div>
+          <h1>Envíos a<br />Paraguay<span>.</span></h1>
+          <p>
+            Camiones, coches, motos y cajas puerta a puerta.<br />Recogemos en
+            Madrid y alrededores.
+          </p>
+          <a href="#viaje" class="primary">Descubre el viaje <b>↓</b></a>
+        </div>
+        <div class="rail">
+          <a href="#viaje" data-mode="truck"
+            ><img src="camion.webp" alt="" />Camiones</a
+          >
+          <a href="#coches"><img src="coche.webp" alt="" />Coches</a>
+          <a href="#motos"><img src="moto.webp" alt="" />Motos</a>
+          <a href="#viaje" data-mode="box"
+            ><img src="cajas.webp" alt="" />Cajas</a
+          >
+        </div>
+      </section>
+      <section id="viaje">
+        <div class="stage">
+          <div id="ocean"></div>
+          <div class="tabs">
+            <button data-mode="truck">Camión</button
+            ><button data-mode="box">Cajas</button>
+          </div>
+          <div class="caption">
+            <div class="label" id="step"></div>
+            <h2 id="title"></h2>
+            <p id="detail"></p>
+          </div>
+          <div id="scene" aria-hidden="true">
+            <div id="container"><div></div></div>
+            <div id="truck">
+              <img src="base.webp" alt="" /><img
+                id="cab"
+                src="cab.webp"
+                alt=""
+              />
+              <img id="front" src="front.webp" alt="" /><img
+                id="back"
+                src="back.webp"
+                alt=""
+              />
+            </div>
+            <div id="box">
+              <img src="open.webp" alt="" /><img
+                id="ropa"
+                src="ropa.webp"
+                alt=""
+              />
+              <img id="oso" src="oso.webp" alt="" /><img
+                class="flap"
+                src="open.webp"
+                alt=""
+              />
+              <img id="closed" src="closed.webp" alt="" />
+            </div>
+            <img id="ship" src="ship.webp" alt="" />
+          </div>
+          <div class="controls">
+            <button id="prev" aria-label="Paso anterior">←</button>
+            <div>
+              <input
+                type="range"
+                min="0"
+                max="500"
+                value="0"
+                aria-label="Avance del viaje"
+              /><small>Desliza la barra o baja por la página</small>
+            </div>
+            <button id="next" aria-label="Siguiente paso">→</button>
+          </div>
+        </div>
+      </section>
+      <section id="servicios">
+        <div class="label"><i></i> Nuestros servicios</div>
+        <h2>¿Qué quieres enviar?</h2>
+        <div class="cards">
+          <article>
+            <img src="cajas.webp" alt="Caja de ropa" />
+            <h3>Cajas · 130 €</h3>
+            <p>
+              Te llevamos las cajas vacías de 55 × 55 × 80 cm a casa. Cuando
+              termines de llenarlas, pasamos a recogerlas.
+            </p>
+            <button data-order>Pedir cajas ↗</button>
+          </article>
+          <article>
+            <img src="camion.webp" alt="Camión" />
+            <h3>Camiones</h3>
+            <p>
+              Desmontamos el camión para el transporte en contenedor y lo
+              montamos de nuevo en Paraguay.
+            </p>
+            <button data-vehicle="Camión">Solicitar presupuesto ↗</button>
+          </article>
+          <article id="coches">
+            <img src="coche.webp" alt="Coche" />
+            <h3>Coches</h3>
+            <p>
+              Preparamos tu coche para el trayecto marítimo y coordinamos la
+              entrega en destino.
+            </p>
+            <button data-vehicle="Coche">Solicitar presupuesto ↗</button>
+          </article>
+          <article id="motos">
+            <img src="moto.webp" alt="Moto" />
+            <h3>Motos</h3>
+            <p>
+              Tu moto viaja sujeta dentro del contenedor hasta su llegada a
+              Paraguay.
+            </p>
+            <button data-vehicle="Moto">Solicitar presupuesto ↗</button>
+          </article>
+        </div>
+      </section>
+      <section class="team">
+        <video
+          controls
+          muted
+          playsinline
+          preload="none"
+          poster="equipo.webp"
+          src="equipo.mp4"
+        ></video>
+        <div>
+          <div class="label"><i></i> Ñande Envíos Paraguay</div>
+          <h2>Más cerca<br />de los tuyos.</h2>
+          <p>
+            Habla con nuestro equipo por WhatsApp para coordinar una recogida o
+            consultar el envío de tu vehículo.
+          </p>
+          <a href="https://wa.me/34698217805">+34 698 21 78 05 ↗</a>
+          <a href="https://wa.me/34631436324">+34 631 43 63 24 ↗</a>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a class="logo" href="#inicio"
+        ><img src="logo.png" alt="Ñande Envíos Paraguay" /></a
+      ><button data-panel>Panel de pedidos · Demo ↗</button>
+    </footer>
+    <dialog>
+      <button id="close" aria-label="Cerrar">×</button>
+      <div id="content"></div>
+    </dialog>
+  </body>
+</html>
