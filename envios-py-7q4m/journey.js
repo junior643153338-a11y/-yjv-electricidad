@@ -115,7 +115,7 @@ function initialize() {
   const captions = [
     [
       "Envíos a<br>Paraguay<span>.</span>",
-      "Camiones, coches, motos y cajas puerta a puerta. Recogemos en Madrid y alrededores.",
+      "Enviá tus cajas, coches, motos y camiones desde Madrid y alrededores hasta la puerta de tu familia.",
     ],
     [
       "Todo a bordo",
@@ -127,8 +127,8 @@ function initialize() {
       "Desde la costa, la carga continúa hasta Paraguay. Ruta ilustrativa.",
     ],
     [
-      "En destino",
-      "Repartimos tus cajas y vehículos en la dirección que indiques en Paraguay.",
+      "¡Llegamos a Paraguay!",
+      "De Asunción al interior del país, llevamos tus cajas y vehículos hasta donde nos indiques.",
     ],
   ];
   function render() {
@@ -148,6 +148,7 @@ function initialize() {
           ["", "Carga", "Travesía", "Ruta", "Entrega"][step]
         : "Madrid → Paraguay";
       intro.classList.toggle("sailing", step === 2);
+      intro.classList.toggle("arrived", step === 4);
       intro.classList.toggle("mapping", step === 3);
       intro.classList.toggle("started", step !== 0);
       intro.querySelector(".hero").animate(

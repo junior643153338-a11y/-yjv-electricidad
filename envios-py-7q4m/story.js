@@ -23,11 +23,11 @@ const stories = {
   box: [
     [
       "La caja llega a casa",
-      "Pide tus cajas vacías en Madrid y alrededores. Cada una mide 55 × 55 × 80 cm.",
+      "Pedí tus cajas vacías en Madrid y alrededores. Cada una mide 55 × 55 × 80 cm.",
     ],
     [
       "Llénala a tu ritmo",
-      "Guarda la ropa y los regalos para los tuyos. Avísanos cuando esté lista.",
+      "Guardá la ropa y los regalos para los tuyos. Avisanos cuando esté lista.",
     ],
     [
       "Pasamos a recogerla",

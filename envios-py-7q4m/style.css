@@ -864,3 +864,147 @@ dialog article a {
     top: 16%;
   }
 }
+/* Tricolor y encaje inspirado en el ñandutí de Itauguá */
+#inicio,
+.team,
+#viaje {
+  position: relative;
+  isolation: isolate;
+}
+#inicio:after,
+.team:after,
+.stage:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url(nanduti.webp) no-repeat -18vw 50% / 36vw auto;
+  opacity: 0.13;
+  z-index: -1;
+}
+.team:after,
+.stage:after {
+  background-position: 120% 120%;
+  opacity: 0.16;
+}
+header:after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(
+    to right,
+    #ed1234 33.33%,
+    white 33.33% 66.66%,
+    #1563d5 66.66%
+  );
+}
+.hero .label i,
+.team .label i,
+.goods .label i,
+#servicios .label i {
+  background: linear-gradient(#ef1631 33%, #fff 33% 66%, #135ac0 66%);
+  width: 30px;
+  height: 17px;
+  border-radius: 2px;
+}
+.immersive .flag,
+.immersive .arrival {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  transition: opacity 0.65s;
+  background:
+    linear-gradient(
+      0deg,
+      #061427 13%,
+      #06142773 48%,
+      transparent 74%,
+      #06142795
+    ),
+    linear-gradient(90deg, #061427 18%, #061427aa 44%, transparent 76%),
+    url(bandera.webp) right top/84% 69% no-repeat;
+}
+.immersive .arrival {
+  background:
+    linear-gradient(0deg, #061427 8%, transparent 54%),
+    linear-gradient(90deg, #061427 12%, transparent 85%),
+    url(asuncion.webp) center/cover;
+  opacity: 0;
+}
+.started .flag {
+  opacity: 0;
+}
+.arrived .arrival {
+  opacity: 1;
+}
+.immersive #inicio:not(.started) #map {
+  right: 40%;
+  top: 13%;
+  width: min(14vw, 21vh);
+}
+.immersive #inicio:not(.started) #studio,
+.immersive .arrived #studio {
+  top: 17%;
+}
+.immersive .hint {
+  bottom: 18%;
+  text-shadow: 0 2px 8px #001;
+}
+.immersive .arrived h1 {
+  font-size: min(6.2vw, 11vh);
+}
+.immersive #line {
+  background: linear-gradient(90deg, #ef1535 33%, white 33% 66%, #1c6be1 66%);
+}
+.rail img {
+  border-bottom: 3px solid #ed1734;
+}
+.rail a:nth-child(2) img {
+  border-color: white;
+}
+.rail a:nth-child(3) img {
+  border-color: #287ada;
+}
+@media (max-aspect-ratio: 1/1) {
+  .immersive .flag {
+    background:
+      linear-gradient(
+        #061427 30%,
+        #06142777 40%,
+        transparent 51%,
+        #061427ba 68%,
+        #061427 84%
+      ),
+      url(bandera.webp) 92% 67% / auto 46% no-repeat;
+  }
+  .immersive .arrival {
+    background:
+      linear-gradient(#061427 30%, transparent 53%, #061427 86%),
+      url(asuncion.webp) 75% 73% / auto 55% no-repeat;
+  }
+  .immersive #inicio:not(.started) #map {
+    width: 30vw;
+    right: 1%;
+    top: 12%;
+  }
+  .immersive #inicio:not(.started) #studio,
+  .immersive .arrived #studio {
+    top: 48%;
+  }
+  .immersive .arrived h1 {
+    font-size: min(12vw, 6.55svh);
+  }
+  #inicio:after,
+  .team:after,
+  .stage:after {
+    background-size: 76vw;
+    background-position: -40vw 6%;
+  }
+  .immersive .hint {
+    bottom: 14%;
+  }
+}

@@ -10,7 +10,7 @@
       name="description"
       content="Envíos marítimos desde Madrid a Paraguay. Cajas de 55 × 55 × 80 cm por 130 €, vehículos y mercancías con recogida y entrega a domicilio."
     />
-    <script type="module" src="journey.js"></script>
+    <script type="module" src="journey.js?v=4"></script>
     <meta property="og:title" content="Ñande Envíos Paraguay · Madrid" />
     <meta
       property="og:description"
@@ -20,14 +20,16 @@
       property="og:image"
       content="https://junior643153338-a11y.github.io/-yjv-electricidad/envios-py-7q4m/preview.jpg"
     />
-    <link rel="stylesheet" href="style.css" />
-    <script defer src="story.js"></script>
-    <script defer src="orders.js"></script>
+    <link rel="stylesheet" href="style.css?v=4" />
+    <script defer src="story.js?v=4"></script>
+    <script defer src="orders.js?v=4"></script>
   </head>
   <body>
     <main>
       <div id="experience">
         <section id="inicio">
+          <div class="flag" aria-hidden="true"></div>
+          <div class="arrival" aria-hidden="true"></div>
           <div
             id="studio"
             tabindex="0"
@@ -51,7 +53,7 @@
               ><a href="#servicios">Qué enviamos</a
               ><button data-panel>Panel de pedidos</button>
             </nav>
-            <button class="outline" data-order>Pedir cajas <b>↗</b></button>
+            <button class="outline" data-order>Pedí cajas <b>↗</b></button>
             <button id="menu" aria-expanded="false" aria-label="Menú">
               ☰
             </button>
@@ -67,7 +69,7 @@
             </p>
             <div class="actions">
               <a href="#viaje" class="primary" id="explore"
-                >Descubre el viaje <b>↓</b></a
+                >Descubrí el viaje <b>↓</b></a
               >
               <button data-vehicle="Otro">Presupuesto ↗</button>
             </div>
@@ -142,7 +144,7 @@
       </section>
       <section id="servicios">
         <div class="label"><i></i> Nuestros servicios</div>
-        <h2>¿Qué quieres enviar?</h2>
+        <h2>¿Qué querés enviar?</h2>
         <div class="cards">
           <article>
             <img src="cajas.webp" alt="Caja de ropa" />
@@ -187,7 +189,7 @@
           <div class="label"><i></i> Transporte marítimo</div>
           <h2>Mercancías</h2>
           <p>
-            Cuéntanos qué quieres enviar, cuántos bultos son y cuánto miden para
+            Contanos qué querés enviar, cuántos bultos son y cuánto miden para
             preparar tu presupuesto.
           </p>
           <button class="primary" data-vehicle="Mercancías">
@@ -208,7 +210,7 @@
           <div class="label"><i></i> Ñande Envíos Paraguay</div>
           <h2>Más cerca<br />de los tuyos.</h2>
           <p>
-            Habla con nuestro equipo por WhatsApp para coordinar una recogida o
+            Hablá con nuestro equipo por WhatsApp para coordinar una recogida o
             consultar el envío de tu vehículo.
           </p>
           <a href="https://wa.me/34698217805">+34 698 21 78 05 ↗</a>
