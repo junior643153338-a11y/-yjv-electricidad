@@ -5,7 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <meta name="theme-color" content="#081625" />
-    <title>Ñande Envíos Paraguay · Madrid</title>
+    <title>Envíos de Madrid a Paraguay | Ñande Envíos Paraguay</title>
+    <meta
+      name="description"
+      content="Envíos marítimos desde Madrid a Paraguay. Cajas de 55 × 55 × 80 cm por 130 €, vehículos y mercancías con recogida y entrega a domicilio."
+    />
+    <script type="module" src="journey.js"></script>
     <meta property="og:title" content="Ñande Envíos Paraguay · Madrid" />
     <meta
       property="og:description"
@@ -21,38 +26,64 @@
   </head>
   <body>
     <main>
-      <section id="inicio">
-        <header>
-          <a class="logo" href="#inicio"
-            ><img src="logo.png" alt="Ñande Envíos Paraguay"
-          /></a>
-          <nav>
-            <a href="#viaje">El viaje</a><a href="#servicios">Qué enviamos</a
-            ><button data-panel>Panel de pedidos</button>
-          </nav>
-          <button class="outline" data-order>Pedir cajas <b>↗</b></button>
-          <button id="menu" aria-expanded="false" aria-label="Menú">☰</button>
-        </header>
-        <div class="hero">
-          <div class="label"><i></i> Madrid &nbsp; → &nbsp; Paraguay</div>
-          <h1>Envíos a<br />Paraguay<span>.</span></h1>
-          <p>
-            Camiones, coches, motos y cajas puerta a puerta.<br />Recogemos en
-            Madrid y alrededores.
-          </p>
-          <a href="#viaje" class="primary">Descubre el viaje <b>↓</b></a>
-        </div>
-        <div class="rail">
-          <a href="#viaje" data-mode="truck"
-            ><img src="camion.webp" alt="" />Camiones</a
-          >
-          <a href="#coches"><img src="coche.webp" alt="" />Coches</a>
-          <a href="#motos"><img src="moto.webp" alt="" />Motos</a>
-          <a href="#viaje" data-mode="box"
-            ><img src="cajas.webp" alt="" />Cajas</a
-          >
-        </div>
-      </section>
+      <div id="experience">
+        <section id="inicio">
+          <div
+            id="studio"
+            tabindex="0"
+            role="img"
+            aria-label="Vehículos y cajas en 3D. Arrastra o usa las flechas para girar."
+          ></div>
+          <canvas
+            id="map"
+            width="1200"
+            height="1100"
+            aria-label="Ruta ilustrativa desde Madrid hasta Paraguay"
+          ></canvas>
+          <div class="hint">↔ &nbsp; Arrastra para girar</div>
+          <div id="line"></div>
+          <header>
+            <a class="logo" href="#inicio"
+              ><img src="logo.png" alt="Ñande Envíos Paraguay"
+            /></a>
+            <nav>
+              <a href="#viaje">Camión y cajas</a
+              ><a href="#servicios">Qué enviamos</a
+              ><button data-panel>Panel de pedidos</button>
+            </nav>
+            <button class="outline" data-order>Pedir cajas <b>↗</b></button>
+            <button id="menu" aria-expanded="false" aria-label="Menú">
+              ☰
+            </button>
+          </header>
+          <div class="hero">
+            <div class="label">
+              <i></i> <strong id="leg">Madrid → Paraguay</strong>
+            </div>
+            <h1>Envíos a<br />Paraguay<span>.</span></h1>
+            <p>
+              Camiones, coches, motos y cajas puerta a puerta.<br />Recogemos en
+              Madrid y alrededores.
+            </p>
+            <div class="actions">
+              <a href="#viaje" class="primary" id="explore"
+                >Descubre el viaje <b>↓</b></a
+              >
+              <button data-vehicle="Otro">Presupuesto ↗</button>
+            </div>
+          </div>
+          <div class="rail">
+            <a href="#viaje" data-mode="truck"
+              ><img src="camion.webp" alt="" />Camiones</a
+            >
+            <a href="#coches"><img src="coche.webp" alt="" />Coches</a>
+            <a href="#motos"><img src="moto.webp" alt="" />Motos</a>
+            <a href="#viaje" data-mode="box"
+              ><img src="cajas.webp" alt="" />Cajas</a
+            >
+          </div>
+        </section>
+      </div>
       <section id="viaje">
         <div class="stage">
           <div id="ocean"></div>
@@ -149,6 +180,19 @@
             </p>
             <button data-vehicle="Moto">Solicitar presupuesto ↗</button>
           </article>
+        </div>
+      </section>
+      <section class="goods">
+        <div>
+          <div class="label"><i></i> Transporte marítimo</div>
+          <h2>Mercancías</h2>
+          <p>
+            Cuéntanos qué quieres enviar, cuántos bultos son y cuánto miden para
+            preparar tu presupuesto.
+          </p>
+          <button class="primary" data-vehicle="Mercancías">
+            Solicitar presupuesto ↗
+          </button>
         </div>
       </section>
       <section class="team">

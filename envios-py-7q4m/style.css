@@ -626,3 +626,241 @@ dialog article a {
     width: min(50vw, 80svh);
   }
 }
+#studio,
+#map,
+.hint,
+#line {
+  display: none;
+}
+.actions {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+.goods {
+  padding: 80px var(--pad);
+  background:
+    linear-gradient(90deg, #03122ae8, transparent),
+    url(sea.webp) center/cover;
+}
+.goods p {
+  max-width: 42ch;
+  margin-bottom: 22px;
+}
+.immersive {
+  height: 435svh;
+}
+.immersive #inicio {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 75% 55%,
+    #446387 0%,
+    #142e4d 38%,
+    #061427 74%
+  );
+}
+.immersive #inicio:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #031326ee, transparent),
+    url(sea.webp) center/cover;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.immersive #inicio.sailing:before {
+  opacity: 1;
+}
+.immersive #studio {
+  display: block;
+  position: absolute;
+  top: 12%;
+  right: -1%;
+  width: 59%;
+  height: 69%;
+  touch-action: pan-y;
+  cursor: grab;
+  z-index: 1;
+}
+.immersive #studio:active {
+  cursor: grabbing;
+}
+#studio canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.immersive .hero {
+  width: 43%;
+  padding: 18px 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.actions > * {
+  pointer-events: auto;
+}
+.immersive h1 {
+  font-size: min(7.55vw, 13vh);
+}
+.immersive .hero p {
+  max-width: 35ch;
+}
+.immersive #map {
+  display: block;
+  position: absolute;
+  width: min(18vw, 28vh);
+  right: 5%;
+  top: 12%;
+  opacity: 0.78;
+  transition:
+    width 0.68s,
+    top 0.68s,
+    right 0.68s,
+    opacity 0.4s;
+  pointer-events: none;
+}
+.immersive .started #map,
+.started .hint {
+  opacity: 0;
+}
+.immersive .mapping #map {
+  opacity: 1;
+  width: min(52vw, 68vh);
+  top: 16%;
+  right: 6%;
+}
+.immersive .hint {
+  display: block;
+  position: absolute;
+  bottom: 19%;
+  right: 22%;
+  color: #d0dfef;
+  font-size: 14px;
+  pointer-events: none;
+}
+.immersive #line {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 4px;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+.immersive .started #explore {
+  display: none;
+}
+.immersive .started .actions button {
+  background: var(--accent);
+  border-radius: 40px;
+  padding: 14px 20px;
+}
+.rail {
+  z-index: 2;
+}
+@media (max-width: 1050px) {
+  .actions {
+    gap: 14px;
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .immersive .hero {
+    width: 100%;
+    padding-top: 2svh;
+    margin-bottom: auto;
+  }
+  .immersive h1 {
+    font-size: min(13vw, 6.9svh);
+    margin: 12px 0;
+  }
+  .immersive .hero p {
+    font-size: min(3.8vw, 1.95svh);
+    margin: 0 0 14px;
+    max-width: 37ch;
+  }
+  .immersive #studio {
+    width: 100%;
+    height: 39%;
+    top: 45%;
+    right: 0;
+  }
+  .immersive .hint {
+    bottom: 15%;
+    right: 0;
+    width: 100%;
+    text-align: center;
+    font-size: 12px;
+  }
+  .immersive #map {
+    width: 31vw;
+    right: 2%;
+    top: 12%;
+  }
+  .immersive .mapping #map {
+    width: min(86vw, 44svh);
+    top: 44%;
+    right: 50%;
+    transform: translateX(50%);
+  }
+  .immersive #map {
+    transition: all 0.55s;
+  }
+  .immersive .rail {
+    padding: 1.5svh 0;
+  }
+  .immersive .rail img {
+    max-height: 6svh;
+    object-fit: cover;
+  }
+  .actions {
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .actions {
+    gap: 9px;
+    font-size: 12px;
+  }
+  .actions .primary {
+    padding: 11px 13px;
+    gap: 8px;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  .immersive header {
+    height: 58px;
+  }
+  .immersive .rail {
+    display: none;
+  }
+  .immersive .hint {
+    bottom: 4%;
+  }
+  .immersive .hero p {
+    font-size: 13px;
+    margin: 10px 0;
+  }
+  .immersive h1 {
+    font-size: 12vh;
+    margin: 10px 0;
+  }
+  .immersive .primary {
+    padding: 9px 14px;
+  }
+  .immersive .actions {
+    font-size: 12px;
+  }
+  .immersive #studio {
+    height: 80%;
+    top: 16%;
+  }
+}

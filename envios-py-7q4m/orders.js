@@ -189,16 +189,37 @@ document
 document
   .querySelectorAll("[data-order]")
   .forEach((button) => (button.onclick = requestBox));
-document.querySelectorAll("[data-vehicle]").forEach(
-  (button) =>
-    (button.onclick = () => {
-      window.open(
-        whatsapp(
-          "Hola, quisiera un presupuesto de envío a Paraguay. Vehículo: " +
-            button.dataset.vehicle,
-        ),
-        "_blank",
-        "noopener",
-      );
-    }),
-);
+function quote(service) {
+  show(
+    "Solicitar presupuesto",
+    `
+    <form>
+      <label>Qué quieres enviar<select name="service">
+        <option>Coche</option><option>Camión</option><option>Moto</option>
+        <option>Cajas</option><option>Mercancías</option><option>Otro</option>
+      </select></label>
+      <label>Localidad de recogida<input required name="from" placeholder="Madrid"></label>
+      <label>Destino en Paraguay<input required name="to" placeholder="Asunción"></label>
+      <label>Detalles del envío<input required name="details" placeholder="Modelo, medidas o cantidad"></label>
+      <button class="primary">Preparar WhatsApp ↗</button>
+    </form>`,
+  );
+  content.querySelector(".notice").textContent =
+    "Completa los datos y revisa el mensaje en WhatsApp antes de enviarlo.";
+  const form = content.querySelector("form");
+  form.elements.service.value = service;
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    window.open(
+      whatsapp(
+        `Hola, quisiera presupuesto para enviar desde ${data.from} a ${data.to}, Paraguay. ${data.service}: ${data.details}`,
+      ),
+      "_blank",
+      "noopener",
+    );
+  };
+}
+document
+  .querySelectorAll("[data-vehicle]")
+  .forEach((button) => (button.onclick = () => quote(button.dataset.vehicle)));
