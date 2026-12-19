@@ -10,7 +10,7 @@
       name="description"
       content="Envíos marítimos desde Madrid a Paraguay. Cajas de 55 × 55 × 80 cm por 130 €, vehículos y mercancías con recogida y entrega a domicilio."
     />
-    <script type="module" src="journey.js?v=5"></script>
+    <script type="module" src="journey.js?v=6"></script>
     <meta property="og:title" content="Ñande Envíos Paraguay · Madrid" />
     <meta
       property="og:description"
@@ -20,11 +20,13 @@
       property="og:image"
       content="https://junior643153338-a11y.github.io/-yjv-electricidad/envios-py-7q4m/preview.jpg"
     />
-    <link rel="stylesheet" href="style.css?v=5" />
-    <script defer src="story.js?v=5"></script>
-    <link rel="stylesheet" href="shipping.css?v=5" />
-    <script defer src="orders.js?v=5"></script>
-    <script defer src="videos.js?v=5"></script>
+    <link rel="stylesheet" href="style.css?v=6" />
+    <script defer src="story.js?v=6"></script>
+    <link rel="stylesheet" href="shipping.css?v=6" />
+    <script defer src="orders.js?v=6"></script>
+    <script defer src="videos.js?v=6"></script>
+    <link rel="stylesheet" href="packing.css?v=6" />
+    <script defer src="packing.js?v=6"></script>
   </head>
   <body>
     <main>
@@ -52,7 +54,8 @@
             /></a>
             <nav>
               <a href="#viaje">Camión y cajas</a
-              ><a href="#servicios">Qué enviamos</a><a href="#videos">Vídeos</a
+              ><a href="#armar">Armá tu caja</a
+              ><a href="#servicios">Servicios</a><a href="#videos">Vídeos</a
               ><button data-track>Seguí tu envío</button>
             </nav>
             <button class="outline" data-order>Pedí cajas <b>↗</b></button>
@@ -144,6 +147,44 @@
           </div>
         </div>
       </section>
+      <section id="armar">
+        <div class="pack-head">
+          <div class="label"><i></i>Simulador · 55 × 55 × 80 cm</div>
+          <h2>Armá tu caja</h2>
+          <p>Sumá lo que querés mandar y mirá cuánto espacio ocupa.</p>
+        </div>
+        <div class="pack-preview">
+          <div id="cube" aria-hidden="true">
+            <div class="face rear"></div>
+            <div class="face side"></div>
+            <div id="layers"></div>
+            <div class="face front"><img src="logo.png" alt="" /></div>
+          </div>
+          <div class="pack-info" aria-live="polite">
+            <strong id="boxCount"></strong>
+            <p id="capacity"></p>
+            <div class="meter"><div id="amount"></div></div>
+            <small id="space"></small>
+          </div>
+        </div>
+        <div class="pack-controls">
+          <div id="products"></div>
+          <div class="pack-buttons">
+            <button id="clearBox">Vaciar</button
+            ><button id="bookBox" class="primary"></button>
+          </div>
+          <details>
+            <summary>¿Cómo se calcula?</summary>
+            <p>
+              Dividimos el volumen aproximado de tus artículos por los 242
+              litros de una caja y redondeamos hacia arriba. Es una estimación a
+              130 € por caja. El espacio útil, la forma y el embalaje pueden
+              cambiar el resultado. Confirmá el contenido y el peso con el
+              equipo.
+            </p>
+          </details>
+        </div>
+      </section>
       <section class="tracker">
         <div>
           <div class="label"><i></i> De puerta a puerta</div>
@@ -232,7 +273,7 @@
     <footer>
       <a class="logo" href="#inicio"
         ><img src="logo.png" alt="Ñande Envíos Paraguay" /></a
-      ><a href="panel.html?v=5">Gestión de envíos · Demo ↗</a>
+      ><a href="panel.html?v=6">Gestión de envíos · Demo ↗</a>
     </footer>
     <dialog>
       <button id="close" aria-label="Cerrar">×</button>

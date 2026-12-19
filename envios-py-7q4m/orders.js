@@ -146,7 +146,7 @@ function inputField(key) {
       : `<input name="${key}" ${controls[key] || ""} maxlength="120" ${required ? "required" : ""}>`;
   return `<label>${fields[key]}${required ? "" : " (opcional)"}${input}</label>`;
 }
-function requestBox(existing = null) {
+function requestBox(existing = null, estimate = null) {
   const pages = [
     ["Tu envío", ["quantity", "goods", "weight"]],
     [
@@ -181,6 +181,10 @@ function requestBox(existing = null) {
     for (const key of Object.keys(fields))
       if (existing[key]) form.elements[key].value = existing[key];
   } else {
+    if (estimate) {
+      form.elements.quantity.value = estimate.quantity;
+      form.elements.goods.value = estimate.goods;
+    }
     form.elements.date.min = today();
     el("ready").onclick = () => track();
   }
