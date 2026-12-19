@@ -1,5 +1,6 @@
+const el = (id) => document.getElementById(id);
 const dialog = document.querySelector("dialog");
-const content = byId("content");
+const content = el("content");
 const storageKey = "nande.demo.orders.v1";
 const statuses = [
   "Entregar caja vacía",
@@ -42,19 +43,6 @@ const samples = [
   quantity: index + 1,
   phone: "600 000 00" + index,
 }));
-let orders = samples;
-try {
-  orders = JSON.parse(localStorage.getItem(storageKey)) || samples;
-} catch {}
-function save() {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(orders));
-  } catch {
-    alert(
-      "Tu navegador solo conservará los pedidos hasta que recargues la página.",
-    );
-  }
-}
 function show(title, markup) {
   content.innerHTML =
     "<h3>" +
@@ -64,131 +52,268 @@ function show(title, markup) {
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
-byId("close").onclick = () => dialog.close();
+el("close").onclick = () => dialog.close();
 function whatsapp(text) {
   return "https://wa.me/34698217805?text=" + encodeURIComponent(text);
 }
-function requestBox() {
+const fields = {
+  quantity: "Cajas",
+  goods: "Contenido",
+  weight: "Peso total aproximado (kg)",
+  name: "Nombre y apellidos",
+  phone: "WhatsApp de origen",
+  email: "Correo electrónico",
+  address: "Calle, número, piso y puerta",
+  postcode: "Código postal",
+  town: "Localidad de recogida",
+  date: "Fecha preferida de entrega de cajas vacías",
+  slot: "Horario preferido",
+  recipient: "Nombre completo de quien recibe",
+  mobile: "WhatsApp en Paraguay",
+  destination: "Calle y número de destino",
+  district: "Barrio",
+  city: "Ciudad",
+  region: "Departamento",
+  notes: "Referencias y observaciones",
+};
+function getOrders() {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey)) || samples;
+  } catch {
+    return samples;
+  }
+}
+function saveOrder(order, create = false) {
+  const orders = getOrders();
+  const index = orders.findIndex((item) => item.id === order.id);
+  if (create && index >= 0) {
+    alert("Este pedido ya figura en el panel.");
+    return false;
+  }
+  if (index >= 0) orders[index] = order;
+  else orders.unshift(order);
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(orders));
+    return true;
+  } catch {
+    alert(
+      "No se pudo guardar. Revisá el espacio o los permisos del navegador.",
+    );
+    return false;
+  }
+}
+function statusChange(order, status) {
+  if (order.status === status) return;
+  order.status = status;
+  order.history = [
+    ...(order.history || []),
+    { status, at: new Date().toISOString() },
+  ];
+}
+function formatOrder(order) {
+  return [
+    "Ñande · Pedido #" + order.id,
+    ...Object.entries(fields)
+      .filter(([key]) => order[key])
+      .map(([key, label]) => label + ": " + order[key]),
+    "Total: " + order.quantity * 130 + " €",
+  ].join("\n");
+}
+function reference() {
+  return "PY-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+}
+function today() {
+  const date = new Date();
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
+const controls = {
+  quantity: 'type="number" min="1" max="99" value="1"',
+  weight: 'type="number" step="0.1" min="0.1"',
+  phone: 'type="tel" placeholder="+34 …" pattern="[+]?[0-9 ]{7,20}"',
+  mobile: 'type="tel" placeholder="+595 …" pattern="[+]?[0-9 ]{7,20}"',
+  email: 'type="email"',
+  date: 'type="date"',
+  postcode: 'inputmode="numeric" pattern="[0-9]{5}"',
+};
+const optional = ["email", "weight", "notes", "district", "date"];
+function inputField(key) {
+  const required = !optional.includes(key);
+  const input =
+    key === "slot"
+      ? '<select name="slot"><option>Indiferente</option><option>Mañana</option><option>Tarde</option></select>'
+      : `<input name="${key}" ${controls[key] || ""} maxlength="120" ${required ? "required" : ""}>`;
+  return `<label>${fields[key]}${required ? "" : " (opcional)"}${input}</label>`;
+}
+function requestBox(existing = null) {
+  const pages = [
+    ["Tu envío", ["quantity", "goods", "weight"]],
+    [
+      "En Madrid y alrededores",
+      ["name", "phone", "email", "address", "postcode", "town", "date", "slot"],
+    ],
+    [
+      "En Paraguay",
+      [
+        "recipient",
+        "mobile",
+        "destination",
+        "district",
+        "city",
+        "region",
+        "notes",
+      ],
+    ],
+  ];
   show(
-    "Pedir cajas",
+    existing ? "Editar pedido" : "Pedí tus cajas",
     `
-    <form>
-      <p>55 × 55 × 80 cm · 130 € por caja</p>
-      <label>Cantidad<input name="quantity" type="number" min="1" max="99" value="1" required></label>
-      <label>Tu nombre<input name="name" required maxlength="80"></label>
-      <label>Tu WhatsApp<input name="phone" type="tel" required pattern="[+0-9 ]{7,20}"></label>
-      <label>Entrega y recogida en Madrid y alrededores<input name="address" required placeholder="Calle, número, piso y localidad" maxlength="200"></label>
-      <label>Quién recibe en Paraguay<input name="recipient" required maxlength="80"></label>
-      <label>Dirección en Paraguay<input name="destination" required placeholder="Calle, barrio y ciudad" maxlength="200"></label>
-      <button class="primary">Simular pedido · 130 €</button>
-    </form>
-    <button class="secondary" id="ready">Ya llené la caja · Pedir recogida</button>`,
+ <form novalidate id="booking">
+ <div class="summary">55 × 55 × 80 cm · 130 €/caja <strong id="total"></strong></div>
+ ${pages.map(([title, keys], i) => `<fieldset hidden><legend>${i + 1}/3 · ${title}</legend>${keys.map(inputField).join("")}</fieldset>`).join("")}
+ <div class="actions"><button type="button" id="backPage">Volver</button><button class="primary" id="advance"></button></div></form>
+ ${existing ? "" : '<button class="secondary" id="ready">Ya llené la caja · Pedir recogida</button>'}`,
   );
-  byId("ready").onclick = () => showPanel(true);
-  const form = content.querySelector("form");
-  form.oninput = () => {
-    form.querySelector("button").textContent =
-      "Simular pedido · " + 130 * form.elements.quantity.value + " €";
+  const form = el("booking");
+  const steps = Array.from(form.querySelectorAll("fieldset"));
+  if (existing) {
+    for (const key of Object.keys(fields))
+      if (existing[key]) form.elements[key].value = existing[key];
+  } else {
+    form.elements.date.min = today();
+    el("ready").onclick = () => track();
+  }
+  function total() {
+    el("total").textContent = form.elements.quantity.checkValidity()
+      ? form.elements.quantity.value * 130 + " €"
+      : "—";
+  }
+  let page = 0;
+  function display() {
+    steps.forEach((step, i) => (step.hidden = i !== page));
+    el("backPage").hidden = page === 0;
+    el("advance").textContent =
+      page === 2
+        ? existing
+          ? "Guardar cambios"
+          : "Crear pedido de prueba"
+        : "Continuar →";
+    dialog.scrollTop = 0;
+  }
+  form.oninput = total;
+  total();
+  display();
+  el("backPage").onclick = () => {
+    page--;
+    display();
   };
   form.onsubmit = (event) => {
     event.preventDefault();
-    const order = Object.fromEntries(new FormData(form));
-    order.id = orders[0].id + 1;
-    order.status = 0;
-    orders.unshift(order);
-    save();
-    confirmOrder(order, false);
+    for (const input of steps[page].querySelectorAll("input")) {
+      input.value = input.value.trim();
+      if (input.type === "tel")
+        input.setCustomValidity(
+          input.value.replace(/\D/g, "").length < 7
+            ? "Completá el teléfono con el prefijo."
+            : "",
+        );
+      if (!input.reportValidity()) return;
+    }
+    if (page < 2) {
+      page++;
+      display();
+      return;
+    }
+    const order = {
+      ...(existing || { id: reference(), created: new Date().toISOString() }),
+      ...Object.fromEntries(new FormData(form)),
+    };
+    if (!existing) statusChange(order, 0);
+    if (!saveOrder(order, !existing)) return;
+    if (document.body.classList.contains("admin")) {
+      dialog.close();
+      drawPanel();
+      return;
+    }
+    confirmOrder(order);
   };
 }
-function confirmOrder(order, collection) {
-  const action = collection ? "recoger mis cajas llenas" : "pedir cajas vacías";
-  const message = `Hola, quiero ${action}. Cantidad: ${order.quantity}. Nombre: ${order.name}. Tel.: ${order.phone}. Dirección: ${order.address}. En Paraguay recibe ${order.recipient} en ${order.destination}.`;
+function confirmOrder(order, collection = false) {
+  const message = collection
+    ? "Recogida lista · #" +
+      order.id +
+      " · " +
+      order.name +
+      " · " +
+      order.address +
+      " " +
+      (order.town || "")
+    : formatOrder(order);
   show(
-    "Simulación guardada",
+    collection ? "Recogida solicitada" : "Pedido de prueba guardado",
     `
-    <p>Pedido #${order.id} · ${order.quantity} × 130 € = ${order.quantity * 130} €</p>
-    <p>Para contactar con Ñande, abre WhatsApp y envía el mensaje.</p>
-    <a class="primary" href="${whatsapp(message)}" target="_blank" rel="noopener">Abrir WhatsApp ↗</a>
-    <button class="secondary">Ver panel de pedidos</button>`,
+ <h3>#${order.id}</h3><p>${order.quantity} × 130 € = ${order.quantity * 130} €</p>
+ <p>Guardá la referencia para seguir tu envío en este navegador. Para pasar la solicitud al equipo, revisá y enviá el mensaje por WhatsApp.</p>
+ <a class="primary" id="send" target="_blank" rel="noopener">Abrir WhatsApp ↗</a>
+ <button class="secondary" id="copy">Copiar solicitud</button>
+ <button class="secondary" id="lookup">Ver seguimiento</button>`,
   );
-  content.querySelector("button").onclick = () => showPanel();
-}
-function showPanel(collection = false) {
-  show(
-    collection ? "Pedir recogida" : "Panel de pedidos",
-    `
-    <select id="filter" aria-label="Filtrar por estado">
-      <option value="">Todos los estados</option>
-      ${statuses.map((label, i) => `<option value="${i}">${label}</option>`).join("")}
-    </select>
-    <div id="list"></div>
-    <button class="secondary">Nuevo pedido</button>`,
-  );
-  const filter = byId("filter");
-  filter.hidden = collection;
-  content.querySelector("button.secondary").onclick = requestBox;
-  function draw() {
-    const list = byId("list");
-    list.replaceChildren();
-    for (const order of orders) {
-      if (collection && order.status > 1) continue;
-      if (filter.value && order.status !== Number(filter.value)) continue;
-      const card = document.createElement("article");
-      card.innerHTML = `
-        <strong></strong><p></p><a target="_blank" rel="noopener"></a><p></p>
-        ${
-          collection
-            ? '<button class="primary">Ya está lista</button>'
-            : "<label>Estado<select>" + filter.innerHTML + "</select></label>"
-        }`;
-      card.querySelector("strong").textContent =
-        "#" +
-        order.id +
-        " · " +
-        order.name +
-        " · " +
-        order.quantity +
-        " ud. · " +
-        order.quantity * 130 +
-        " €";
-      card.querySelector("p").textContent = "WhatsApp · " + order.phone;
-      const address = card.querySelector("a");
-      address.textContent = order.address + " ↗";
-      address.href =
-        "https://www.google.com/maps/search/?api=1&query=" +
-        encodeURIComponent(order.address + ", España");
-      card.querySelectorAll("p")[1].textContent =
-        "Paraguay · " + order.recipient + " · " + order.destination;
-      if (collection) {
-        card.querySelector("button").onclick = () => {
-          order.status = 2;
-          save();
-          confirmOrder(order, true);
-        };
-      } else {
-        const select = card.querySelector("select");
-        select.remove(0);
-        select.value = order.status;
-        select.onchange = () => {
-          order.status = Number(select.value);
-          save();
-          if (filter.value) draw();
-        };
-      }
-      list.append(card);
+  el("send").href = whatsapp(message);
+  el("copy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(message);
+      el("copy").textContent = "Copiado";
+    } catch {
+      window.prompt("Copiá el texto", message);
     }
-    if (!list.children.length)
-      list.textContent = "Sin pedidos pendientes en esta categoría.";
+  };
+  el("lookup").onclick = () => track(order.id);
+}
+function track(id = "") {
+  show(
+    "Seguí tu envío",
+    `<form><label>Referencia<input name="ref" placeholder="Ejemplo de prueba: 102" required></label><button class="primary">Consultar</button></form><div id="result"></div>`,
+  );
+  const form = content.querySelector("form");
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const key = form.elements.ref.value.trim().replace(/^#/, "").toUpperCase();
+    const order = getOrders().find((item) => String(item.id) === key);
+    const result = el("result");
+    if (!order) {
+      result.textContent = "Referencia no encontrada en este navegador.";
+      return;
+    }
+    result.innerHTML = `<h3>#${order.id}</h3><p>${order.quantity} caja(s) · ${order.quantity * 130} €</p>
+ <ol class="progress">${statuses.map((s, i) => `<li class="${i === order.status ? "current" : i < order.status ? "past" : ""}">${s}</li>`).join("")}</ol>`;
+    if (order.status < 2) {
+      const button = document.createElement("button");
+      button.className = "primary";
+      button.textContent = "Ya está lista · Pedir recogida";
+      button.onclick = () => {
+        const latest = getOrders().find((item) => item.id === order.id);
+        if (!latest || latest.status >= 2) {
+          form.requestSubmit();
+          return;
+        }
+        statusChange(latest, 2);
+        if (saveOrder(latest)) confirmOrder(latest, true);
+      };
+      result.append(button);
+    }
+  };
+  if (id) {
+    form.elements.ref.value = id;
+    form.requestSubmit();
   }
-  filter.onchange = draw;
-  draw();
 }
 document
-  .querySelectorAll("[data-panel]")
-  .forEach((button) => (button.onclick = () => showPanel()));
+  .querySelectorAll("[data-track]")
+  .forEach((button) => (button.onclick = () => track()));
 document
   .querySelectorAll("[data-order]")
-  .forEach((button) => (button.onclick = requestBox));
+  .forEach((button) => (button.onclick = () => requestBox()));
 function quote(service) {
   show(
     "Solicitar presupuesto",

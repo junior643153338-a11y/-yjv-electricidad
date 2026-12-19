@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Gestión de cajas · Ñande Envíos</title>
+    <link rel="stylesheet" href="style.css?v=5" />
+    <link rel="stylesheet" href="shipping.css?v=5" />
+    <script defer src="orders.js?v=5"></script>
+    <script defer src="panel.js?v=5"></script>
+    <script defer src="videos.js?v=5"></script>
+  </head>
+  <body class="admin">
+    <header>
+      <a class="logo" href="./?v=5"><img src="logo.png" alt="Ñande Envíos" /></a
+      ><a href="./?v=5">Ver web ↗</a>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <div class="label">Madrid → Paraguay</div>
+          <h1>Gestión de cajas</h1>
+        </div>
+        <button class="primary" data-order>+ Nuevo envío</button>
+      </div>
+      <p class="notice">
+        Demo local · Usá datos ficticios. Los pedidos y vídeos se guardan en
+        este navegador. Para traer un pedido de otro móvil, pegá el mensaje de
+        WhatsApp.
+      </p>
+      <div id="metrics"></div>
+      <div class="tools">
+        <input
+          type="search"
+          placeholder="Buscar nombre, dirección, referencia…"
+          id="search"
+          aria-label="Buscar envío"
+        /><select id="filter" aria-label="Estado"></select
+        ><button id="import">Importar WhatsApp</button
+        ><button id="media">+ Vídeo</button>
+      </div>
+      <div id="list"></div>
+    </main>
+    <dialog>
+      <button id="close" aria-label="Cerrar">×</button>
+      <div id="content"></div>
+    </dialog>
+    <div id="labels"></div>
+  </body>
+</html>

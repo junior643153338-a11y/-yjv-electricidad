@@ -10,7 +10,7 @@
       name="description"
       content="Envíos marítimos desde Madrid a Paraguay. Cajas de 55 × 55 × 80 cm por 130 €, vehículos y mercancías con recogida y entrega a domicilio."
     />
-    <script type="module" src="journey.js?v=4"></script>
+    <script type="module" src="journey.js?v=5"></script>
     <meta property="og:title" content="Ñande Envíos Paraguay · Madrid" />
     <meta
       property="og:description"
@@ -20,9 +20,11 @@
       property="og:image"
       content="https://junior643153338-a11y.github.io/-yjv-electricidad/envios-py-7q4m/preview.jpg"
     />
-    <link rel="stylesheet" href="style.css?v=4" />
-    <script defer src="story.js?v=4"></script>
-    <script defer src="orders.js?v=4"></script>
+    <link rel="stylesheet" href="style.css?v=5" />
+    <script defer src="story.js?v=5"></script>
+    <link rel="stylesheet" href="shipping.css?v=5" />
+    <script defer src="orders.js?v=5"></script>
+    <script defer src="videos.js?v=5"></script>
   </head>
   <body>
     <main>
@@ -50,8 +52,8 @@
             /></a>
             <nav>
               <a href="#viaje">Camión y cajas</a
-              ><a href="#servicios">Qué enviamos</a
-              ><button data-panel>Panel de pedidos</button>
+              ><a href="#servicios">Qué enviamos</a><a href="#videos">Vídeos</a
+              ><button data-track>Seguí tu envío</button>
             </nav>
             <button class="outline" data-order>Pedí cajas <b>↗</b></button>
             <button id="menu" aria-expanded="false" aria-label="Menú">
@@ -142,6 +144,17 @@
           </div>
         </div>
       </section>
+      <section class="tracker">
+        <div>
+          <div class="label"><i></i> De puerta a puerta</div>
+          <h2>¿Dónde está mi caja?</h2>
+          <p>
+            Consultá el estado de tu pedido o avisanos si ya está listo para
+            recoger.
+          </p>
+        </div>
+        <button class="primary" data-track>Seguí tu envío ↗</button>
+      </section>
       <section id="servicios">
         <div class="label"><i></i> Nuestros servicios</div>
         <h2>¿Qué querés enviar?</h2>
@@ -197,15 +210,13 @@
           </button>
         </div>
       </section>
+      <section id="videos">
+        <div class="label"><i></i> Ñande en movimiento</div>
+        <h2>Desde adentro</h2>
+        <div id="gallery"></div>
+      </section>
       <section class="team">
-        <video
-          controls
-          muted
-          playsinline
-          preload="none"
-          poster="equipo.webp"
-          src="equipo.mp4"
-        ></video>
+        <img src="equipo.webp" alt="Equipo de Ñande Envíos" loading="lazy" />
         <div>
           <div class="label"><i></i> Ñande Envíos Paraguay</div>
           <h2>Más cerca<br />de los tuyos.</h2>
@@ -221,7 +232,7 @@
     <footer>
       <a class="logo" href="#inicio"
         ><img src="logo.png" alt="Ñande Envíos Paraguay" /></a
-      ><button data-panel>Panel de pedidos · Demo ↗</button>
+      ><a href="panel.html?v=5">Gestión de envíos · Demo ↗</a>
     </footer>
     <dialog>
       <button id="close" aria-label="Cerrar">×</button>

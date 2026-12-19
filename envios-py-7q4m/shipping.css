@@ -1,0 +1,301 @@
+[hidden] {
+  display: none !important;
+}
+#videos,
+.tracker,
+.admin main {
+  padding: 64px var(--pad);
+}
+#videos {
+  background: #071a32;
+}
+#gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 30px;
+}
+figure {
+  margin: 0;
+}
+figure video {
+  background: #030c19;
+  border-radius: 18px;
+  width: 100%;
+  aspect-ratio: 9/14;
+  object-fit: contain;
+  display: block;
+}
+figcaption {
+  font-weight: 650;
+  margin-top: 12px;
+}
+.team > img {
+  width: min(40%, 300px);
+  border-radius: 24px;
+}
+.tracker,
+.heading,
+.tools,
+.summary {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+}
+.tracker {
+  background: linear-gradient(120deg, #0e3772, #102544);
+}
+.tracker button,
+.heading button {
+  flex-shrink: 0;
+}
+fieldset {
+  padding: 0;
+  border: none;
+  margin: 20px 0;
+  min-width: 0;
+}
+legend {
+  font-weight: 800;
+  font-size: 19px;
+}
+.summary {
+  background: #eaf2ff;
+  padding: 14px;
+  border-radius: 12px;
+}
+.summary strong {
+  font-size: 20px;
+  white-space: nowrap;
+}
+dialog .actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+dialog .secondary {
+  margin-right: 12px;
+}
+dialog h4 {
+  margin-bottom: 6px;
+}
+dialog a:not(.primary) {
+  color: #124fa4;
+  overflow-wrap: anywhere;
+}
+dialog {
+  overflow-wrap: anywhere;
+}
+.progress {
+  padding: 0;
+  list-style: none;
+}
+.progress li {
+  padding: 9px 14px;
+  border-left: 3px solid #cbd4df;
+  color: #616b7d;
+}
+.progress .past {
+  border-color: #14805d;
+}
+.progress .current {
+  background: #e8f2ff;
+  font-weight: 800;
+  border-color: #ee1238;
+  color: var(--ink);
+}
+.admin {
+  background: #f1f5fa;
+  color: var(--ink);
+}
+.admin header {
+  background: var(--ink);
+  padding-inline: var(--pad);
+  color: white;
+}
+.admin header:after {
+  left: 0;
+}
+.admin h1 {
+  font-size: clamp(34px, 5vw, 65px);
+  margin: 14px 0;
+  letter-spacing: -0.055em;
+}
+.admin main {
+  max-width: 1600px;
+  margin: auto;
+}
+.admin .notice {
+  margin: 20px 0;
+  font-size: 14px;
+}
+#metrics {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+#metrics button,
+.admin article,
+.tools button {
+  background: white;
+  padding: 18px;
+  border: 1px solid #dbe3eb;
+  border-radius: 16px;
+  text-align: left;
+}
+#metrics strong {
+  display: block;
+  font-size: 32px;
+}
+#metrics .active {
+  background: #102f5c;
+  color: white;
+}
+.tools {
+  margin: 24px 0;
+  gap: 10px;
+}
+.tools select,
+.tools input,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: white;
+  min-width: 0;
+  padding: 12px;
+  margin: 0;
+  border: 1px solid #c8d3df;
+  border-radius: 10px;
+}
+.tools input {
+  flex: 1;
+}
+.tools select {
+  width: auto;
+}
+.tools button {
+  padding: 12px 16px;
+  border-radius: 10px;
+}
+.admin button:not(.primary):hover {
+  color: #cc1230;
+}
+.admin article {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1fr auto;
+  gap: 18px;
+  margin-bottom: 12px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.admin article h3 {
+  font-size: 20px;
+  margin: 2px 0;
+}
+.admin article p {
+  font-size: 14px;
+}
+.admin article a,
+.admin article button {
+  color: #1257ae;
+  font-size: 15px;
+  border: 0;
+}
+.admin small {
+  color: #566b81;
+  display: block;
+  margin-bottom: 5px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+}
+#labels {
+  display: none;
+}
+@media (max-width: 950px) {
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .tools select,
+  .tools input {
+    width: 100%;
+  }
+  .admin article {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #metrics {
+    display: flex;
+    overflow: auto;
+  }
+  #metrics button {
+    min-width: 135px;
+    padding: 12px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 660px) {
+  #videos,
+  .tracker,
+  .admin main {
+    padding-block: 35px;
+  }
+  #gallery {
+    display: flex;
+    overflow: auto;
+    scroll-snap-type: x mandatory;
+    gap: 14px;
+    padding-bottom: 12px;
+  }
+  figure {
+    flex: 0 0 76%;
+    scroll-snap-align: start;
+  }
+  .tracker,
+  .heading {
+    flex-direction: column;
+    align-items: start;
+  }
+  .admin article {
+    gap: 12px;
+    padding: 14px;
+  }
+  .admin article h3 {
+    font-size: 17px;
+  }
+  .admin article strong,
+  .tools button {
+    font-size: 14px;
+  }
+  .tools button {
+    padding: 12px;
+  }
+  .team > img {
+    width: 70%;
+  }
+  dialog {
+    padding: 18px;
+  }
+}
+@media print {
+  .admin header,
+  .admin main,
+  dialog {
+    display: none;
+  }
+  #labels {
+    display: block;
+  }
+  #labels section {
+    border: 2px dashed black;
+    padding: 24px;
+    break-inside: avoid;
+    margin: 10px;
+  }
+  .admin {
+    background: white;
+    color: black;
+  }
+}
