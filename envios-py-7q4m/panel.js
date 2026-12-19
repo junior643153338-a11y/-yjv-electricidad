@@ -34,13 +34,18 @@ function groupOrders(orders) {
     (order) =>
       !loadFilter.value || (order.container || "-") === loadFilter.value,
   );
-  const boxes = group.reduce((sum, item) => sum + Number(item.quantity), 0);
+  const boxes = group.reduce(
+    (sum, item) => sum + (item.truck ? 0 : Number(item.quantity)),
+    0,
+  );
+  const trucks = group.filter((item) => item.truck).length;
   const totals =
     group.length +
     (group.length === 1 ? " pedido" : " pedidos") +
     " · " +
     boxes +
-    (boxes === 1 ? " caja" : " cajas");
+    (boxes === 1 ? " caja" : " cajas") +
+    (trucks ? " · " + trucks + (trucks === 1 ? " camión" : " camiones") : "");
   el("countLoad").textContent = totals + " en total";
   el("manifest").disabled = !codes.has(loadFilter.value);
   el("manifest").onclick = () => {
@@ -53,7 +58,7 @@ function groupOrders(orders) {
       group
         .map(
           (order) =>
-            `<section><strong>#${order.id} · ${order.quantity} caja(s)</strong><p>${safe(order.goods || "Contenido sin indicar")}</p><p>Recibe ${safe(order.recipient)} · ${safe(place(order, true))}</p></section>`,
+            `<section><strong>#${order.id} · ${order.truck ? "Camión" : order.quantity + " caja(s)"}</strong><p>${safe(order.goods || "Contenido sin indicar")}</p><p>Recibe ${safe(order.recipient)} · ${safe(place(order, true))}</p></section>`,
         )
         .join("");
     window.print();
@@ -70,6 +75,7 @@ function drawPanel() {
     ["Entregar vacías", 0],
     ["Recoger llenas", 2],
     ["En tránsito", 4],
+    ["En Paraguay", 7],
     ["Entregadas", 6],
   ]) {
     const button = document.createElement("button");
@@ -95,9 +101,9 @@ function drawPanel() {
   );
   for (const order of matches) {
     const row = document.createElement("article");
-    row.innerHTML = `<div><small>#${order.id}</small><h3>${safe(order.name)}</h3><p>${order.quantity} caja(s) · ${order.quantity * 130} €</p></div>
- <div><small>${order.status >= 5 ? "Destino" : "Origen"}</small>${mapLink(order, order.status >= 5)}<p>${safe(order.visit || order.date || "Sin fecha")} · ${safe(order.driver || order.slot || "Sin asignar")}</p></div>
- <div><small>Estado</small><strong>${statuses[order.status]}</strong><p>${safe(order.container || "Sin contenedor")}</p></div>
+    row.innerHTML = `<div><small>#${order.id}</small><h3>${safe(order.name)}</h3><p>${shipmentSummary(order)}</p></div>
+ <div><small>${[7, 10, 5, 6].includes(order.status) ? "Destino" : "Origen"}</small>${mapLink(order, [7, 10, 5, 6].includes(order.status))}<p>${safe(order.visit || order.date || "Sin fecha")} · ${safe(order.driver || order.slot || "Sin asignar")}</p></div>
+ <div><small>Estado</small><strong>${statuses[order.status]}</strong><p>${safe(order.container || "Sin contenedor")}</p><p>${shipmentDates(order).at(-1) || ""}</p></div>
  <button>Gestionar →</button>`;
     row.querySelector("button").onclick = () => details(order.id);
     list.append(row);
@@ -109,13 +115,18 @@ function details(id) {
   show(
     "Envío #" + id,
     `
- <p><strong>${order.quantity} caja(s) · ${order.quantity * 130} €</strong> · ${safe(order.goods)} ${order.weight ? safe(order.weight) + " kg" : ""}</p>
+ <p><strong>${shipmentSummary(order)}</strong> · ${safe(order.goods)} ${order.weight ? safe(order.weight) + " kg" : ""}</p>
  <h4>Origen · ${safe(order.name)}</h4><p>${safe(order.phone)} · ${safe(order.email)}</p>${mapLink(order)}
  <p>Preferencia · ${safe(order.date || "Sin fecha")} ${safe(order.slot)}</p>
  <h4>Paraguay · ${safe(order.recipient)}</h4><p>${safe(order.mobile)}</p>${mapLink(order, true)}<p>${safe(order.notes)}</p>
  <button class="secondary" id="edit">Editar datos</button>
  <form id="manage">
- <label>Estado<select name="status">${statuses.map((status, index) => `<option value="${index}">${status}</option>`).join("")}</select></label>
+ <label>Estado<select name="status">${stages(order)
+   .map((index) => `<option value="${index}">${statuses[index]}</option>`)
+   .join("")}</select></label>
+ <label>Llegada prevista a Paraguay<input name="eta" type="date"></label>
+ <label>Llegada real a Paraguay<input name="arrived" type="date"></label>
+ <label>Entrega al destinatario<input name="delivered" type="date"></label>
  <label>Contenedor o referencia de carga<input name="container" maxlength="32" list="codes" placeholder="Ej. PY-01" pattern="[a-zA-Z0-9][a-zA-Z0-9\\-]{0,31}" title="Usá letras, números y guiones"></label>
  <datalist id="codes"></datalist>
  <label>Próxima visita<input name="visit" type="datetime-local"></label>
@@ -129,13 +140,44 @@ function details(id) {
   const form = el("manage");
   for (const option of Array.from(loadFilter.options).slice(2))
     el("codes").append(new Option(option.value, option.value));
-  for (const key of ["status", "visit", "driver", "internal", "container"])
+  for (const key of [
+    "status",
+    "visit",
+    "driver",
+    "internal",
+    "container",
+    "eta",
+    "arrived",
+    "delivered",
+  ])
     form.elements[key].value = order[key] ?? "";
+  const { status: stageInput, arrived, delivered } = form.elements;
+  const paraguayToday = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Asuncion",
+  }).format(new Date());
+  arrived.max = delivered.max = paraguayToday;
+  function syncDates() {
+    const stage = Number(stageInput.value);
+    arrived.disabled = ![7, 10, 5, 6].includes(stage);
+    delivered.disabled = stage !== 6;
+    arrived.required = stage === 7;
+    delivered.required = stage === 6;
+    if (stage === 7 && !arrived.value) arrived.value = paraguayToday;
+    if (stage === 6 && !delivered.value) delivered.value = paraguayToday;
+    delivered.min = arrived.value;
+  }
+  stageInput.onchange = syncDates;
+  arrived.onchange = () => {
+    delivered.min = arrived.value;
+  };
+  syncDates();
   form.onsubmit = (e) => {
     e.preventDefault();
     const latest = getOrders().find((item) => item.id === id);
     const { status, ...changes } = Object.fromEntries(new FormData(form));
     changes.container = changes.container.toUpperCase();
+    if (arrived.disabled) changes.arrived = "";
+    if (delivered.disabled) changes.delivered = "";
     statusChange(latest, Number(status));
     if (saveOrder({ ...latest, ...changes })) {
       drawPanel();
@@ -144,7 +186,9 @@ function details(id) {
         "Cambios guardados en este navegador.";
     }
   };
-  el("edit").onclick = () => requestBox(order);
+  el("edit").onclick = () =>
+    order.truck ? truckForm(order) : requestBox(order);
+  if (order.truck) el("print").textContent = "Imprimir ficha";
   const phone = order.phone.replace(/\D/g, "");
   el("notify").href =
     "https://wa.me/" +
@@ -156,8 +200,28 @@ function details(id) {
         id +
         " · " +
         statuses[order.status] +
-        (order.visit ? " · Visita " + order.visit.replace("T", " ") : ""),
+        shipmentDates(order)
+          .map((line) => "\n" + line)
+          .join("") +
+        (order.visit && order.status !== 6
+          ? " · Visita " + order.visit.replace("T", " ")
+          : ""),
     );
+  if (order.status === 6) {
+    const invite = document.createElement("a");
+    invite.textContent = "Pedir reseña por WhatsApp ↗";
+    invite.className = "primary";
+    invite.target = "_blank";
+    invite.rel = "noopener";
+    const url = new URL(el("notify").href);
+    url.searchParams.set(
+      "text",
+      "¡Gracias por confiar en Ñande Envíos Paraguay! ¿Cómo fue tu experiencia con la recogida y la entrega? Podés responder por acá con tu opinión y una valoración del 1 al 5. Si querés que la compartamos de forma anónima en nuestra web, indicalo en tu respuesta.",
+    );
+    invite.href = url.href;
+    el("notify").after(invite);
+    form.addEventListener("input", () => (invite.hidden = true));
+  }
   form.oninput = () => {
     el("notify").hidden = true;
     el("edit").hidden = true;
@@ -166,7 +230,7 @@ function details(id) {
     el("labels").innerHTML = Array.from(
       { length: order.quantity },
       (_, i) =>
-        `<section><h3>Ñande Envíos · #${id}</h3><strong>Caja ${i + 1} de ${order.quantity} · ${safe(order.container)}</strong><h3>${safe(order.recipient)}</h3><p>${safe(place(order, true))}, Paraguay</p><p>${safe(order.mobile)}</p></section>`,
+        `<section><h3>Ñande Envíos · #${id}</h3><strong>${order.truck ? "Camión · " + safe(order.goods) : "Caja " + (i + 1) + " de " + order.quantity} · ${safe(order.container)}</strong><h3>${safe(order.recipient)}</h3><p>${safe(place(order, true))}, Paraguay</p><p>${safe(order.mobile)}</p></section>`,
     ).join("");
     dialog.close();
     window.print();
@@ -216,3 +280,35 @@ el("search").oninput = drawPanel;
 window.addEventListener("storage", drawPanel);
 window.addEventListener("pageshow", drawPanel);
 drawPanel();
+
+function truckForm(existing) {
+  show(
+    existing ? "Editar camión" : "Registrar camión",
+    `<form>
+ <label>Marca, modelo y matrícula<input name="goods" maxlength="120" required></label>
+ ${["name", "phone", "address", "recipient", "mobile", "destination", "notes"].map(inputField).join("")}
+ <button class="primary">Guardar camión</button></form>`,
+  );
+  const form = content.querySelector("form");
+  if (existing)
+    for (const field of form.querySelectorAll("input"))
+      field.value = existing[field.name] || "";
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const order = {
+      ...(existing || {
+        truck: true,
+        quantity: 1,
+        id: reference(),
+        created: new Date().toISOString(),
+      }),
+      ...Object.fromEntries(new FormData(form)),
+    };
+    if (!existing) statusChange(order, 8);
+    if (saveOrder(order, !existing)) {
+      drawPanel();
+      details(order.id);
+    }
+  };
+}
+el("newTruck").onclick = () => truckForm();

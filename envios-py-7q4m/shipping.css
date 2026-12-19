@@ -131,7 +131,7 @@ dialog {
 }
 #metrics {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 12px;
 }
 #metrics button,
@@ -399,4 +399,11 @@ textarea {
     gap: 1.6vw;
     font-size: clamp(12px, 1.15vw, 16px);
   }
+}
+#manage input:disabled {
+  background: #edf1f6;
+  color: #657384;
+}
+#manage label:has(:disabled) {
+  display: none;
 }

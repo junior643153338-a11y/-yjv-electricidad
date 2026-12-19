@@ -156,3 +156,17 @@ byId("scene").addEventListener("pointermove", (event) => {
   const bounds = byId("scene").getBoundingClientRect();
   jump(5 * ramp(event.clientX, bounds.left + 20, bounds.right - 20));
 });
+
+const reviewExamples = [
+  byId("reviewText").textContent,
+  "Me trajeron la caja a Getafe y pasaron a buscarla cuando la tuve lista.",
+  "Me avisaron al entregar la moto en Asunción. Muy buena atención.",
+];
+let reviewIndex = 0;
+function changeReview(direction) {
+  reviewIndex =
+    (reviewIndex + direction + reviewExamples.length) % reviewExamples.length;
+  byId("reviewText").textContent = reviewExamples[reviewIndex];
+}
+byId("previousReview").onclick = () => changeReview(-1);
+byId("nextReview").onclick = () => changeReview(1);

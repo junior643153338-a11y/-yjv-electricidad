@@ -10,7 +10,24 @@ const statuses = [
   "En tránsito",
   "En reparto en Paraguay",
   "Entregada",
+  "Llegada a Paraguay",
+  "Camión recibido",
+  "Desmontaje",
+  "Montaje en Paraguay",
+  "Cargado en contenedor",
 ];
+// Keep the original numeric codes for previously saved shipments.
+function stages(order) {
+  return order.truck
+    ? [8, 9, 11, 4, 7, 10, 5, 6]
+    : [0, 1, 2, 3, 11, 4, 7, 5, 6];
+}
+function shipmentSummary(order) {
+  return order.truck
+    ? "Camión"
+    : order.quantity + " caja(s) · " + order.quantity * 130 + " €";
+}
+
 const samples = [
   [
     "Laura Gómez",
@@ -109,6 +126,18 @@ function statusChange(order, status) {
     ...(order.history || []),
     { status, at: new Date().toISOString() },
   ];
+}
+function shipmentDates(order) {
+  const dates = [];
+  for (const [key, label] of [
+    ["eta", "Llegada prevista a Paraguay"],
+    ["arrived", "Llegada real a Paraguay"],
+    ["delivered", "Entrega al destinatario"],
+  ]) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(order[key]))
+      dates.push(label + " · " + order[key].split("-").reverse().join("/"));
+  }
+  return dates;
 }
 function formatOrder(order) {
   return [
@@ -289,9 +318,16 @@ function track(id = "") {
       result.textContent = "Referencia no encontrada en este navegador.";
       return;
     }
-    result.innerHTML = `<h3>#${order.id}</h3><p>${order.quantity} caja(s) · ${order.quantity * 130} €</p>
- <ol class="progress">${statuses.map((s, i) => `<li class="${i === order.status ? "current" : i < order.status ? "past" : ""}">${s}</li>`).join("")}</ol>`;
-    if (order.status < 2) {
+    result.innerHTML = `<h3>#${order.id}</h3><p>${shipmentSummary(order)}</p>
+ ${shipmentDates(order)
+   .map((date) => `<p>${date}</p>`)
+   .join("")}<ol class="progress">${stages(order)
+   .map(
+     (code, i, sequence) =>
+       `<li class="${code === order.status ? "current" : i < sequence.indexOf(order.status) ? "past" : ""}">${statuses[code]}</li>`,
+   )
+   .join("")}</ol>`;
+    if (!order.truck && order.status < 2) {
       const button = document.createElement("button");
       button.className = "primary";
       button.textContent = "Ya está lista · Pedir recogida";
