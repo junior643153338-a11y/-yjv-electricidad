@@ -352,3 +352,25 @@ function quote(service) {
 document
   .querySelectorAll("[data-vehicle]")
   .forEach((button) => (button.onclick = () => quote(button.dataset.vehicle)));
+
+const departure = el("departure");
+if (departure) {
+  departure.elements.available.min = today();
+  departure.onsubmit = (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(departure));
+    const when = data.available
+      ? " A partir del " + data.available.split("-").reverse().join("/") + "."
+      : "";
+    const message = `Hola, Ñande. ${data.phase}. Quiero enviar desde ${data.origin} a ${data.destination}, Paraguay.${when}\nContenido: ${data.items}.\n¿Puedo enviar estos artículos? ¿Cuándo sale el próximo barco y hasta qué día pueden recoger mis cajas?`;
+    show(
+      "Tu consulta",
+      '<p id="draft"></p><a target="_blank" rel="noopener" class="primary" id="openChat">Abrir WhatsApp ↗</a><button class="secondary" id="revise">Editar consulta</button>',
+    );
+    content.querySelector(".notice").textContent =
+      "Revisá los datos. La empresa confirma la fecha y el contenido por WhatsApp.";
+    el("draft").textContent = message;
+    el("openChat").href = whatsapp(message);
+    el("revise").onclick = () => dialog.close();
+  };
+}

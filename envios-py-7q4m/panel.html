@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <title>Gestión de cajas · Ñande Envíos</title>
-    <link rel="stylesheet" href="style.css?v=5" />
-    <link rel="stylesheet" href="shipping.css?v=5" />
-    <script defer src="orders.js?v=5"></script>
-    <script defer src="panel.js?v=5"></script>
-    <script defer src="videos.js?v=5"></script>
+    <link rel="stylesheet" href="style.css?v=7" />
+    <link rel="stylesheet" href="shipping.css?v=7" />
+    <script defer src="orders.js?v=7"></script>
+    <script defer src="panel.js?v=7"></script>
+    <script defer src="videos.js?v=7"></script>
   </head>
   <body class="admin">
     <header>
-      <a class="logo" href="./?v=5"><img src="logo.png" alt="Ñande Envíos" /></a
-      ><a href="./?v=5">Ver web ↗</a>
+      <a class="logo" href="./?v=7"><img src="logo.png" alt="Ñande Envíos" /></a
+      ><a href="./?v=7">Ver web ↗</a>
     </header>
     <main>
       <div class="heading">
@@ -39,6 +39,11 @@
         /><select id="filter" aria-label="Estado"></select
         ><button id="import">Importar WhatsApp</button
         ><button id="media">+ Vídeo</button>
+      </div>
+      <div id="loads">
+        <label>Contenedor<select id="loadFilter"></select></label>
+        <p id="countLoad" aria-live="polite"></p>
+        <button id="manifest">Imprimir lista de carga</button>
       </div>
       <div id="list"></div>
     </main>

@@ -299,3 +299,104 @@ textarea {
     color: black;
   }
 }
+#salidas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 7vw;
+  padding: 68px var(--pad);
+  background:
+    linear-gradient(90deg, #031020e6, #03102055),
+    url(sea.webp) center/cover;
+}
+#salidas details {
+  border-top: 1px solid #ffffff50;
+  padding-top: 16px;
+  margin-top: 18px;
+}
+#salidas summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+#salidas details p {
+  margin-top: 12px;
+}
+#departure {
+  background: white;
+  color: var(--ink);
+  padding: clamp(18px, 3vw, 38px);
+  border-radius: 20px;
+  min-width: 0;
+}
+#departure input {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  border: 1px solid #c5cfd9;
+  border-radius: 8px;
+  font:
+    400 16px DM,
+    sans-serif;
+  color: inherit;
+  margin-top: 4px;
+  padding: 10px;
+  background: white;
+}
+#departure h3 {
+  margin: 0;
+}
+#departure button {
+  margin-top: 20px;
+}
+.sailing-link {
+  display: block;
+  margin: 5px 0 14px;
+  text-decoration: underline;
+}
+#draft {
+  white-space: pre-line;
+}
+@media (max-width: 800px) {
+  #salidas {
+    grid-template-columns: 100%;
+    padding-block: 36px;
+  }
+}
+#loads {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 22px;
+  background: #102f5c;
+  color: white;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+#loads label {
+  width: auto;
+  min-width: 180px;
+  margin: 0;
+}
+#loads button {
+  margin-left: auto;
+}
+#loads select {
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  #loads {
+    display: grid;
+    grid-template-columns: 100%;
+    gap: 10px;
+  }
+  #loads button {
+    margin: 0;
+    text-align: left;
+  }
+}
+@media (min-width: 951px) {
+  nav {
+    gap: 1.6vw;
+    font-size: clamp(12px, 1.15vw, 16px);
+  }
+}

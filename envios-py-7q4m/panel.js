@@ -20,8 +20,49 @@ function mapLink(order, destination = false) {
   const query = address + (destination ? ", Paraguay" : ", España");
   return `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}" target="_blank" rel="noopener">${safe(address)} ↗</a>`;
 }
+const loadFilter = el("loadFilter");
+function groupOrders(orders) {
+  const selected = loadFilter.value;
+  const codes = new Set(orders.map((order) => order.container).filter(Boolean));
+  loadFilter.replaceChildren(
+    new Option("Todos", ""),
+    new Option("Sin asignar", "-"),
+  );
+  for (const code of [...codes].sort()) loadFilter.add(new Option(code, code));
+  loadFilter.value = codes.has(selected) || selected === "-" ? selected : "";
+  const group = orders.filter(
+    (order) =>
+      !loadFilter.value || (order.container || "-") === loadFilter.value,
+  );
+  const boxes = group.reduce((sum, item) => sum + Number(item.quantity), 0);
+  const totals =
+    group.length +
+    (group.length === 1 ? " pedido" : " pedidos") +
+    " · " +
+    boxes +
+    (boxes === 1 ? " caja" : " cajas");
+  el("countLoad").textContent = totals + " en total";
+  el("manifest").disabled = !codes.has(loadFilter.value);
+  el("manifest").onclick = () => {
+    el("labels").innerHTML =
+      "<h3>Lista completa · " +
+      safe(loadFilter.value) +
+      "</h3><p>" +
+      totals +
+      "</p>" +
+      group
+        .map(
+          (order) =>
+            `<section><strong>#${order.id} · ${order.quantity} caja(s)</strong><p>${safe(order.goods || "Contenido sin indicar")}</p><p>Recibe ${safe(order.recipient)} · ${safe(place(order, true))}</p></section>`,
+        )
+        .join("");
+    window.print();
+  };
+  return group;
+}
+loadFilter.onchange = drawPanel;
 function drawPanel() {
-  const orders = getOrders();
+  const orders = groupOrders(getOrders());
   const metrics = el("metrics");
   metrics.replaceChildren();
   for (const [label, status] of [
@@ -56,7 +97,7 @@ function drawPanel() {
     const row = document.createElement("article");
     row.innerHTML = `<div><small>#${order.id}</small><h3>${safe(order.name)}</h3><p>${order.quantity} caja(s) · ${order.quantity * 130} €</p></div>
  <div><small>${order.status >= 5 ? "Destino" : "Origen"}</small>${mapLink(order, order.status >= 5)}<p>${safe(order.visit || order.date || "Sin fecha")} · ${safe(order.driver || order.slot || "Sin asignar")}</p></div>
- <div><small>Estado</small><strong>${statuses[order.status]}</strong></div>
+ <div><small>Estado</small><strong>${statuses[order.status]}</strong><p>${safe(order.container || "Sin contenedor")}</p></div>
  <button>Gestionar →</button>`;
     row.querySelector("button").onclick = () => details(order.id);
     list.append(row);
@@ -75,6 +116,8 @@ function details(id) {
  <button class="secondary" id="edit">Editar datos</button>
  <form id="manage">
  <label>Estado<select name="status">${statuses.map((status, index) => `<option value="${index}">${status}</option>`).join("")}</select></label>
+ <label>Contenedor o referencia de carga<input name="container" maxlength="32" list="codes" placeholder="Ej. PY-01" pattern="[a-zA-Z0-9][a-zA-Z0-9\\-]{0,31}" title="Usá letras, números y guiones"></label>
+ <datalist id="codes"></datalist>
  <label>Próxima visita<input name="visit" type="datetime-local"></label>
  <label>Repartidor<input name="driver" maxlength="80"></label>
  <label>Notas internas<input name="internal" maxlength="240"></label>
@@ -84,12 +127,15 @@ function details(id) {
  <h4>Historial</h4>${(order.history || []).map((event) => `<p>${new Date(event.at).toLocaleString("es-ES")} · ${statuses[event.status]}</p>`).join("") || "Sin cambios registrados."}`,
   );
   const form = el("manage");
-  for (const key of ["status", "visit", "driver", "internal"])
+  for (const option of Array.from(loadFilter.options).slice(2))
+    el("codes").append(new Option(option.value, option.value));
+  for (const key of ["status", "visit", "driver", "internal", "container"])
     form.elements[key].value = order[key] ?? "";
   form.onsubmit = (e) => {
     e.preventDefault();
     const latest = getOrders().find((item) => item.id === id);
     const { status, ...changes } = Object.fromEntries(new FormData(form));
+    changes.container = changes.container.toUpperCase();
     statusChange(latest, Number(status));
     if (saveOrder({ ...latest, ...changes })) {
       drawPanel();
@@ -120,7 +166,7 @@ function details(id) {
     el("labels").innerHTML = Array.from(
       { length: order.quantity },
       (_, i) =>
-        `<section><h3>Ñande Envíos · #${id}</h3><strong>Caja ${i + 1} de ${order.quantity}</strong><h3>${safe(order.recipient)}</h3><p>${safe(place(order, true))}, Paraguay</p><p>${safe(order.mobile)}</p></section>`,
+        `<section><h3>Ñande Envíos · #${id}</h3><strong>Caja ${i + 1} de ${order.quantity} · ${safe(order.container)}</strong><h3>${safe(order.recipient)}</h3><p>${safe(place(order, true))}, Paraguay</p><p>${safe(order.mobile)}</p></section>`,
     ).join("");
     dialog.close();
     window.print();

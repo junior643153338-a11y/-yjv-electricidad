@@ -10,7 +10,7 @@
       name="description"
       content="Envíos marítimos desde Madrid a Paraguay. Cajas de 55 × 55 × 80 cm por 130 €, vehículos y mercancías con recogida y entrega a domicilio."
     />
-    <script type="module" src="journey.js?v=6"></script>
+    <script type="module" src="journey.js?v=7"></script>
     <meta property="og:title" content="Ñande Envíos Paraguay · Madrid" />
     <meta
       property="og:description"
@@ -20,13 +20,13 @@
       property="og:image"
       content="https://junior643153338-a11y.github.io/-yjv-electricidad/envios-py-7q4m/preview.jpg"
     />
-    <link rel="stylesheet" href="style.css?v=6" />
-    <script defer src="story.js?v=6"></script>
-    <link rel="stylesheet" href="shipping.css?v=6" />
-    <script defer src="orders.js?v=6"></script>
-    <script defer src="videos.js?v=6"></script>
-    <link rel="stylesheet" href="packing.css?v=6" />
-    <script defer src="packing.js?v=6"></script>
+    <link rel="stylesheet" href="style.css?v=7" />
+    <script defer src="story.js?v=7"></script>
+    <link rel="stylesheet" href="shipping.css?v=7" />
+    <script defer src="orders.js?v=7"></script>
+    <script defer src="videos.js?v=7"></script>
+    <link rel="stylesheet" href="packing.css?v=7" />
+    <script defer src="packing.js?v=7"></script>
   </head>
   <body>
     <main>
@@ -54,7 +54,7 @@
             /></a>
             <nav>
               <a href="#viaje">Camión y cajas</a
-              ><a href="#armar">Armá tu caja</a
+              ><a href="#armar">Armá tu caja</a><a href="#salidas">Salidas</a
               ><a href="#servicios">Servicios</a><a href="#videos">Vídeos</a
               ><button data-track>Seguí tu envío</button>
             </nav>
@@ -173,6 +173,7 @@
             <button id="clearBox">Vaciar</button
             ><button id="bookBox" class="primary"></button>
           </div>
+          <a class="sailing-link" href="#salidas">Consultar próxima salida ↓</a>
           <details>
             <summary>¿Cómo se calcula?</summary>
             <p>
@@ -184,6 +185,68 @@
             </p>
           </details>
         </div>
+      </section>
+      <section id="salidas">
+        <div>
+          <div class="label"><i></i> Madrid → Paraguay</div>
+          <h2>¿Cuándo sale el próximo barco?</h2>
+          <p>
+            Decinos dónde estás y qué querés enviar. Consultá con el equipo si
+            llegás a la próxima salida antes de cerrar la caja.
+          </p>
+          <details>
+            <summary>¿Qué conviene consultar antes de embalar?</summary>
+            <p>
+              Si pensás incluir perfumes, aerosoles, baterías, alimentos o
+              medicamentos, detallalos en tu consulta. Esperá la confirmación de
+              Ñande antes de preparar el envío.
+            </p>
+          </details>
+          <details>
+            <summary>¿Qué pasa si todavía no tengo caja?</summary>
+            <p>
+              Elegí «Necesito cajas vacías» para consultar si hay tiempo para
+              recibirlas, llenarlas y coordinar la recogida.
+            </p>
+          </details>
+        </div>
+        <form id="departure">
+          <h3>Consultá tu envío</h3>
+          <label
+            >¿En qué punto estás?<select name="phase">
+              <option>Necesito cajas vacías</option>
+              <option>Estoy llenando las cajas</option>
+              <option>Ya están listas para recoger</option>
+            </select></label
+          >
+          <label
+            >Localidad de recogida<input
+              name="origin"
+              required
+              maxlength="70"
+              placeholder="Ej. Getafe"
+          /></label>
+          <label
+            >Destino en Paraguay<input
+              name="destination"
+              required
+              maxlength="70"
+              placeholder="Ej. Luque"
+          /></label>
+          <label
+            >¿Qué querés mandar?<input
+              name="items"
+              required
+              maxlength="200"
+              placeholder="Ej. Ropa y un juguete con pilas"
+          /></label>
+          <label
+            >¿Desde cuándo se podría recoger? (opcional)<input
+              type="date"
+              name="available"
+          /></label>
+          <button class="primary">Revisar consulta ↗</button>
+        </form>
       </section>
       <section class="tracker">
         <div>
@@ -273,7 +336,7 @@
     <footer>
       <a class="logo" href="#inicio"
         ><img src="logo.png" alt="Ñande Envíos Paraguay" /></a
-      ><a href="panel.html?v=6">Gestión de envíos · Demo ↗</a>
+      ><a href="panel.html?v=7">Gestión de envíos · Demo ↗</a>
     </footer>
     <dialog>
       <button id="close" aria-label="Cerrar">×</button>
