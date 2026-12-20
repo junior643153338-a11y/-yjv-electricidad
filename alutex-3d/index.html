@@ -17,8 +17,8 @@
       property="og:title"
       content="ALUTEX · Arquitectura en vidrio y aluminio | Propuesta 3D"
     />
-    <script type="module" crossorigin src="./assets/index-D-2KQ0Gb.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BaLy_KhL.css">
+    <script type="module" crossorigin src="./assets/index-AfLxvA5w.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cso2qeJO.css">
   </head>
   <body>
     <header>
@@ -86,8 +86,13 @@
         <h2>Diseñá a medida.</h2>
         <div class="split reverse">
           <div>
+            <div class="switch">
+              <button id="residence" aria-pressed="true">En vivienda</button
+              ><button id="product" aria-pressed="false">Producto</button
+              ><button id="detail">Detalle</button>
+            </div>
             <div id="frame" class="view">
-              <div id="flat"></div>
+              <canvas id="drawing" aria-label="Vista del proyecto"></canvas>
               <span id="caption">Vista conceptual</span>
             </div>
             <div class="actions controls">
@@ -196,6 +201,7 @@
             mamparas, muebles y frentes de vidrio.
           </p>
           <div class="actions" id="steps"></div>
+          <button id="play">Reproducir proceso ▷</button>
           <h3 id="stepTitle"></h3>
           <p id="stepText"></p>
           <a
@@ -211,7 +217,9 @@
             loading="lazy"
             src="./3.webp"
             alt="Cantos de vidrio, imagen conceptual"
-          /><span>Representación conceptual del proceso</span>
+          />
+          <div id="line2d"><i></i></div>
+          <span>Línea de temple conceptual</span>
         </div>
       </section>
       <section id="catalogo">
@@ -229,8 +237,9 @@
             <option>Servicios</option></select
           ><output id="count"></output>
         </div>
-        <p>Imágenes conceptuales de cada familia.</p>
+        <p>Visualizaciones conceptuales de productos y procesos.</p>
         <div id="items"></div>
+        <button id="more">Mostrar más</button>
       </section>
       <section id="obras">
         <small>Archivo de trabajos</small>
@@ -251,10 +260,19 @@
         >
       </section>
       <section id="empresa">
+        <figure class="workshop">
+          <img
+            loading="lazy"
+            src="./catalogo/24.webp"
+            alt="Ilustración conceptual de trabajo manual sobre aluminio"
+          />
+          <figcaption>Taller conceptual</figcaption>
+        </figure>
         <div class="split">
           <div>
             <small>Fernando de la Mora · Paraguay</small>
-            <h2>Desde 1985.</h2>
+            <h2>Desde <strong>1985</strong></h2>
+            <span>Fabricación paraguaya</span>
           </div>
           <div>
             <p>
@@ -281,6 +299,7 @@
           </div>
         </div>
         <h3>Empresas que confían en nosotros</h3>
+        <div id="roll" aria-hidden="true"></div>
         <div id="clients"></div>
         <a class="link" href="https://alutex.com.py/empresa/"
           >Consultar listado oficial ↗</a
