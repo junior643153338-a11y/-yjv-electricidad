@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Y3 Construcciones Rifeño | Construcción y reformas en Madrid</title>
+    <meta
+      property="og:title"
+      content="Y3 Construcciones Rifeño · Visita la demo en 3D"
+    />
+    <meta
+      property="og:image"
+      content="https://junior643153338-a11y.github.io/-yjv-electricidad/y3-demo-8c4f/villa.webp"
+    />
+    <link rel="icon" href="logo.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+    <script defer src="models.js"></script>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="cube" viewBox="0 0 24 24">
+        <path
+          d="M12 2 22 7.5v10L12 23 2 17.5v-10Z M2 7.5 12 13 22 7.5 M12 13v10 M7 5l10 5.5"
+        />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M3 12h18m-8-8 8 8-8 8" />
+      </symbol>
+    </svg>
+    <main>
+      <section id="inicio">
+        <div class="slides">
+          <img
+            src="villa.webp"
+            class="active"
+            alt="Visualización de una vivienda de dos plantas con piscina"
+            fetchpriority="high"
+          />
+          <img src="hero.webp" alt="Salón con grandes ventanales" />
+          <img src="cocina.webp" alt="Cocina de madera y piedra" />
+        </div>
+        <header>
+          <a class="brand" href="#inicio"
+            ><img src="logo.svg" alt="Y3" /><span
+              >CONSTRUCCIONES<br /><b>RIFEÑO</b></span
+            ></a
+          >
+          <nav>
+            <a href="#inicio">Inicio</a><a href="#servicios">Servicios</a
+            ><a href="#proyectos">Proyectos</a><a href="#nosotros">Nosotros</a>
+          </nav>
+          <button class="quote outline">
+            Pedir presupuesto <span>↗</span>
+          </button>
+          <button id="menu" aria-label="Menú" aria-expanded="false">☰</button>
+        </header>
+        <div class="intro">
+          <div class="label">Y3 Construcciones Rifeño</div>
+          <h1>Construcción<br />y reformas<br />en <em>Madrid.</em></h1>
+          <p>
+            Obra nueva, reformas integrales y albañilería.<br />De los primeros
+            planos al último detalle.
+          </p>
+          <div class="actions">
+            <button class="gold quote">
+              Solicitar presupuesto <span>↗</span>
+            </button>
+            <button class="outline explore">
+              <svg><use href="#cube" /></svg> Explorar en 3D
+            </button>
+          </div>
+        </div>
+        <div class="bar">
+          <a href="#servicios" aria-label="Descubrir servicios"
+            ><i>↓</i> Descubrir más</a
+          >
+          <div class="pager">
+            <strong>01</strong>
+            <div class="track"></div>
+            03
+          </div>
+          <button aria-label="Vista anterior" id="prev">
+            <svg><use href="#arrow" /></svg>
+          </button>
+          <button aria-label="Vista siguiente" id="next">
+            <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+      </section>
+      <section class="split" id="servicios">
+        <div>
+          <div class="label">Servicios</div>
+          <h2>¿Qué necesitas<br />para tu obra?</h2>
+          <img
+            src="cocina.webp"
+            loading="lazy"
+            alt="Ejemplo de reforma de cocina"
+          />
+        </div>
+        <div class="list">
+          <details name="service">
+            <summary>Reformas integrales</summary>
+            <p>
+              Una nueva forma de vivir tu casa. Estudiamos la distribución, los
+              acabados y las necesidades de cada estancia para organizar una
+              reforma coherente de principio a fin.
+            </p>
+            <ul>
+              <li>Redistribución interior</li>
+              <li>Renovación de revestimientos</li>
+              <li>Coordinación de los trabajos</li>
+            </ul>
+            <button class="quote">Pedir presupuesto ↗</button>
+          </details>
+          <details name="service">
+            <summary>Construcción y obra nueva</summary>
+            <p>
+              De la preparación del terreno a los cerramientos, ejecutamos
+              trabajos de construcción según el proyecto técnico y las
+              necesidades de la obra.
+            </p>
+            <ul>
+              <li>Preparación de obra</li>
+              <li>Cimentaciones y cerramientos</li>
+              <li>Coordinación con dirección técnica</li>
+            </ul>
+            <button class="quote">Pedir presupuesto ↗</button>
+          </details>
+          <details name="service">
+            <summary>Cocinas y baños</summary>
+            <p>
+              Espacios que se usan todos los días merecen soluciones prácticas.
+              Renovamos revestimientos y distribución para aprovechar mejor la
+              luz, el almacenaje y la circulación.
+            </p>
+            <ul>
+              <li>Alicatados y pavimentos</li>
+              <li>Preparación para mobiliario</li>
+              <li>Renovación de acabados</li>
+            </ul>
+            <button class="quote">Pedir presupuesto ↗</button>
+          </details>
+          <details name="service">
+            <summary>Solados y alicatados</summary>
+            <p>
+              La calidad también se aprecia en las juntas y los encuentros.
+              Preparamos las superficies y colocamos pavimentos y revestimientos
+              atendiendo al soporte y al uso previsto.
+            </p>
+            <ul>
+              <li>Preparación del soporte</li>
+              <li>Colocación de cerámica</li>
+              <li>Rejuntado y remates</li>
+            </ul>
+            <button class="quote">Pedir presupuesto ↗</button>
+          </details>
+          <details name="service">
+            <summary>Albañilería y estructuras</summary>
+            <p>
+              Trabajos de albañilería para dar forma a cada proyecto: fábricas
+              de ladrillo, tabiques y elementos constructivos, conforme a la
+              documentación técnica cuando resulte necesaria.
+            </p>
+            <ul>
+              <li>Tabiquería y fábricas</li>
+              <li>Cerramientos</li>
+              <li>Trabajos conforme a proyecto</li>
+            </ul>
+            <button class="quote">Pedir presupuesto ↗</button>
+          </details>
+          <details name="service">
+            <summary>Mantenimiento</summary>
+            <p>
+              Atendemos reparaciones y actuaciones de conservación en viviendas
+              y espacios comunes. Revisamos el problema y definimos una
+              intervención proporcionada.
+            </p>
+            <ul>
+              <li>Reparaciones de albañilería</li>
+              <li>Conservación de acabados</li>
+              <li>Intervenciones puntuales</li>
+            </ul>
+            <button class="quote">Pedir presupuesto ↗</button>
+          </details>
+          <details name="service">
+            <summary>Pintura y pladur</summary>
+            <p>
+              Renovamos interiores mediante preparación de paramentos, pintura y
+              sistemas de placa de yeso. Elegimos la solución según el acabado y
+              las necesidades del espacio.
+            </p>
+            <ul>
+              <li>Preparación de paredes</li>
+              <li>Pintura interior</li>
+              <li>Tabiques y falsos techos</li>
+            </ul>
+            <button class="quote">Pedir presupuesto ↗</button>
+          </details>
+          <details name="service">
+            <summary>Fachadas y exteriores</summary>
+            <p>
+              Trabajos en cerramientos y zonas exteriores con atención a los
+              encuentros, los soportes y la exposición de los materiales. Cada
+              actuación requiere una valoración previa.
+            </p>
+            <ul>
+              <li>Revestimientos exteriores</li>
+              <li>Albañilería de cerramiento</li>
+              <li>Pavimentación exterior</li>
+            </ul>
+            <button class="quote">Pedir presupuesto ↗</button>
+          </details>
+          <details name="service">
+            <summary>Electricidad y fontanería</summary>
+            <p>
+              Estudiamos las necesidades de las instalaciones dentro de la
+              reforma. Los trabajos que requieran habilitación se condicionan a
+              la intervención de profesionales autorizados y a su confirmación
+              previa.
+            </p>
+            <ul>
+              <li>Estudio de necesidades</li>
+              <li>Coordinación de instalaciones</li>
+              <li>Definición del alcance con profesionales habilitados</li>
+            </ul>
+            <button class="quote">Pedir presupuesto ↗</button>
+          </details>
+        </div>
+      </section>
+      <section id="proyectos">
+        <div class="label">Proyectos de Y3</div>
+        <h2>A pie de obra</h2>
+        <div class="gallery">
+          <button>
+            <img
+              loading="lazy"
+              src="cimentacion.webp"
+              alt="Armaduras"
+            />Cimentación
+          </button>
+          <button>
+            <img
+              loading="lazy"
+              src="albanileria.webp"
+              alt="Trabajo con ladrillo"
+            />Albañilería
+          </button>
+          <button>
+            <img loading="lazy" src="fachada.webp" alt="Fachada" />Cerramientos
+          </button>
+          <button>
+            <img
+              loading="lazy"
+              src="pavimento.webp"
+              alt="Canal de drenaje"
+            />Pavimentación
+          </button>
+        </div>
+      </section>
+      <section class="split" id="nosotros">
+        <img loading="lazy" src="equipo.webp" alt="Operario de Y3 en la obra" />
+        <div>
+          <div class="label">Nosotros</div>
+          <h2>Y3 Construcciones Rifeño</h2>
+          <p>
+            Somos un equipo de construcción y reformas en Madrid. Visitamos el
+            espacio, definimos contigo los materiales y preparamos un
+            presupuesto por partidas.
+          </p>
+          <p>
+            Durante la obra coordinamos los distintos oficios y te contamos cómo
+            avanzan los trabajos. Antes de la entrega, repasamos juntos cada
+            acabado.
+          </p>
+          <button class="gold quote">Cuéntanos tu idea <span>↗</span></button>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Y3 Construcciones Rifeño · Madrid
+      <small>Demo · Portada y maquetas ilustrativas</small
+      ><a href="#inicio">Volver arriba ↑</a>
+    </footer>
+    <dialog id="photo">
+      <button aria-label="Cerrar" class="close">×</button><img alt="" />
+      <h3></h3>
+    </dialog>
+    <dialog id="budget">
+      <button aria-label="Cerrar" class="close">×</button>
+      <div class="label">Simulador</div>
+      <h2>Tu presupuesto</h2>
+      <form>
+        <label>Tipo de trabajo<select required></select></label>
+        <label
+          >Superficie aproximada (m²)<input
+            required
+            type="number"
+            min="1"
+            max="99999"
+            placeholder="Ej. 85"
+        /></label>
+        <label
+          >¿Cuándo quieres empezar?<select>
+            <option>Lo antes posible</option>
+            <option>En 1 a 3 meses</option>
+            <option>Más adelante</option>
+          </select></label
+        >
+        <button class="gold">Preparar solicitud ↗</button>
+      </form>
+      <output></output>
+      <p>
+        Demo · Los datos se quedan en tu dispositivo. No se envía ninguna
+        solicitud.
+      </p>
+    </dialog>
+    <dialog id="viewer">
+      <button aria-label="Cerrar" class="close">×</button>
+      <div class="label">Maquetas 3D</div>
+      <div id="tabs">
+        <button>Vivienda</button><button>Salón</button><button>Cocina</button>
+      </div>
+      <div id="stage"><div id="world"></div></div>
+      <div id="controls">
+        <button aria-label="Alejar">−</button><button>Restablecer</button
+        ><button aria-label="Acercar">+</button>
+      </div>
+      <p>Arrastra para girar la maqueta</p>
+    </dialog>
+  </body>
+</html>
