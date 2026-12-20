@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="es-PY" translate="no">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>ALUTEX Paraguay · Vidrio templado y carpintería de aluminio</title>
+    <meta
+      name="description"
+      content="Explorá ventanas, puertas, mamparas, divisiones de vidrio y aberturas de aluminio a medida en Paraguay. Configurador conceptual de ALUTEX y VITEX."
+    />
+    <meta
+      property="og:image"
+      content="https://junior643153338-a11y.github.io/-yjv-electricidad/alutex-3d/villa.webp"
+    />
+    <meta
+      property="og:title"
+      content="ALUTEX · Arquitectura en vidrio y aluminio | Propuesta 3D"
+    />
+    <script type="module" crossorigin src="./assets/index-D-2KQ0Gb.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BaLy_KhL.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#inicio">ALUTE<span>X</span></a>
+      <nav>
+        <a href="#casa">Soluciones</a><a href="#luz">Vidrios</a
+        ><a href="#catalogo">Catálogo</a><a href="#vitex">Vitex</a
+        ><a href="#obras">Obras</a><a href="#empresa">Empresa</a
+        ><a href="#profesionales">Profesionales</a
+        ><a href="#gestion">Gestión</a>
+      </nav>
+      <a href="#contacto" class="pill">Presupuesto ↗</a
+      ><button id="menu" aria-label="Menú" aria-expanded="false">☰</button>
+    </header>
+    <main>
+      <section id="inicio">
+        <img
+          src="./villa.webp"
+          alt="Visualización conceptual de una casa de dos plantas frente a una piscina"
+          fetchpriority="high"
+        />
+        <div class="intro">
+          <small>Vidrio y aluminio · Paraguay</small>
+          <h1>Arquitectura<br />de luz.</h1>
+          <div class="actions">
+            <a class="pill" href="#estudio">Configurar proyecto ↗</a
+            ><a href="#contacto">Solicitar presupuesto</a>
+          </div>
+        </div>
+        <a
+          class="pin one"
+          href="#casa"
+          data-scene="3"
+          aria-label="Explorar fachada"
+          >+</a
+        ><a
+          class="pin two"
+          href="#casa"
+          data-scene="1"
+          aria-label="Explorar puertas"
+          >+</a
+        >
+        <div class="base">
+          <a href="#casa">↓　Explorar en 3D</a
+          ><span>Casa conceptual · Propuesta independiente</span>
+        </div>
+      </section>
+      <section id="casa" class="split">
+        <div>
+          <small>Recorrido arquitectónico</small>
+          <h2>Casa abierta.</h2>
+          <div id="zones" class="actions"></div>
+          <h3 id="zone"></h3>
+          <p id="description"></p>
+          <a class="link" id="design" href="#estudio">Configurar abertura ↗</a>
+        </div>
+        <div class="view" id="house">
+          <img src="./villa.webp" alt="Casa conceptual" /><span
+            >Modelo conceptual · Arrastrá para girar</span
+          >
+        </div>
+      </section>
+      <section id="estudio">
+        <small>Estudio de aberturas</small>
+        <h2>Diseñá a medida.</h2>
+        <div class="split reverse">
+          <div>
+            <div id="frame" class="view">
+              <div id="flat"></div>
+              <span id="caption">Vista conceptual</span>
+            </div>
+            <div class="actions controls">
+              <button id="open">Abrir</button
+              ><button id="rotate">Girar 45°</button
+              ><button id="front">Frente</button
+              ><button id="reset">Perspectiva</button>
+            </div>
+          </div>
+          <div>
+            <form id="config" class="fields">
+              <label class="wide">Abertura<select id="type"></select></label>
+              <label
+                >Ancho (mm)<input
+                  id="widthMM"
+                  type="number"
+                  required
+                  min="100"
+                  max="9000"
+                  value="1800" /></label
+              ><label
+                >Alto (mm)<input
+                  id="heightMM"
+                  type="number"
+                  required
+                  min="100"
+                  max="5000"
+                  value="1500"
+              /></label>
+              <label
+                >Material<select id="material">
+                  <option>Aluminio</option>
+                  <option>PVC</option>
+                </select></label
+              >
+              <label
+                >Acabado visual<select id="finish">
+                  <option>Grafito</option>
+                  <option>Plata</option>
+                  <option>Blanco</option>
+                  <option>Bronce</option>
+                </select></label
+              >
+              <label class="wide">Vidrio<select id="glass"></select></label>
+            </form>
+            <p>
+              Medidas, colores y mecanismos ilustrativos. ALUTEX debe validar
+              disponibilidad, herrajes y factibilidad técnica.
+            </p>
+            <div class="actions">
+              <button id="compare">Guardar opción A</button
+              ><button id="pdf">Descargar PDF ↓</button
+              ><a class="pill" href="#contacto">Solicitar presupuesto ↗</a>
+            </div>
+            <div id="comparison" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+      <section id="luz">
+        <small>Laboratorio de luz</small>
+        <h2>El vidrio cambia la vista.</h2>
+        <div class="actions">
+          <label>Antes<select id="before"></select></label
+          ><label>Después<select id="after"></select></label
+          ><label
+            >Ambiente<select id="time">
+              <option>Día</option>
+              <option>Noche</option>
+            </select></label
+          ><label
+            >Luz exterior<input
+              type="range"
+              id="light"
+              min="20"
+              max="140"
+              value="100"
+          /></label>
+        </div>
+        <div id="compareView">
+          <div class="pane"></div>
+          <div class="pane"></div>
+          <i>↔</i
+          ><input
+            id="slide"
+            type="range"
+            min="0"
+            max="100"
+            value="50"
+            aria-label="Deslizar para comparar vidrios"
+          />
+        </div>
+        <p>
+          Simulación visual orientativa en un entorno conceptual. El temple es
+          un tratamiento de resistencia y puede conservar la apariencia del
+          vidrio incoloro.
+        </p>
+        <button id="apply">Usar segundo vidrio en el proyecto ↗</button>
+      </section>
+      <section id="vitex" class="split">
+        <div>
+          <small>Vidrio templado paraguayo</small>
+          <h2>VITEX</h2>
+          <p>
+            La marca de vidrio templado de ALUTEX. El tratamiento térmico mejora
+            la resistencia a esfuerzos mecánicos y térmicos. Se utiliza en
+            mamparas, muebles y frentes de vidrio.
+          </p>
+          <div class="actions" id="steps"></div>
+          <h3 id="stepTitle"></h3>
+          <p id="stepText"></p>
+          <a
+            class="link"
+            href="https://alutex.com.py/informacion/"
+            target="_blank"
+            rel="noopener"
+            >Proceso publicado por ALUTEX ↗</a
+          >
+        </div>
+        <div class="view" id="temper">
+          <img
+            loading="lazy"
+            src="./3.webp"
+            alt="Cantos de vidrio, imagen conceptual"
+          /><span>Representación conceptual del proceso</span>
+        </div>
+      </section>
+      <section id="catalogo">
+        <small>Productos y servicios</small>
+        <h2>Catálogo.</h2>
+        <div class="actions">
+          <input
+            id="search"
+            type="search"
+            aria-label="Buscar en catálogo"
+            placeholder="Buscar por aplicación o producto"
+          /><select id="filter" aria-label="Filtrar catálogo">
+            <option>Todo</option>
+            <option>Productos</option>
+            <option>Servicios</option></select
+          ><output id="count"></output>
+        </div>
+        <p>Imágenes conceptuales de cada familia.</p>
+        <div id="items"></div>
+      </section>
+      <section id="obras">
+        <small>Archivo de trabajos</small>
+        <h2>Obras de ALUTEX.</h2>
+        <div class="actions" id="groups"></div>
+        <div id="projects"></div>
+        <p>
+          El archivo oficial publica los títulos y las fotografías. Consultá
+          allí las imágenes originales de cada obra. Las visualizaciones de esta
+          propuesta son conceptuales.
+        </p>
+        <a
+          class="link"
+          href="https://alutex.com.py/"
+          target="_blank"
+          rel="noopener"
+          >Galería oficial · Nuestros trabajos ↗</a
+        >
+      </section>
+      <section id="empresa">
+        <div class="split">
+          <div>
+            <small>Fernando de la Mora · Paraguay</small>
+            <h2>Desde 1985.</h2>
+          </div>
+          <div>
+            <p>
+              ALUTEX S.A. fabrica vidrio templado y aberturas de aluminio con
+              mano de obra paraguaya. Trabaja junto a cada cliente desde el
+              diseño hasta la colocación, con énfasis en calidad y puntualidad.
+            </p>
+            <details>
+              <summary>Misión</summary>
+              <p>
+                Entregar a tiempo con un equipo capacitado, priorizando la
+                respuesta inmediata, la responsabilidad social y el cumplimiento
+                de las normas.
+              </p>
+            </details>
+            <details>
+              <summary>Visión</summary>
+              <p>
+                Ganar reconocimiento por la calidad del servicio y aumentar la
+                capacidad productiva para crear empleo y oportunidades de
+                desarrollo profesional en Paraguay.
+              </p>
+            </details>
+          </div>
+        </div>
+        <h3>Empresas que confían en nosotros</h3>
+        <div id="clients"></div>
+        <a class="link" href="https://alutex.com.py/empresa/"
+          >Consultar listado oficial ↗</a
+        >
+      </section>
+      <section id="profesionales" class="split">
+        <div>
+          <small>Área profesional</small>
+          <h2>Del plano a la obra.</h2>
+          <p>
+            Para arquitectura, ingeniería, construcción, instalación y diseño de
+            interiores.
+          </p>
+          <div class="actions">
+            <a class="pill" href="#contacto" data-request="Asesoramiento"
+              >Enviar planos a revisión ↗</a
+            ><a href="#contacto" data-request="Fabricación a medida"
+              >Fabricación a medida</a
+            >
+          </div>
+        </div>
+        <div id="docs">
+          <a href="https://alutex.com.py/productos/"
+            >Catálogo oficial de materiales ↗</a
+          ><a href="https://alutex.com.py/servicios/"
+            >Servicios de transformación ↗</a
+          ><a href="https://alutex.com.py/que-es-vitex/">Marca VITEX ↗</a
+          ><a href="https://alutex.com.py/informacion/"
+            >Información técnica del templado ↗</a
+          ><button id="guide">
+            Descargar guía conceptual de productos y servicios ↓
+          </button>
+        </div>
+      </section>
+      <section id="gestion">
+        <small>Aplicación empresarial · Datos ficticios locales</small>
+        <h2>Control de obra.</h2>
+        <div id="manager"></div>
+      </section>
+      <section id="contacto" class="split">
+        <div>
+          <small>Contacto · Simulación local</small>
+          <h2>Tu proyecto.</h2>
+          <p>Samaklay 1647 casi Corrales<br />Fernando de la Mora, Paraguay</p>
+          <p>
+            0982 884 209 · 0981 137 415<br />(021) 512770 · 510679 · 514783<br />info@alutex.com.py
+          </p>
+          <a class="link" href="https://alutex.com.py/contacto/"
+            >Contacto oficial ↗</a
+          >
+        </div>
+        <form onsubmit="return false;" id="quote" class="fields">
+          <label
+            >Nombre<input
+              name="nombre"
+              maxlength="80"
+              autocomplete="name"
+              required
+              pattern=".*\S.*" /></label
+          ><label
+            >Correo<input type="email" name="correo" maxlength="100" required
+          /></label>
+          <label
+            >Consulta<select name="motivo">
+              <option>Presupuesto</option>
+              <option>Asesoramiento</option>
+              <option>Materiales</option>
+              <option>Fabricación a medida</option>
+            </select></label
+          ><label
+            >Cantidad<input
+              type="number"
+              name="cantidad"
+              min="1"
+              max="9999"
+              value="1"
+              required
+          /></label>
+          <label class="wide"
+            >Producto o servicio<input name="producto" maxlength="120" required
+          /></label>
+          <label class="wide"
+            >Medidas y especificaciones<textarea
+              name="notas"
+              maxlength="500"
+              rows="3"
+              placeholder="Indicá medidas, ambiente y detalles"
+            ></textarea>
+          </label>
+          <label class="wide"
+            >Fotos, planos o especificaciones · hasta 15 MB<input
+              type="file"
+              id="plans"
+              multiple
+              accept="image/*,.pdf,.dwg,.dxf,.ifc,.docx"
+          /></label>
+          <p class="wide" id="spec"></p>
+          <label class="wide"
+            ><input type="checkbox" id="include" checked /> Incluir abertura del
+            estudio</label
+          >
+          <button class="pill wide">Descargar solicitud y adjuntos ↓</button
+          ><output class="wide" id="response" role="status"
+            >Solo se genera un archivo local. No se envía a ALUTEX.</output
+          >
+        </form>
+      </section>
+    </main>
+    <footer>
+      <a href="#inicio">ALUTEX ↑</a>Propuesta conceptual independiente · Sitio
+      no oficial<a href="https://alutex.com.py/">Web oficial ↗</a>
+    </footer>
+  </body>
+</html>
