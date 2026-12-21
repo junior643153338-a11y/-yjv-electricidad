@@ -169,6 +169,12 @@ all(".zoom button").forEach(
       i === 2 ? plant?.reset() : plant?.zoom(i ? 0.8 : 1.25)),
 );
 const brands = all(".brands a");
+for (const brand of brands) {
+  const mark = document.createElement("img");
+  mark.src = "marcas/" + brand.textContent.toLowerCase() + ".webp";
+  mark.alt = "";
+  brand.prepend(mark);
+}
 let selected, renderProduct;
 function choose(a) {
   selected = a;
@@ -299,7 +305,7 @@ function load(id, init) {
       if (!entry.isIntersecting) return;
       observer.disconnect();
       try {
-        init(await import("./models.js"));
+        init(await import("./models.js?v=3"));
       } catch (error) {
         console.error(error);
         el.innerHTML = "<p>Activá WebGL para explorar el modelo 3D.</p>";

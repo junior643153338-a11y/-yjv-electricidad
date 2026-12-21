@@ -2,7 +2,7 @@ import * as T from "./lib/three.js";
 const lime = 0xbaff45,
   steel = 0x92acb2,
   white = 0xfffdf1,
-  green = 0x17665f,
+  green = 0x0097a1,
   dark = 0x17353c;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const cube = new T.BoxGeometry(),
@@ -153,46 +153,74 @@ function view(id, distance, angle, elevation, interactive = true) {
   }
   return { root, state, el };
 }
+const packaging = {
+  Breeze: ["#e8fafb", "#009dd3"],
+  Cacia: ["#fff7fd", "#e73b8f"],
+  Box: ["#adce43", "#6439aa"],
+  Perla: ["#f3f5ff", "#317dbb"],
+  Sol: ["#ffffff", "#ffc900"],
+  Express: ["#ffe51c", "#111827"],
+  Lalas: ["#ffffff", "#203586"],
+  Velvet: ["#bc1045", "#0079ac"],
+};
 function labelTexture(name, color, format) {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 512;
+  canvas.width = canvas.height = 768;
   const ctx = canvas.getContext("2d");
+  const [paper, accent] = packaging[name];
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, 768, 768);
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.moveTo(0, 500);
+  ctx.quadraticCurveTo(380, 665, 768, 480);
+  ctx.lineTo(768, 768);
+  ctx.lineTo(0, 768);
+  ctx.fill();
   ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 512, 512);
-  ctx.strokeStyle = "#ffffff27";
-  ctx.lineWidth = 3;
-  for (let r = 20; r < 670; r += 14) {
-    ctx.beginPath();
-    ctx.arc(480, 70, r, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  ctx.beginPath();
+  ctx.ellipse(384, -146, 580, 316, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.textAlign = "center";
   ctx.fillStyle = "#fff";
-  ctx.font = "bold 21px sans-serif";
-  ctx.fillText("P A P E L   H I G I É N I C O", 256, 128);
-  ctx.font = "italic bold 106px Georgia";
-  ctx.fillText(name, 250, 303, 435);
-  ctx.font = "bold 26px sans-serif";
-  ctx.fillText(format, 256, 420);
+  ctx.font = "bold 35px sans-serif";
+  ctx.fillText("PAPEL HIGIÉNICO", 384, 112);
+  ctx.beginPath();
+  ctx.roundRect(86, 597, 596, 94, 47);
+  ctx.fill();
+  ctx.fillStyle = "#0c2334";
+  ctx.font = "bold 42px sans-serif";
+  ctx.fillText(format, 384, 658, 542);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
-  return new T.MeshStandardMaterial({ map, roughness: 0.38 });
+  const logo = new Image();
+  logo.onload = () => {
+    ctx.drawImage(logo, 0, 178, 768, 390);
+    map.needsUpdate = true;
+  };
+  logo.src = "marcas/" + name.toLowerCase() + ".webp";
+  return new T.MeshStandardMaterial({ map, roughness: 0.57 });
 }
 let productView;
 export function product([name, color, count, format]) {
-  productView ??= view("productModel", 5.8, -0.45, 0.34);
+  document.querySelector(".catalog").style.setProperty("--brand", color);
+  productView ??= view("productModel", 5.35, -0.32, 0.3);
   const { root, state } = productView;
   root.traverse((o) => {
-    if (o.material?.map) {
-      o.material.map.dispose();
-      o.material.dispose();
+    const faces = Array.isArray(o.material) ? o.material : [o.material];
+    for (const face of new Set(faces)) {
+      if (face?.map) {
+        face.map.dispose();
+        face.dispose();
+      }
     }
     if (o.geometry && o.geometry !== cube && o.geometry !== drum)
       o.geometry.dispose();
   });
   root.clear();
   state.manual = false;
-  state.elevation = 0.34;
+  state.elevation = 0.3;
+  state.zoom = count ? 1 : 1.16;
   const width = count ? 2.35 : 1.85,
     height = count ? 2.3 : 1.84,
     depth = count ? 1.19 : 1.85;
@@ -202,28 +230,20 @@ export function product([name, color, count, format]) {
   } else roll(root, 0, 0, 0, 0.92, 1.82);
   const tex = labelTexture(name, color, format);
   if (count) {
+    const side = material(packaging[name][1]);
+    const top = material(white);
     shape(
       root,
-      new T.RoundedBoxGeometry(width, height - 0.12, depth, 5, 0.22),
-      color,
+      new T.RoundedBoxGeometry(width, height - 0.23, depth, 6, 0.22),
+      [side, side, top, top, tex, tex],
       0,
       0,
       0,
     );
-    for (const sign of [-1, 1]) {
-      shape(
-        root,
-        new T.PlaneGeometry(width - 0.4, height - 0.54),
-        tex,
-        0,
-        0,
-        sign * (depth / 2 + 0.005),
-      ).rotation.y = sign === 1 ? 0 : Math.PI;
-    }
   } else {
     shape(
       root,
-      new T.CylinderGeometry(0.925, 0.925, 1.44, 72, 1, true),
+      new T.CylinderGeometry(0.925, 0.925, 1.54, 72, 1, true),
       color,
       0,
       0,
@@ -235,7 +255,7 @@ export function product([name, color, count, format]) {
         new T.CylinderGeometry(
           0.93,
           0.93,
-          1.44,
+          1.54,
           64,
           1,
           true,
@@ -249,7 +269,7 @@ export function product([name, color, count, format]) {
       );
   }
   state.tick = (t) => {
-    if (!state.manual) state.angle = -0.43 + 0.54 * Math.sin(t * 0.67);
+    if (!state.manual) state.angle = -0.18 + 0.35 * Math.sin(t * 0.67);
   };
 }
 export function factory(select) {
@@ -345,7 +365,7 @@ export function factory(select) {
   for (const z of [-1, 1]) box(pack, green, 0, 1.61, z, 0.68, 1.44, 0.2);
   box(pack, green, 0, 2.34, 0, 0.68, 0.2, 2.2);
   for (const x of [-1.05, 1.05])
-    box(pack, x < 0 ? 0xdcb993 : white, x, 1.55, 0, 1, 1, 1);
+    box(pack, x < 0 ? 0xffa724 : white, x, 1.55, 0, 1, 1, 1);
   box(truck, white, 0.38, 1.28, 0, 2.41, 1.62, 1.45);
   box(truck, green, -1.26, 1, 0, 0.8, 1.18, 1.38);
   box(truck, dark, -1.28, 1.3, 0, 0.82, 0.41, 1.41);

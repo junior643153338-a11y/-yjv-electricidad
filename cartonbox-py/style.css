@@ -1113,3 +1113,97 @@ body:has(dialog[open]) {
     grid-template-columns: repeat(8, 1fr);
   }
 }
+#catalogo,
+.sheet {
+  background: linear-gradient(115deg, #e1ffed, #f5fcff 48%, #dff5ff);
+}
+.brands {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 12px;
+}
+.brands a {
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  font-size: 0;
+  border-radius: 12px;
+  border: 0;
+  box-shadow: 0 5px 14px #113b4a20;
+}
+.brands img {
+  width: 100%;
+  display: block;
+}
+.brands a.active,
+.brands a:hover {
+  outline: 3px solid #047976;
+  outline-offset: 3px;
+  transform: translateY(-3px);
+}
+.catalog .viewer {
+  background: radial-gradient(
+    ellipse at 45% 43%,
+    #fff 4%,
+    color-mix(in srgb, var(--brand, #088) 15%, white) 48%,
+    color-mix(in srgb, var(--brand, #088) 50%, white)
+  );
+  box-shadow: 0 25px 50px -30px
+    color-mix(in srgb, var(--brand, #088) 55%, transparent);
+}
+#name,
+.sheet h1 {
+  color: var(--brand);
+}
+#catalogo .label,
+#catalogo h2 span,
+#info,
+.sheet .label {
+  color: #00685f;
+}
+#fabrica {
+  background:
+    radial-gradient(ellipse at 27% 65%, #075163, transparent 60%),
+    linear-gradient(155deg, #031519 10%, #062536 74%, #083d49);
+}
+#factory {
+  background: radial-gradient(ellipse, #257886, transparent 69%);
+}
+#ciclo {
+  background:
+    radial-gradient(ellipse at 80% 50%, #288c5f, transparent 60%),
+    linear-gradient(120deg, #053531, #006857);
+}
+#empresa {
+  background: linear-gradient(155deg, #071c2d, #003c58);
+}
+#inicio .hero {
+  background: #062737;
+}
+#film {
+  filter: saturate(1.38);
+}
+#inicio h1 span {
+  color: #bcff48;
+}
+@media (max-width: 900px) {
+  .brands {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px 9px;
+  }
+  .brands a {
+    border-radius: 7px;
+  }
+}
+#inicio h1 {
+  color: #baff45;
+}
+#inicio h1::first-line {
+  color: white;
+}
+#inicio h1 span {
+  color: #49e6ee;
+}
+#inicio .shade {
+  background-color: #04547426;
+}
