@@ -40,7 +40,7 @@ const THREE=await import('three');
     [[-4,-1,.9],[-2.5,1.4,1.1],[.2,-.6,.95],[2.4,1.1,1.05],[4.1,-1.2,.85],[-.8,2.8,.9]].forEach(a=>g.add(cattle(...a)));
     [[-7,-4,1.2],[6,-3,1],[5,3,.8],[-6,3,.9]].forEach(a=>g.add(tree(...a)));
     const sun=sphere(.62,0xff5f36,-5.8,4.8,-8.5,[1,1,.22]);sun.material.emissive=new THREE.Color(0x9e1624);sun.material.emissiveIntensity=.75;g.add(sun);
-    return {group:g,camera:[[0,3.2,9],[0,1,0]],animated:o=>{g.children.forEach((c,i)=>{if(c.type==='Group')c.rotation.y+=Math.sin(o.time+i)*.0007})}};
+    return {group:g,camera:[[0,3.2,9],[0,.15,0]],animated:o=>{g.children.forEach((c,i)=>{if(c.type==='Group')c.rotation.y+=Math.sin(o.time+i)*.0007})}};
   }
   function createPlant(){
     const g=new THREE.Group();addLights(g);
