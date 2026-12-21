@@ -291,13 +291,6 @@ function scheduleScenes(){
   if(scenesStarted||document.body.classList.contains('no-webgl'))return;
   scenesStarted=true;
   const run=()=>bootScenes().catch(err=>{console.error('3D scene failed',err&&(err.stack||err.message||String(err)));document.body.classList.add('no-webgl')});
-  if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:1600});else setTimeout(run,250);
+  run();
 }
-const journeyTrigger=document.querySelector('.journey');
-if(journeyTrigger&&'IntersectionObserver' in window){
-  const bootObserver=new IntersectionObserver(entries=>{
-    if(entries[0].isIntersecting){scheduleScenes();bootObserver.disconnect()}
-  },{rootMargin:'900px 0px'});
-  bootObserver.observe(journeyTrigger);
-}
-setTimeout(scheduleScenes,5000);
+scheduleScenes();
