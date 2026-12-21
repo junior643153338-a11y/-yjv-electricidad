@@ -334,3 +334,16 @@ load("#cycle", (m) => {
       onUpdate: (s) => change(Math.min(2, Math.floor(s.progress * 3))),
     });
 });
+all(".showcase a").forEach((link) => {
+  link.onclick = (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    const brand = brands.find(
+      (a) => a.textContent === link.querySelector("img").alt,
+    );
+    choose(brand);
+    history.replaceState(null, "", link.href);
+    $("#catalogo").scrollIntoView();
+  };
+});

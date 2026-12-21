@@ -27,7 +27,7 @@
     />
     <meta name="theme-color" content="#081415" />
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=2" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -169,12 +169,63 @@
             +<span>Bobina madre</span>
           </button>
           <div class="base">
-            <a href="#fabrica"><b>↓</b> Deslizá para explorar</a>
+            <div class="label" id="marcas">Nuestras marcas</div>
             <div class="controls">
               <strong>01</strong>
               <div class="track"></div>
               03<button aria-label="Anterior">←</button
               ><button aria-label="Siguiente">→</button>
+            </div>
+            <div class="showcase" role="group" aria-labelledby="marcas">
+              <a href="?producto=Breeze#catalogo"
+                ><img
+                  src="marcas/breeze.webp"
+                  width="352"
+                  height="179"
+                  alt="Breeze" /></a
+              ><a href="?producto=Cacia#catalogo"
+                ><img
+                  src="marcas/cacia.webp"
+                  width="352"
+                  height="179"
+                  alt="Cacia" /></a
+              ><a href="?producto=Box#catalogo"
+                ><img
+                  src="marcas/box.webp"
+                  width="352"
+                  height="179"
+                  alt="Box" /></a
+              ><a href="?producto=Perla#catalogo"
+                ><img
+                  src="marcas/perla.webp"
+                  width="352"
+                  height="179"
+                  alt="Perla" /></a
+              ><a href="?producto=Sol#catalogo"
+                ><img
+                  src="marcas/sol.webp"
+                  width="352"
+                  height="179"
+                  alt="Sol" /></a
+              ><a href="?producto=Express#catalogo"
+                ><img
+                  src="marcas/express.webp"
+                  width="352"
+                  height="179"
+                  alt="Express" /></a
+              ><a href="?producto=Lalas#catalogo"
+                ><img
+                  src="marcas/lalas.webp"
+                  width="352"
+                  height="179"
+                  alt="Lalas" /></a
+              ><a href="?producto=Velvet#catalogo"
+                ><img
+                  src="marcas/velvet.webp"
+                  width="352"
+                  height="179"
+                  alt="Velvet"
+              /></a>
             </div>
           </div>
         </div>
@@ -404,6 +455,6 @@
         ><button class="cta">Simular consulta ↗</button>
       </form></template
     >
-    <script type="module" src="main.js"></script>
+    <script type="module" src="main.js?v=2"></script>
   </body>
 </html>
