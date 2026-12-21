@@ -1,0 +1,648 @@
+[
+  {
+    "id": 50,
+    "category": "Yoghurt",
+    "name": "Yoghurt entero de frutilla",
+    "formats": [
+      "350 ml",
+      "900 ml",
+      "1 L"
+    ],
+    "color": "#e92052",
+    "model": "bottle",
+    "group": "Yoghurt entero",
+    "portion": "200 g",
+    "nutrition": {
+      "Calcio": "144 mg",
+      "Carbohidratos": "27 g",
+      "Proteínas": "5,4 g",
+      "Grasas Totales": "6,0 g",
+      "Grasas Saturadas": "3,9 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "188 mg",
+      "Valor Energético": "184 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/50/yoghurt-entero-de-frutilla",
+    "path": "yoghurt-entero-de-frutilla.html"
+  },
+  {
+    "id": 49,
+    "category": "Yoghurt",
+    "name": "Yoghurt entero de durazno",
+    "formats": [
+      "350 ml",
+      "900 ml",
+      "1 L"
+    ],
+    "color": "#ff8022",
+    "model": "bottle",
+    "group": "Yoghurt entero",
+    "portion": "200 g",
+    "nutrition": {
+      "Calcio": "144 mg",
+      "Carbohidratos": "27 g",
+      "Proteínas": "5,4 g",
+      "Grasas Totales": "6,0 g",
+      "Grasas Saturadas": "3,9 g",
+      "Grasas Trans": "0,2 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "118 mg",
+      "Valor Energético": "184 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/49/yoghurt-entero-de-durazno",
+    "path": "yoghurt-entero-de-durazno.html"
+  },
+  {
+    "id": 48,
+    "category": "Yoghurt",
+    "name": "Yoghurt entero de coco",
+    "formats": [
+      "350 ml",
+      "900 ml",
+      "1 L"
+    ],
+    "color": "#119bb4",
+    "model": "bottle",
+    "group": "Yoghurt entero",
+    "portion": "200 g",
+    "nutrition": {
+      "Calcio": "144 mg",
+      "Carbohidratos": "27 g",
+      "Proteínas": "5,4 g",
+      "Grasas Totales": "6,0 g",
+      "Grasas Saturadas": "3,9 g",
+      "Grasas Trans": "0,2 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "118 mg",
+      "Valor Energético": "184 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/48/yoghurt-entero-de-coco",
+    "path": "yoghurt-entero-de-coco.html"
+  },
+  {
+    "id": 51,
+    "category": "Yoghurt",
+    "name": "Yoghurt entero de vainilla",
+    "formats": [
+      "350 ml",
+      "900 ml",
+      "1 L"
+    ],
+    "color": "#efb61f",
+    "model": "bottle",
+    "group": "Yoghurt entero",
+    "portion": "200 g",
+    "nutrition": {
+      "Calcio": "144 mg",
+      "Carbohidratos": "27 g",
+      "Proteínas": "5,4 g",
+      "Grasas Totales": "6,0 g",
+      "Grasas Saturadas": "3,9 g",
+      "Grasas Trans": "0,2 g",
+      "Sodio": "118 mg",
+      "Valor Energético": "184 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/51/yoghurt-entero-de-vainilla",
+    "path": "yoghurt-entero-de-vainilla.html"
+  },
+  {
+    "id": 28,
+    "category": "Yoghurt",
+    "name": "Lactomix de frutilla",
+    "formats": [
+      "Pote 120 g"
+    ],
+    "color": "#ea5181",
+    "model": "cup",
+    "group": "Lactomix",
+    "portion": "120 g",
+    "nutrition": {
+      "Calcio": "71 mg",
+      "Carbohidratos": "20 g",
+      "Proteínas": "2,6 g",
+      "Grasas Totales": "2,9 g",
+      "Grasas Saturadas": "1,9 g",
+      "Grasas Trans": "0 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "58 mg",
+      "Valor Energético": "117 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/28/lactomix-pulpa-de-frutilla",
+    "path": "lactomix-pulpa-de-frutilla.html"
+  },
+  {
+    "id": 13,
+    "category": "Yoghurt",
+    "name": "Lactomix de durazno",
+    "formats": [
+      "Pote 120 g"
+    ],
+    "color": "#f99e31",
+    "model": "cup",
+    "group": "Lactomix",
+    "portion": "120 g",
+    "nutrition": {
+      "Calcio": "68 mg",
+      "Carbohidratos": "21 g",
+      "Proteínas": "2,5 g",
+      "Grasas Totales": "2,8 g",
+      "Grasas Saturadas": "1,8 g",
+      "Grasas Trans": "0 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "56 mg",
+      "Valor Energético": "119 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/13/lactomix-pulpa-de-durazno",
+    "path": "lactomix-pulpa-de-durazno.html"
+  },
+  {
+    "id": 27,
+    "category": "Yoghurt",
+    "name": "Lactomix de frutos rojos",
+    "formats": [
+      "Pote 120 g"
+    ],
+    "color": "#9e2068",
+    "model": "cup",
+    "group": "Lactomix",
+    "portion": "120 g",
+    "nutrition": {
+      "Calcio": "68 mg",
+      "Carbohidratos": "23 g",
+      "Proteínas": "2,5 g",
+      "Grasas Totales": "2,8 g",
+      "Grasas Saturadas": "1,8 g",
+      "Grasas Trans": "0 g",
+      "Fibra Alimentaria": "0,6 g",
+      "Sodio": "56 mg",
+      "Valor Energético": "127 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/27/lactomix-pulpa-de-frutos-rojos",
+    "path": "lactomix-pulpa-de-frutos-rojos.html"
+  },
+  {
+    "id": 12,
+    "category": "Yoghurt",
+    "name": "Lactomix de mburucuyá",
+    "formats": [
+      "Pote 120 g"
+    ],
+    "color": "#ffba33",
+    "model": "cup",
+    "group": "Lactomix",
+    "portion": "120 g",
+    "nutrition": {
+      "Calcio": "68 mg",
+      "Carbohidratos": "30 g",
+      "Proteínas": "2,5 g",
+      "Grasas Totales": "2,8 g",
+      "Grasas Saturadas": "1,8 g",
+      "Grasas Trans": "0 g",
+      "Fibra Alimentaria": "0,6 g",
+      "Sodio": "69 mg",
+      "Valor Energético": "155 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/12/lactomix-pulpa-de-mburucuya",
+    "path": "lactomix-pulpa-de-mburucuya.html"
+  },
+  {
+    "id": 3,
+    "category": "Leche",
+    "name": "Leche entera",
+    "formats": [
+      "Tetra Brik 1 L",
+      "Tetra Brik 500 ml",
+      "Sachet 500 ml",
+      "Sachet 1 L",
+      "Sachet ultra pasteurizada 500 ml",
+      "Sachet ultra pasteurizada 1 L"
+    ],
+    "color": "#249bd9",
+    "model": "carton",
+    "group": "Leche",
+    "portion": "200 ml",
+    "nutrition": {
+      "Calcio": "214 mg",
+      "Carbohidratos": "9,5 g",
+      "Proteínas": "6,5 g",
+      "Grasas Totales": "6,0 g",
+      "Grasas Saturadas": "3,8 g",
+      "Grasas Trans": "0,3 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "91 mg",
+      "Valor Energético": "118 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/3/leche-entera",
+    "path": "leche-entera.html"
+  },
+  {
+    "id": 2,
+    "category": "Leche",
+    "name": "Leche descremada",
+    "formats": [
+      "Tetra Brik 1 L",
+      "Sachet 1 L"
+    ],
+    "color": "#7eb944",
+    "model": "carton",
+    "group": "Leche",
+    "portion": "200 ml",
+    "nutrition": {
+      "Calcio": "275 mg",
+      "Carbohidratos": "7,6 g",
+      "Proteínas": "6,3 g",
+      "Grasas Totales": "0 g",
+      "Grasas Saturadas": "0 g",
+      "Grasas Trans": "0 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "102 mg",
+      "Valor Energético": "56 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/2/leche-descremada",
+    "path": "leche-descremada.html"
+  },
+  {
+    "id": 15,
+    "category": "Queso",
+    "name": "Queso Paraguay",
+    "formats": [
+      "Consultar presentación"
+    ],
+    "color": "#ffbd39",
+    "model": "block",
+    "group": "Queso",
+    "portion": "30 g",
+    "nutrition": {
+      "Calcio": "222 mg",
+      "Carbohidratos": "0,2 g",
+      "Proteínas": "6,8 g",
+      "Grasas Totales": "6,8 g",
+      "Grasas Saturadas": "4,3 g",
+      "Grasas Trans": "0,3 g",
+      "Sodio": "90 mg",
+      "Valor Energético": "89 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/15/queso-paraguay",
+    "path": "queso-paraguay.html"
+  },
+  {
+    "id": 17,
+    "category": "Queso",
+    "name": "Queso muzzarella",
+    "formats": [
+      "Feteado 100 g",
+      "Feteado 250 g",
+      "Feteado 500 g",
+      "Al peso (kg)"
+    ],
+    "color": "#57b6df",
+    "model": "block",
+    "group": "Queso",
+    "portion": "30 g",
+    "nutrition": {
+      "Calcio": "218 mg",
+      "Carbohidratos": "0,1 g",
+      "Proteínas": "4,9 g",
+      "Grasas Totales": "7,0 g",
+      "Grasas Saturadas": "4,4 g",
+      "Grasas Trans": "0,3 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "191 mg",
+      "Valor Energético": "83 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/17/queso-muzzarella",
+    "path": "queso-muzzarella.html"
+  },
+  {
+    "id": 20,
+    "category": "Crema y manteca",
+    "name": "Crema de leche UAT",
+    "formats": [
+      "Tetra Brik 200 g"
+    ],
+    "color": "#2361ad",
+    "model": "carton",
+    "group": "Crema",
+    "portion": "15 g",
+    "nutrition": {
+      "Valor Energético": "26 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/20/crema-de-leche-uat",
+    "path": "crema-de-leche-uat.html"
+  },
+  {
+    "id": 22,
+    "category": "Crema y manteca",
+    "name": "Manteca con sal",
+    "formats": [
+      "200 g"
+    ],
+    "color": "#1799cc",
+    "model": "block",
+    "group": "Manteca",
+    "portion": "20 g",
+    "nutrition": {
+      "Carbohidratos": "0,1 g",
+      "Proteínas": "0 g",
+      "Grasas Totales": "8,5 g",
+      "Grasas Saturadas": "5,5 g",
+      "Grasas Trans": "0,4 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "63 mg",
+      "Valor Energético": "77 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/22/manteca-con-sal",
+    "path": "manteca-con-sal.html"
+  },
+  {
+    "id": 23,
+    "category": "Crema y manteca",
+    "name": "Manteca sin sal",
+    "formats": [
+      "200 g"
+    ],
+    "color": "#e4ac27",
+    "model": "block",
+    "group": "Manteca",
+    "portion": "20 g",
+    "nutrition": {
+      "Carbohidratos": "0,1 g",
+      "Proteínas": "0 g",
+      "Grasas Totales": "8,5 g",
+      "Grasas Saturadas": "5,5 g",
+      "Grasas Trans": "0,4 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "12 mg",
+      "Valor Energético": "77 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/23/manteca-sin-sal",
+    "path": "manteca-sin-sal.html"
+  },
+  {
+    "id": 37,
+    "category": "Bebida láctea",
+    "name": "Yogulac de frutilla",
+    "formats": [
+      "140 ml",
+      "1 L"
+    ],
+    "color": "#e43258",
+    "model": "bag",
+    "group": "Yogulac",
+    "portion": "140 ml",
+    "nutrition": {
+      "Carbohidratos": "17g",
+      "Proteínas": "5,6 g",
+      "Grasas Totales": "2,8 g",
+      "Grasas Saturadas": "1,8 g",
+      "Grasas Trans": "0,1 g",
+      "Valor Energético": "116 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/37/yogulac-de-frutilla",
+    "path": "yogulac-de-frutilla.html"
+  },
+  {
+    "id": 40,
+    "category": "Bebida láctea",
+    "name": "Yogulac de durazno",
+    "formats": [
+      "500 ml"
+    ],
+    "color": "#f39c29",
+    "model": "bag",
+    "group": "Yogulac",
+    "portion": "140 ml",
+    "nutrition": {
+      "Calcio": "122 mg",
+      "Carbohidratos": "17 g",
+      "Proteínas": "5,6 g",
+      "Grasas Totales": "2,8 g",
+      "Grasas Saturadas": "1,8 g",
+      "Grasas Trans": "0,1 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "58 mg",
+      "Valor Energético": "116 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/40/yogulac-de-durazno",
+    "path": "yogulac-de-durazno.html"
+  },
+  {
+    "id": 67,
+    "category": "Bebida láctea",
+    "name": "Chocolanda",
+    "formats": [
+      "Tetra 1 L",
+      "Tetra 500 ml",
+      "Tetra 200 ml"
+    ],
+    "color": "#924728",
+    "model": "carton",
+    "group": "Chocolanda",
+    "portion": "200 ml",
+    "nutrition": {},
+    "source": "https://www.lactolanda.com.py/producto/67/chocolanda",
+    "path": "chocolanda.html"
+  },
+  {
+    "id": 5,
+    "category": "Sin lactosa",
+    "name": "Leche sin lactosa",
+    "formats": [
+      "Tetra Brik 1 L"
+    ],
+    "color": "#985cbb",
+    "model": "carton",
+    "group": "Sin lactosa",
+    "portion": "200 ml",
+    "nutrition": {
+      "Carbohidratos": "9,5 g",
+      "Proteínas": "6,5 g",
+      "Grasas Totales": "3 g",
+      "Grasas Saturadas": "1,9 g",
+      "Grasas Trans": "0,1 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "91 mg",
+      "Fosforo": "186 mg",
+      "Vitamina A": "150 μg",
+      "Vitamina D": "2,5 μg",
+      "Valor Energético": "91 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/5/leche-sin-lactosa",
+    "path": "leche-sin-lactosa.html"
+  },
+  {
+    "id": 60,
+    "category": "Sin lactosa",
+    "name": "Yoghurt sin lactosa de frutilla",
+    "formats": [
+      "Botella 900 g",
+      "Pote 180 ml"
+    ],
+    "color": "#8f45c6",
+    "model": "bottle",
+    "group": "Sin lactosa",
+    "portion": "180 ml",
+    "nutrition": {
+      "Calcio": "130 mg",
+      "Carbohidratos": "23 g",
+      "Proteínas": "4,7 g",
+      "Grasas Totales": "2,7 g",
+      "Grasas Saturadas": "1,6 g",
+      "Grasas Trans": "0 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "107 mg"
+    },
+    "source": "https://www.lactolanda.com.py/producto/60/yoghurt-sin-lactosa-de-frutilla",
+    "path": "yoghurt-sin-lactosa-de-frutilla.html"
+  },
+  {
+    "id": 58,
+    "category": "Dulce de leche",
+    "name": "Dulce de leche familiar",
+    "formats": [
+      "450 g",
+      "220 g",
+      "1 kg"
+    ],
+    "color": "#b55523",
+    "model": "cup",
+    "group": "Dulce de leche",
+    "portion": "20 g",
+    "nutrition": {
+      "Calcio": "50 mg",
+      "Carbohidratos": "10 g",
+      "Proteínas": "1,4 g",
+      "Grasas Totales": "1,2 g",
+      "Grasas Saturadas": "0,8 g",
+      "Grasas Trans": "0 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "17 mg",
+      "Valor Energético": "56 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/58/dulce-de-leche-familiar",
+    "path": "dulce-de-leche-familiar.html"
+  },
+  {
+    "id": 57,
+    "category": "Dulce de leche",
+    "name": "Dulce de leche repostero",
+    "formats": [
+      "1 kg",
+      "5 kg",
+      "25 kg"
+    ],
+    "color": "#d97925",
+    "model": "cup",
+    "group": "Dulce de leche",
+    "portion": "20 g",
+    "nutrition": {
+      "Calcio": "50 mg",
+      "Carbohidratos": "11 g",
+      "Proteínas": "1,2 g",
+      "Grasas Totales": "1,3 g",
+      "Grasas Saturadas": "0,8 g",
+      "Grasas Trans": "0,1 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "29 mg",
+      "Valor Energético": "61 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/57/dulce-de-leche-repostero",
+    "path": "dulce-de-leche-repostero.html"
+  },
+  {
+    "id": 41,
+    "category": "Postres",
+    "name": "Flan",
+    "formats": [
+      "Pote · porción de 140 g"
+    ],
+    "color": "#ef8c17",
+    "model": "cup",
+    "group": "Flan",
+    "portion": "140 g",
+    "nutrition": {
+      "Calcio": "101 mg",
+      "Carbohidratos": "29 g",
+      "Proteínas": "3,3 g",
+      "Grasas Totales": "2,8 g",
+      "Grasas Saturadas": "1,8 g",
+      "Grasas Trans": "0,1 g",
+      "Sodio": "73 mg",
+      "Valor Energético": "154 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/41/flan",
+    "path": "flan.html"
+  },
+  {
+    "id": 43,
+    "category": "Postres",
+    "name": "Pudding de chocolate",
+    "formats": [
+      "Pote · porción de 120 g"
+    ],
+    "color": "#713120",
+    "model": "cup",
+    "group": "Pudding",
+    "portion": "120 g",
+    "nutrition": {
+      "Calcio": "150 mg",
+      "Carbohidratos": "23 g",
+      "Grasas Totales": "3,6 g",
+      "Grasas Saturadas": "2,1 g",
+      "Grasas Trans": "0,1 g",
+      "Sodio": "120 mg",
+      "Valor Energético": "142 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/43/pudding-de-chocolate",
+    "path": "pudding-de-chocolate.html"
+  },
+  {
+    "id": 44,
+    "category": "Postres",
+    "name": "Pudding de vainilla",
+    "formats": [
+      "Pote · porción de 120 g"
+    ],
+    "color": "#e9ab22",
+    "model": "cup",
+    "group": "Pudding",
+    "portion": "120 g",
+    "nutrition": {
+      "Calcio": "150 mg",
+      "Carbohidratos": "23 g",
+      "Proteínas": "4,3 g",
+      "Grasas Totales": "3,6 g",
+      "Grasas Saturadas": "2,1 g",
+      "Grasas Trans": "0,1 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "120 mg",
+      "Valor Energético": "142 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/44/pudding-de-vainilla",
+    "path": "pudding-de-vainilla.html"
+  },
+  {
+    "id": 42,
+    "category": "Postres",
+    "name": "Pudding de dulce de leche",
+    "formats": [
+      "Pote · porción de 120 g"
+    ],
+    "color": "#cb6424",
+    "model": "cup",
+    "group": "Pudding",
+    "portion": "120 g",
+    "nutrition": {
+      "Calcio": "150 mg",
+      "Carbohidratos": "23 g",
+      "Grasas Totales": "3,6 g",
+      "Grasas Saturadas": "2,1 g",
+      "Grasas Trans": "0,1 g",
+      "Fibra Alimentaria": "0 g",
+      "Sodio": "120 mg",
+      "Valor Energético": "142 kcal"
+    },
+    "source": "https://www.lactolanda.com.py/producto/42/pudding-de-dulce-de-leche",
+    "path": "pudding-de-dulce-de-leche.html"
+  }
+]
