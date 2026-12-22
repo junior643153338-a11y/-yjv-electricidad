@@ -683,7 +683,19 @@ footer .seo-line { width: 100%; color: rgba(255,255,255,.36); }
   .hero-lead { margin-bottom: 0; font-size: 14px; }
   .hero-buttons { margin-top: 12px; gap: 8px; }
   .hero-buttons .btn { min-height: 38px; padding: 8px 14px; font-size: 12px; }
-  .hero-proof, .scene-caption, .scroll-cue, .demo-note, .floating-whatsapp { display: none; }
+  .hero-proof, .scene-caption, .scroll-cue, .demo-note { display: none; }
+  .floating-whatsapp {
+    z-index: 70;
+    right: 10px;
+    bottom: 10px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
+  .floating-whatsapp::before { content: '✆'; font-size: 20px; }
 }
 
 @media (max-width: 980px) {
