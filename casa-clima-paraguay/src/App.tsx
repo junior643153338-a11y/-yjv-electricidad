@@ -187,13 +187,22 @@ function formatNumber(value: number, suffix = '') {
 }
 
 function capacityLabel(btu: number) {
-  const standard = btuSteps.find((step) => btu <= step * 1.08);
+  const standard = btuSteps.find((step) => btu <= step);
   if (standard) return `${formatNumber(standard)} BTU/h aprox.`;
   return `${formatNumber(Math.ceil(btu / 12000) * 12000)} BTU/h aprox.`;
 }
 
 function scrollToId(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+}
+
+function numericInputValue(value: number) {
+  return Number.isFinite(value) ? value : '';
+}
+
+function readNumericInput(value: string) {
+  return value === '' ? Number.NaN : Number(value);
 }
 
 function Header() {
@@ -367,6 +376,10 @@ type ClimateForm = {
 };
 
 function calculateClimate(form: ClimateForm) {
+  const valid = [form.area, form.height, form.people].every(Number.isFinite) && form.area > 0 && form.height > 0 && form.people > 0;
+  if (!valid) {
+    return { btu: 0, recommended: 'Completa los datos numéricos', systems: ['Introduce superficie, altura y ocupación para calcular.'], valid: false };
+  }
   const roomFactor: Record<string, number> = {
     dormitorio: 0.92,
     living: 1,
@@ -391,7 +404,7 @@ function calculateClimate(form: ClimateForm) {
       : form.usage === 'comercial'
         ? ['Ductos centrales o VRF', 'Compacto Rooftop para grandes volúmenes']
         : ['Sistema VRF Inverter', 'Ductos centrales con zonificación'];
-  return { btu, recommended, systems };
+  return { btu, recommended, systems, valid: true };
 }
 
 function ClimateCalculator() {
@@ -409,11 +422,11 @@ function ClimateCalculator() {
       <div className="calculator-grid reveal">
         <form className="calculator-form" aria-label="Calculadora de climatización">
           <div className="field-row">
-            <label>Superficie (m²)<input type="number" min="5" max="5000" value={form.area} onChange={(e) => update('area', Number(e.target.value))} /></label>
-            <label>Altura del techo (m)<input type="number" step="0.1" min="2.2" max="8" value={form.height} onChange={(e) => update('height', Number(e.target.value))} /></label>
+            <label>Superficie (m²)<input type="number" min="5" max="5000" value={numericInputValue(form.area)} onChange={(e) => update('area', readNumericInput(e.target.value))} /></label>
+            <label>Altura del techo (m)<input type="number" step="0.1" min="2.2" max="8" value={numericInputValue(form.height)} onChange={(e) => update('height', readNumericInput(e.target.value))} /></label>
           </div>
           <div className="field-row">
-            <label>Número de personas<input type="number" min="1" max="500" value={form.people} onChange={(e) => update('people', Number(e.target.value))} /></label>
+            <label>Número de personas<input type="number" min="1" max="500" value={numericInputValue(form.people)} onChange={(e) => update('people', readNumericInput(e.target.value))} /></label>
             <label>Tipo de estancia<select value={form.room} onChange={(e) => update('room', e.target.value)}>
               <option value="dormitorio">Dormitorio</option><option value="living">Living / estar</option><option value="oficina">Oficina</option><option value="local">Local comercial</option><option value="cocina">Cocina / alta carga interna</option><option value="industrial">Área industrial</option>
             </select></label>
@@ -434,20 +447,24 @@ function ClimateCalculator() {
           </div>
           <div className="usage-toggle" role="radiogroup" aria-label="Tipo de uso">
             {['residencial', 'comercial'].map((usage) => (
-              <button key={usage} type="button" className={form.usage === usage ? 'active' : ''} onClick={() => update('usage', usage)}>{usage === 'residencial' ? 'Uso residencial' : 'Uso comercial'}</button>
+              <button key={usage} type="button" role="radio" aria-checked={form.usage === usage} className={form.usage === usage ? 'active' : ''} onClick={() => update('usage', usage)}>{usage === 'residencial' ? 'Uso residencial' : 'Uso comercial'}</button>
             ))}
           </div>
         </form>
         <aside className="calculator-result" aria-live="polite">
           <span>Estimación orientativa</span>
-          <strong>{formatNumber(result.btu)} BTU/h</strong>
-          <p>Capacidad comercial aproximada de referencia: <b>{result.recommended}</b>.</p>
+          <strong>{result.valid ? `${formatNumber(result.btu)} BTU/h` : 'Datos incompletos'}</strong>
+          <p>{result.valid ? <>Capacidad comercial aproximada de referencia: <b>{result.recommended}</b>.</> : 'Introduce valores numéricos válidos para obtener una estimación.'}</p>
           <div>
             <h3>Soluciones compatibles del catálogo</h3>
             <ul>{result.systems.map((system) => <li key={system}>{system}</li>)}</ul>
           </div>
           <small>La estimación usa factores orientativos por superficie, volumen, ocupación, sol, ventanas, aislamiento y uso. No reemplaza cálculo térmico profesional ni evaluación en sitio.</small>
-          <a className="btn primary full" href={`https://wa.me/595971138553?text=${whatsappText}`} target="_blank" rel="noreferrer">Preparar solicitud por WhatsApp</a>
+          {result.valid ? (
+            <a className="btn primary full" href={`https://wa.me/595971138553?text=${whatsappText}`} target="_blank" rel="noreferrer">Preparar solicitud por WhatsApp</a>
+          ) : (
+            <button className="btn primary full" type="button" disabled>Completa los datos para preparar WhatsApp</button>
+          )}
           <p className="microcopy">Se abre WhatsApp con el mensaje preparado; nada se envía hasta que el usuario lo confirme.</p>
         </aside>
       </div>
@@ -470,6 +487,7 @@ function EnergySimulator() {
   const factors: Record<string, number> = { convencional: 0.95, inverter: 0.74, vrf: 0.7 };
   const labels: Record<string, string> = { convencional: 'Convencional / velocidad fija', inverter: 'Inverter', vrf: 'VRF / modular' };
   const update = (key: keyof EnergyForm, value: string | number) => setForm((current) => ({ ...current, [key]: value }));
+  const valid = [form.hours, form.days, form.powerA, form.powerB, form.tariff].every(Number.isFinite) && form.hours > 0 && form.days > 0 && form.powerA > 0 && form.powerB > 0 && form.tariff > 0;
   const calc = (power: number, tech: string) => {
     const kwh = power * factors[tech] * form.hours * form.days;
     return { kwh, cost: kwh * form.tariff };
@@ -488,34 +506,34 @@ function EnergySimulator() {
       <div className="energy-grid reveal">
         <form className="energy-form">
           <div className="field-row">
-            <label>Horas por día<input type="number" min="1" max="24" value={form.hours} onChange={(e) => update('hours', Number(e.target.value))} /></label>
-            <label>Días al mes<input type="number" min="1" max="31" value={form.days} onChange={(e) => update('days', Number(e.target.value))} /></label>
+            <label>Horas por día<input type="number" min="1" max="24" value={numericInputValue(form.hours)} onChange={(e) => update('hours', readNumericInput(e.target.value))} /></label>
+            <label>Días al mes<input type="number" min="1" max="31" value={numericInputValue(form.days)} onChange={(e) => update('days', readNumericInput(e.target.value))} /></label>
           </div>
-          <label>Tarifa eléctrica (Gs/kWh)<input type="number" min="1" value={form.tariff} onChange={(e) => update('tariff', Number(e.target.value))} /></label>
+          <label>Tarifa eléctrica (Gs/kWh)<input type="number" min="1" value={numericInputValue(form.tariff)} onChange={(e) => update('tariff', readNumericInput(e.target.value))} /></label>
           <div className="equipment-compare">
             <fieldset>
               <legend>Equipo A</legend>
-              <label>Potencia eléctrica (kW)<input type="number" step="0.1" min="0.2" value={form.powerA} onChange={(e) => update('powerA', Number(e.target.value))} /></label>
+              <label>Potencia eléctrica (kW)<input type="number" step="0.1" min="0.2" value={numericInputValue(form.powerA)} onChange={(e) => update('powerA', readNumericInput(e.target.value))} /></label>
               <label>Tecnología<select value={form.techA} onChange={(e) => update('techA', e.target.value)}><option value="convencional">Convencional</option><option value="inverter">Inverter</option><option value="vrf">VRF / modular</option></select></label>
             </fieldset>
             <fieldset>
               <legend>Equipo B</legend>
-              <label>Potencia eléctrica (kW)<input type="number" step="0.1" min="0.2" value={form.powerB} onChange={(e) => update('powerB', Number(e.target.value))} /></label>
+              <label>Potencia eléctrica (kW)<input type="number" step="0.1" min="0.2" value={numericInputValue(form.powerB)} onChange={(e) => update('powerB', readNumericInput(e.target.value))} /></label>
               <label>Tecnología<select value={form.techB} onChange={(e) => update('techB', e.target.value)}><option value="convencional">Convencional</option><option value="inverter">Inverter</option><option value="vrf">VRF / modular</option></select></label>
             </fieldset>
           </div>
         </form>
         <div className="energy-results" aria-live="polite">
           <div className="energy-card">
-            <span>{labels[form.techA]}</span><b>{formatNumber(a.kwh)} kWh/mes</b><strong>{formatNumber(a.cost, ' Gs')}</strong>
+            <span>{labels[form.techA]}</span><b>{valid ? `${formatNumber(a.kwh)} kWh/mes` : '—'}</b><strong>{valid ? formatNumber(a.cost, ' Gs') : 'Datos incompletos'}</strong>
           </div>
           <div className="energy-card highlighted">
-            <span>{labels[form.techB]}</span><b>{formatNumber(b.kwh)} kWh/mes</b><strong>{formatNumber(b.cost, ' Gs')}</strong>
+            <span>{labels[form.techB]}</span><b>{valid ? `${formatNumber(b.kwh)} kWh/mes` : '—'}</b><strong>{valid ? formatNumber(b.cost, ' Gs') : 'Datos incompletos'}</strong>
           </div>
           <div className="saving-panel">
             <span>Diferencia estimada B frente a A</span>
-            <strong>{saving >= 0 ? 'Ahorro' : 'Coste adicional'} de {formatNumber(Math.abs(saving), ' Gs/mes')}</strong>
-            <p>{formatNumber(Math.abs(savingPct))}% {saving >= 0 ? 'menos' : 'más'} en este escenario simplificado.</p>
+            <strong>{valid ? `${saving >= 0 ? 'Ahorro' : 'Coste adicional'} de ${formatNumber(Math.abs(saving), ' Gs/mes')}` : 'Completa los datos numéricos'}</strong>
+            <p>{valid ? `${formatNumber(Math.abs(savingPct))}% ${saving >= 0 ? 'menos' : 'más'} en este escenario simplificado.` : 'Introduce potencia, uso y tarifa válidos para comparar.'}</p>
           </div>
           <small>Factores simplificados: convencional 0,95 · inverter 0,74 · VRF/modular 0,70 sobre potencia nominal. Son parámetros de demostración configurables y no constituyen una promesa de eficiencia.</small>
         </div>
