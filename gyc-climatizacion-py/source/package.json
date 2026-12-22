@@ -1,0 +1,1 @@
+{"scripts":{"build":"vite build --base=/-yjv-electricidad/gyc-climatizacion-py/"},"dependencies":{"@vitejs/plugin-react":"latest","vite":"latest","typescript":"latest","react":"latest","react-dom":"latest","jspdf":"latest","gsap":"latest"},"devDependencies":{}}
