@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es-PY">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DENCAR · Mensajería empresarial en Paraguay</title>
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      name="description"
+      content="Mensajería empresarial, entrega de recibos, distribución de documentos y cobranzas en Paraguay."
+    />
+    <meta
+      property="og:image"
+      content="https://junior643153338-a11y.github.io/-yjv-electricidad/dencar/media/ride.webp"
+    />
+    <link rel="icon" href="media/192.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"><img src="media/192.png" alt="" />DENCAR</a>
+      <nav>
+        <a href="#jornada">El recorrido</a><a href="#servicios">Servicios</a
+        ><a href="#consulta">Presupuestos</a>
+      </nav>
+      <a class="portal" href="panel.html">Acceder <span>↗</span></a
+      ><button id="menu" aria-label="Menú" aria-expanded="false">☰</button>
+    </header>
+    <main>
+      <section class="cover">
+        <video
+          poster="media/ride.webp"
+          data-file="ride"
+          muted
+          playsinline
+          loop
+          preload="none"
+        ></video>
+        <div>
+          <small>Mensajería empresarial · Paraguay</small>
+          <h1>
+            Conectamos<br />empresas.<br />Entregamos<br /><em>confianza.</em>
+          </h1>
+          <p>
+            Soluciones de mensajería, distribución documental y cobranzas
+            empresariales.
+          </p>
+          <a class="cta" href="#consulta"
+            >Solicitar presupuesto <span>↗</span></a
+          >
+        </div>
+        <div class="bottom">
+          <a href="#jornada">↓ &nbsp; Una jornada con DENCAR</a
+          ><button id="play" aria-label="Pausar vídeos">Ⅱ</button>
+        </div>
+      </section>
+      <section id="jornada">
+        <div class="stage">
+          <div id="chapters"></div>
+          <div id="steps"></div>
+        </div>
+      </section>
+      <section id="servicios" class="pad">
+        <small>Servicios</small>
+        <h2>¿Qué necesita<br />tu empresa?</h2>
+        <div id="service"></div>
+      </section>
+      <section id="consulta" class="pad">
+        <div>
+          <small>Contacto comercial</small>
+          <h2>Organicemos<br />tu <em>reparto.</em></h2>
+          <p id="info"></p>
+        </div>
+        <form id="lead">
+          <label
+            >Solicitud<select name="type">
+              <option>Presupuesto</option>
+              <option>Servicio recurrente</option>
+            </select></label
+          >
+          <label>Servicio<select name="service"></select></label>
+          <label hidden
+            >Frecuencia<input
+              name="frequency"
+              placeholder="Ej. Lunes y viernes"
+          /></label>
+          <label>Empresa<input name="name" required maxlength="120" /></label>
+          <label
+            >Teléfono o correo<input name="contact" required maxlength="120"
+          /></label>
+          <label
+            >Zona, cantidad y necesidades<textarea
+              name="details"
+              required
+              maxlength="600"
+            ></textarea>
+          </label>
+          <button class="cta">Enviar solicitud ↗</button
+          ><output aria-live="polite"></output>
+        </form>
+      </section>
+    </main>
+    <footer>
+      DENCAR · Paraguay <a href="panel.html">Panel de gestión ↗</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es-PY">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#081d39" />
+    <title>DENCAR · Gestión</title>
+    <link rel="manifest" crossorigin="use-credentials" href="app.webmanifest" />
+    <link rel="apple-touch-icon" href="media/180.png" />
+    <link rel="icon" href="media/192.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <aside>
+      <a href="./" class="brand"><img src="media/192.png" alt="" />DENCAR</a>
+      <div id="identity"></div>
+      <div id="tabs"></div>
+    </aside>
+    <main>
+      <div id="banner"></div>
+      <div id="top"></div>
+      <output id="message" role="status"></output>
+      <section id="view">Cargando…</section>
+    </main>
+    <dialog>
+      <button id="close" aria-label="Cerrar">×</button>
+      <div id="body"></div>
+      <output id="error" role="alert"></output>
+    </dialog>
+  </body>
+</html>
