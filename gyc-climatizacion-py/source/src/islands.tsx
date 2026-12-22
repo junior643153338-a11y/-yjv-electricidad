@@ -63,7 +63,7 @@ function HVACSimulator(){
  const result=useMemo(()=>calculateHVAC(state),[state]);
  const set=<K extends keyof SimState>(key:K,value:SimState[K])=>setState(prev=>({...prev,[key]:value}));
  const lines=summaryLines(state,result);
- const waText=encodeURIComponent(lines.slice(2,15).join('\n'));
+ const waText=encodeURIComponent([...lines.slice(2,15),lines[lines.length-1]].join('\n'));
  async function downloadPdf(){
   setPdfStatus('Generando PDF…');
   const {jsPDF}=await import('jspdf');
