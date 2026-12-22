@@ -447,7 +447,32 @@ function ClimateCalculator() {
           </div>
           <div className="usage-toggle" role="radiogroup" aria-label="Tipo de uso">
             {['residencial', 'comercial'].map((usage) => (
-              <button key={usage} type="button" role="radio" aria-checked={form.usage === usage} className={form.usage === usage ? 'active' : ''} onClick={() => update('usage', usage)}>{usage === 'residencial' ? 'Uso residencial' : 'Uso comercial'}</button>
+              <button
+                key={usage}
+                type="button"
+                role="radio"
+                data-usage={usage}
+                tabIndex={form.usage === usage ? 0 : -1}
+                aria-checked={form.usage === usage}
+                className={form.usage === usage ? 'active' : ''}
+                onClick={() => update('usage', usage)}
+                onKeyDown={(event) => {
+                  if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+                  event.preventDefault();
+                  const options = ['residencial', 'comercial'];
+                  const currentIndex = options.indexOf(form.usage);
+                  const nextIndex = event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? options.length - 1
+                      : (currentIndex + (event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length;
+                  const next = options[nextIndex];
+                  update('usage', next);
+                  requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-usage="${next}"]`)?.focus());
+                }}
+              >
+                {usage === 'residencial' ? 'Uso residencial' : 'Uso comercial'}
+              </button>
             ))}
           </div>
         </form>
