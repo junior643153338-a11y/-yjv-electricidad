@@ -649,7 +649,11 @@ function accountForm(id, forceCash = false) {
   const choices = Object.fromEntries(
     Object.entries(types).filter(([k]) => k !== "cash" || !cash()),
   );
-  const banks = d.accounts.filter((x) => x.type === "bank");
+  const locked =
+    a?.type === "debit" && d.moves.some((m) => m.account === id || m.to === id);
+  const banks = d.accounts.filter(
+    (x) => x.type === "bank" && (!locked || x.id === a.bank),
+  );
   if (!banks.length) delete choices.debit;
   const kind = a?.type || (forceCash ? "cash" : "bank");
   editor(
@@ -666,6 +670,9 @@ function accountForm(id, forceCash = false) {
         a?.name || (forceCash ? "Efectivo" : ""),
       ) +
       field("Cuenta asociada", select("bank", names(banks), a?.bank)) +
+      (locked
+        ? "<small>Para usar otro banco, añade otra tarjeta. Esta ya tiene movimientos.</small>"
+        : "") +
       euro(
         "opening",
         "Saldo inicial · deuda en negativo",

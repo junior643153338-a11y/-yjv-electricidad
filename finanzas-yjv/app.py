@@ -268,6 +268,10 @@ def ledger():
         if request.json["rev"] != rev or request.json.get("owner") != g.user["name"]:
             abort(409)
         old = {m["file"] for m in data["moves"] if m.get("file")}
+        previous_banks = {
+            a["id"]: a["bank"] for a in data["accounts"] if a["type"] == "debit"
+        }
+        used = {m.get(side) for m in data["moves"] for side in ("account", "to")}
         data = request.json["data"]
         with db():
             try:
@@ -282,6 +286,9 @@ def ledger():
                     elif m.get("file"):
                         old.remove(m["file"])
                 validate(data)
+                for a in data["accounts"]:
+                    if a["id"] in previous_banks and a["id"] in used:
+                        require(a.get("bank") == previous_banks[a["id"]])
             except (AssertionError, KeyError, ValueError, TypeError):
                 abort(400)
             db().executemany(
