@@ -323,11 +323,14 @@ def file(fid):
 
 @app.get("/api/export")
 def export():
+    # Keep both ledgers and receipt blobs in one SQLite snapshot.
+    db().execute("BEGIN")
     result = {scope: book(g.uid, scope)[1] for scope in ["personal", "yjv"]}
     result["files"] = {
         r["id"]: "data:" + r["mime"] + ";base64," + base64.b64encode(r["body"]).decode()
         for r in db().execute("select * from files where user=?", (g.uid,))
     }
+    db().commit()
     return (
         json.dumps(result, ensure_ascii=False),
         200,
