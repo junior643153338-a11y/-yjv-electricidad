@@ -40,7 +40,8 @@ class Imports(unittest.TestCase):
         self.assertEqual(len(self.data["moves"]), 2)
 
     def test_debit_and_transfer_matches(self):
-        self.data["accounts"].append(dict(id="debit", bank="a"))
+        self.data["accounts"].append(dict(id="debit", bank="a", type="debit"))
+        self.data["accounts"].append(dict(id="cash", type="cash"))
         self.data["moves"] = [
             dict(
                 account="debit",
@@ -55,6 +56,23 @@ class Imports(unittest.TestCase):
         ]
         self.apply([row(), row("atm", "100.00", "Cajero")])
         self.assertEqual(len(self.data["moves"]), 2)
+
+    def test_purchase_before_same_amount_transfer(self):
+        self.data["accounts"].append(dict(id="cash", type="cash"))
+        self.data["moves"].append(
+            dict(
+                name="Cajero",
+                kind="transfer",
+                account="a",
+                to="cash",
+                amount=5000,
+                date="2026-08-21",
+            )
+        )
+        self.apply([row(), row("atm", merchant="Retirada de efectivo")])
+        self.assertEqual(
+            [m["name"] for m in self.data["moves"]], ["Cajero", "Mercadona"]
+        )
 
     def test_atm(self):
         self.apply(

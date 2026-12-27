@@ -119,7 +119,9 @@ def classify(text):
     return "Otros"
 
 
-def match_manual(moves, account_ids, day, amount, income, kind, name):
+def match_manual(
+    moves, account_ids, day, amount, income, kind, name, transfer_types, account_types
+):
     for m in moves:
         if m["date"] != day or m["amount"] != amount:
             continue
@@ -127,7 +129,14 @@ def match_manual(moves, account_ids, day, amount, income, kind, name):
         side = "to" if income and transfer else "account"
         if m.get(side) not in account_ids or m.get("matched_" + side):
             continue
-        if not transfer and (
+        if transfer:
+            other = m["account"] if income else m["to"]
+            if (
+                account_types.get(other) not in transfer_types
+                and m.get("name", "").casefold() != name.casefold()
+            ):
+                continue
+        elif (
             m.get("imported")
             or m["kind"] != kind
             or m["name"].casefold() != name.casefold()
@@ -162,6 +171,7 @@ def reconcile(data, account, link, rows):
     account_ids = {account["id"]} | {
         a["id"] for a in data["accounts"] if a.get("bank") == account["id"]
     }
+    account_types = {a["id"]: a["type"] for a in data["accounts"]}
     for row in rows:
         if row["status"] != "BOOK":
             continue
@@ -191,10 +201,37 @@ def reconcile(data, account, link, rows):
             re.I,
         ):
             kind = "adjust"
-        if match_manual(data["moves"], account_ids, day, amount, income, kind, name):
-            continue
         code = row.get("bank_transaction_code") or {}
         description = code.get("description") or ""
+        cash_pattern = (
+            r"ingreso (?:de )?efectivo|depósito (?:de )?efectivo|cash deposit"
+            if income
+            else r"retirada (?:de )?(?:efectivo|cajero)|reintegro (?:en )?cajero|cash withdrawal|atm withdrawal"
+        )
+        is_cash = re.search(
+            cash_pattern, text + " " + description, re.I
+        ) and not re.search(r"comisi[oó]n|fee", text, re.I)
+        transfer_types = set()
+        if is_cash or name.casefold() == "cajero":
+            transfer_types.add("cash")
+        elif kind == "adjust":
+            transfer_types.update(["bank", "debit"] if income else ["credit"])
+        elif re.search(
+            r"\b(transferencia|traspaso|transfer)\b", text + " " + description, re.I
+        ):
+            transfer_types.update(["bank", "debit"])
+        if match_manual(
+            data["moves"],
+            account_ids,
+            day,
+            amount,
+            income,
+            kind,
+            name,
+            transfer_types,
+            account_types,
+        ):
+            continue
         card = (
             account["type"] == "credit"
             or row.get("merchant_category_code")
@@ -214,14 +251,7 @@ def reconcile(data, account, link, rows):
             imported=True,
             method="Tarjeta" if card else "Banco",
         )
-        cash_pattern = (
-            r"ingreso (?:de )?efectivo|depósito (?:de )?efectivo|cash deposit"
-            if income
-            else r"retirada (?:de )?(?:efectivo|cajero)|reintegro (?:en )?cajero|cash withdrawal|atm withdrawal"
-        )
-        if re.search(cash_pattern, text + " " + description, re.I) and not re.search(
-            r"comisi[oó]n|fee", text, re.I
-        ):
+        if is_cash:
             cash_transfer(data, account, movement, income)
         data["moves"].append(movement)
     link["seen"] = sorted(seen)
