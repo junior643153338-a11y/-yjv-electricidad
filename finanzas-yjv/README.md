@@ -37,7 +37,7 @@ finanzas.example.com {
 }
 ```
 
-Recarga Caddy y abre el dominio. Las cookies son Secure, HttpOnly y SameSite=Lax, con caducidad de siete días. El registro está abierto a quien acceda a la web. Para uso privado limita el acceso en el proxy a usuarios autorizados y permite su retorno desde el banco. Para pruebas en localhost sin HTTPS se puede ejecutar `LOCAL_HTTP=1 docker compose up -d`. En producción usa siempre el valor predeterminado 0.
+Cuando el servidor solo sea accesible a través de Caddy, añade `TRUST_PROXY=1` a `.env` y ejecuta `docker compose up -d`. Esta opción confía en la última dirección de X-Forwarded-For para limitar los intentos por visitante. Recarga Caddy y abre el dominio. Las cookies son Secure, HttpOnly y SameSite=Lax, con caducidad de siete días. El registro está abierto a quien acceda a la web. Para uso privado limita el acceso en el proxy a usuarios autorizados y permite su retorno desde el banco. Para pruebas en localhost sin HTTPS se puede ejecutar `LOCAL_HTTP=1 docker compose up -d`. En producción usa siempre el valor predeterminado 0.
 
 ## Conexión bancaria en España
 

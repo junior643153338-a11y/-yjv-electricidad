@@ -3,11 +3,14 @@ import base64, hashlib, io, json, os, re, secrets, sqlite3, subprocess, time
 from pathlib import Path
 from datetime import date
 from flask import Flask, request, g, abort, redirect
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
 from PIL import Image, ImageOps
 import banking
 
 app = Flask(__name__)
+if os.getenv("TRUST_PROXY") == "1":
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=0)
 app.config["MAX_CONTENT_LENGTH"] = 55 * 1024**2
 folder = Path(os.getenv("DATA_DIR", Path.home() / ".nexo"))
 folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -337,7 +340,8 @@ def export():
 
 @app.post("/api/scan")
 def scan():
-    limit("scan:" + request.remote_addr, 30)
+    caller = "user:" + str(g.uid) if g.user else "ip:" + request.remote_addr
+    limit("scan:" + caller, 30)
     try:
         mime, body = unpack(request.json["image"])
         img = ImageOps.exif_transpose(
