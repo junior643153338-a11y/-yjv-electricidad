@@ -547,7 +547,7 @@ const field = (label, control) => `<label>${label}${control}</label>`;
 const input = (name, label, value = "", type = "text", attrs = "") =>
   field(
     label,
-    `<input name="${name}" id="${name}" type="${type}" value="${esc(value)}" required maxlength="100" ${attrs}>`,
+    `<input name="${name}" id="${name}" type="${type}" value="${esc(value)}" required ${name === "invite" ? "" : 'maxlength="100"'} ${attrs}>`,
   );
 const euro = (name, label, n, minimum = 0.01) =>
   input(
@@ -570,7 +570,7 @@ function modal(title, body, submit, onSave, remove) {
     if (
       Object.entries(data).some(
         ([k, v]) =>
-          k !== "password" &&
+          k !== "password" && k !== "invite" &&
           typeof v === "string" &&
           /(?:\d[ -]?){12}\d/.test(v) &&
           !["account", "to", "bank", "project", "client"].includes(k),
