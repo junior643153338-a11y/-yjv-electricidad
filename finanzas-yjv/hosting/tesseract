@@ -1,0 +1,13 @@
+#!/usr/bin/env node
+const fs = require("node:fs");
+const core = require("./tesseract-core-lstm.wasm.js");
+core({ TesseractProgress: () => {} }).then((engine) => {
+  engine.FS.writeFile("spa.traineddata", fs.readFileSync(__dirname + "/spa.traineddata"));
+  engine.FS.writeFile("/input", fs.readFileSync(0));
+  const api = new engine.TessBaseAPI();
+  if (api.Init(null, "spa", 1) !== 0) process.exit(1);
+  api.SetPageSegMode(6);
+  api.SetImageFile("/input", 0, 0);
+  process.stdout.write(api.GetUTF8Text());
+  api.End();
+});
