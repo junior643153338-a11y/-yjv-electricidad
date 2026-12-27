@@ -10,6 +10,10 @@ import app
 
 def main():
     event = json.load(sys.stdin)
+    app.app.config["DEFER_BANK_SYNC"] = True
+    if event.get("revoke"):
+        app.banking.api("DELETE", "/sessions/" + event["revoke"])
+        return {"status": 204}
     if event.get("maintenance"):
         if app.banking.ready():
             with app.app.app_context():
@@ -34,6 +38,7 @@ def main():
         if event["path"].split("?")[0] == "/api/me" and response.is_json:
             response.set_data(json.dumps(dict(response.json, uploadMB=3)))
         return {
+            "pendingSession": getattr(app.g, "pending_session", None),
             "status": response.status_code,
             "headers": dict(response.headers),
             "body": base64.b64encode(response.data).decode(),

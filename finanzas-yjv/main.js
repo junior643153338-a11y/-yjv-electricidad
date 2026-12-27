@@ -221,10 +221,17 @@ function notify(text) {
 }
 async function downloadExport() {
   const parts = [];
-  let offset = 0, version = "", total;
+  let offset = 0,
+    version = "",
+    total;
   do {
-    const response = await fetch(`/api/export?offset=${offset}&version=${version}`);
-    if (!response.ok) throw Error("No se pudo completar la copia. Recarga y vuelve a intentarlo.");
+    const response = await fetch(
+      `/api/export?offset=${offset}&version=${version}`,
+    );
+    if (!response.ok)
+      throw Error(
+        "No se pudo completar la copia. Recarga y vuelve a intentarlo.",
+      );
     version = response.headers.get("X-Export-Version");
     total = Number(response.headers.get("X-Export-Length"));
     const chunk = await response.blob();
@@ -234,7 +241,8 @@ async function downloadExport() {
     offset += chunk.size;
   } while (offset < total);
   return (await import("./reports.js")).download(
-    new Blob(parts, {type:"application/json"}), "nexo.json",
+    new Blob(parts, { type: "application/json" }),
+    "nexo.json",
   );
 }
 
@@ -589,7 +597,8 @@ function modal(title, body, submit, onSave, remove) {
     if (
       Object.entries(data).some(
         ([k, v]) =>
-          k !== "password" && k !== "invite" &&
+          k !== "password" &&
+          k !== "invite" &&
           typeof v === "string" &&
           /(?:\d[ -]?){12}\d/.test(v) &&
           !["account", "to", "bank", "project", "client"].includes(k),
@@ -1182,7 +1191,19 @@ document.documentElement.classList.toggle(
 );
 try {
   me = standalone ? { name: "", configured: false } : await api("me");
+  const syncNow = params.get("sync") === "1" && me.name && me.configured;
+  if (syncNow) history.replaceState(null, "", "/");
+  let syncFailed = false;
+  if (syncNow) {
+    try {
+      await api("bank/sync", {});
+    } catch {
+      syncFailed = true;
+    }
+  }
   await load();
+  if (syncFailed)
+    notify("Conexión guardada. Pulsa Sincronizar para importar movimientos.");
   if (params.get("bank") === "error")
     notify("No se pudo completar la conexión.");
 } catch (e) {

@@ -143,7 +143,13 @@ export default async function api(req, context) {
         ? { onlyIfMatch: current.etag }
         : { onlyIfNew: true };
       const saved = await store.set("ledger", updated, condition);
-      if (!saved.modified) return new Response(null, { status: 409 });
+      if (!saved.modified) {
+        if (result.pendingSession) {
+          await invoke({ revoke: result.pendingSession }, folder);
+          return Response.redirect(url.origin + "/?bank=error", 303);
+        }
+        return new Response(null, { status: 409 });
+      }
     }
     const headers = new Headers(result.headers);
     const setCookie = headers.get("set-cookie");

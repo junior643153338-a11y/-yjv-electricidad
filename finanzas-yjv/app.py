@@ -506,8 +506,15 @@ def callback():
             abort(403)
     try:
         rev, data, links = book(g.uid, scope)
-        banking.connect(data, links, name, request.args["code"])
-        save(g.uid, scope, rev, data, links)
+        sid = banking.connect(data, links, name, request.args["code"])
+        try:
+            save(g.uid, scope, rev, data, links)
+        except Exception:
+            banking.api("DELETE", "/sessions/" + sid)
+            raise
+        if app.config.get("DEFER_BANK_SYNC"):
+            g.pending_session = sid
+            return redirect("/?sync=1&bank=" + scope)
         sync(g.uid, scope)
         return redirect("/?bank=" + scope)
     except Exception:

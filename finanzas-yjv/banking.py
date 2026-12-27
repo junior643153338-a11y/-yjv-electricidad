@@ -83,6 +83,18 @@ def cents(money):
 
 def connect(data, links, name, code):
     session = api("POST", "/sessions", json={"code": code})
+    sid = session["session_id"]
+    try:
+        add_accounts(data, links, name, session)
+        if not any(link["session"] == sid for link in links.values()):
+            raise ValueError("No EUR account")
+    except Exception:
+        api("DELETE", "/sessions/" + sid)
+        raise
+    return sid
+
+
+def add_accounts(data, links, name, session):
     for item in session["accounts"]:
         if item.get("currency") != "EUR":
             continue
