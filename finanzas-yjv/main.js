@@ -1055,8 +1055,11 @@ async function banks() {
       "<p>Continuarás en tu banco para autorizar la lectura mediante Enable Banking.</p>",
     "Continuar",
     async (v) => {
-      const { url } = await api("bank/connect", v);
-      if (url.startsWith("https://")) location.assign(url);
+      const { url, syncToken } = await api("bank/connect", v);
+      if (url.startsWith("https://")) {
+        sessionStorage.setItem("bankReturn", scope + ":" + syncToken);
+        location.assign(url);
+      }
     },
   );
 }
@@ -1191,8 +1194,16 @@ document.documentElement.classList.toggle(
 );
 try {
   me = standalone ? { name: "", configured: false } : await api("me");
-  const syncNow = params.get("sync") === "1" && me.name && me.configured;
-  if (syncNow) history.replaceState(null, "", "/");
+  const syncToken = new URLSearchParams(location.hash.slice(1)).get("sync");
+  const syncNow =
+    syncToken &&
+    me.name &&
+    me.configured &&
+    params.get("bank") === scope &&
+    sessionStorage.getItem("bankReturn") === scope + ":" + syncToken;
+  if (syncToken) history.replaceState(null, "", "/");
+  if (syncNow || params.get("bank") === "error")
+    sessionStorage.removeItem("bankReturn");
   let syncFailed = false;
   if (syncNow) {
     try {

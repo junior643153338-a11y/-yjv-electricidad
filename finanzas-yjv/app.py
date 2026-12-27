@@ -461,7 +461,7 @@ def bank(action):
                     "update sessions set state=? where token=?",
                     (json.dumps([nonce, name, g.scope, time.time()]), g.token),
                 )
-            return dict(url=url)
+            return dict(url=url, syncToken=digest(nonce))
         if action == "sync":
             sync(g.uid, g.scope)
         elif action == "disconnect":
@@ -514,7 +514,7 @@ def callback():
             raise
         if app.config.get("DEFER_BANK_SYNC"):
             g.pending_session = sid
-            return redirect("/?sync=1&bank=" + scope)
+            return redirect("/?bank=" + scope + "#sync=" + digest(nonce))
         sync(g.uid, scope)
         return redirect("/?bank=" + scope)
     except Exception:
