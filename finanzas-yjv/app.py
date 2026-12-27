@@ -64,6 +64,8 @@ def auth():
         )
         .fetchone()
     )
+    if not g.user and os.getenv("NEXO_INVITE") and request.path == "/api/scan":
+        abort(401)
     if not g.user and request.path not in [
         "/api/me",
         "/api/login",
@@ -97,9 +99,19 @@ def index():
     return app.send_static_file("index.html")
 
 
+@app.get("/privacidad")
+@app.get("/condiciones")
+def legal():
+    return app.send_static_file(request.path[1:] + ".html")
+
+
 @app.get("/api/me")
 def me():
-    return dict(name=g.user["name"] if g.user else "", configured=banking.ready())
+    return dict(
+        name=g.user["name"] if g.user else "",
+        configured=banking.ready(),
+        private=bool(os.getenv("NEXO_INVITE")),
+    )
 
 
 def limit(key, n):
@@ -119,6 +131,13 @@ def limit(key, n):
 @app.post("/api/login")
 @app.post("/api/register")
 def login():
+    invite = os.getenv("NEXO_INVITE")
+    if invite and request.path.endswith("register"):
+        supplied = str(request.json.get("invite", "")).strip()
+        if not secrets.compare_digest(digest(invite), digest(supplied)):
+            abort(403)
+        if db().execute("SELECT 1 FROM users").fetchone():
+            abort(409)
     name = request.json["name"].strip().lower()
     password = request.json["password"]
     if banking.pan.search(name):

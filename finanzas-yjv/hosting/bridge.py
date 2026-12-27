@@ -1,0 +1,42 @@
+"""Invoke the same Flask endpoints in a single-request process."""
+
+import base64
+import json
+import os
+import sys
+
+import app
+
+
+def main():
+    event = json.load(sys.stdin)
+    if event.get("maintenance"):
+        if app.banking.ready():
+            with app.app.app_context():
+                rows = (
+                    app.db()
+                    .execute("SELECT user, scope FROM books WHERE links!='{}'")
+                    .fetchall()
+                )
+                for user, scope in rows:
+                    app.sync(user, scope)
+        return {"status": 204}
+
+    with app.app.test_client(use_cookies=False) as client:
+        response = client.open(
+            path=event["path"],
+            base_url=os.environ["URL"],
+            method=event["method"],
+            headers=event["headers"],
+            data=base64.b64decode(event["body"]),
+            environ_overrides={"REMOTE_ADDR": event["ip"]},
+        )
+        return {
+            "status": response.status_code,
+            "headers": dict(response.headers),
+            "body": base64.b64encode(response.data).decode(),
+        }
+
+
+if __name__ == "__main__":
+    json.dump(main(), sys.stdout)

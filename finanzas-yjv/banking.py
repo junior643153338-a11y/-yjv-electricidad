@@ -17,8 +17,10 @@ def clean(value):
 def ready():
     return bool(
         os.getenv("EB_APP_ID")
-        and os.getenv("EB_KEY_FILE")
-        and Path(os.environ["EB_KEY_FILE"]).is_file()
+        and (
+            os.getenv("EB_KEY")
+            or (os.getenv("EB_KEY_FILE") and Path(os.environ["EB_KEY_FILE"]).is_file())
+        )
         and os.getenv("EB_REDIRECT", "").startswith("https://")
     )
 
@@ -32,7 +34,7 @@ def api(method, path, **kwargs):
             "iat": now,
             "exp": now + 600,
         },
-        Path(os.environ["EB_KEY_FILE"]).read_bytes(),
+        os.getenv("EB_KEY") or Path(os.environ["EB_KEY_FILE"]).read_bytes(),
         algorithm="RS256",
         headers={"kid": os.environ["EB_APP_ID"]},
     )

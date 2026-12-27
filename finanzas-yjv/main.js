@@ -230,6 +230,7 @@ async function api(path, body) {
       {
         400: "Comprueba los campos. Usa alias y evita números completos de tarjeta.",
         401: "Credenciales incorrectas o sesión caducada. Vuelve a entrar.",
+        403: "Comprueba el código de invitación.",
         409:
           path === "register"
             ? "Este usuario ya existe."
@@ -489,7 +490,7 @@ function budgets() {
 function preferences() {
   return `<section>${heading("Perfil")}<p>${esc(me.name) || "Datos de prueba · Los cambios duran hasta recargar."}</p><div class="actions">${standalone ? "" : isDemo() ? btn("login", "Iniciar sesión", "lock-keyhole", "primary") + btn("register", "Crear cuenta", "user-round") : btn("logout", "Cerrar sesión", "log-out")}${btn("theme", "Cambiar tema", "moon")}</div></section>
  <section>${heading("Categorías personalizadas", btn("category", "Añadir", "plus", "soft"))}<div class="actions">${d.categories.map((c, i) => btn("category", esc(c), "pencil", "", i)).join("")}</div></section>
- <section>${heading("Datos y privacidad")}<p>Exporta ambos espacios con sus adjuntos en formato JSON. Guarda tu copia en un lugar seguro.</p><div class="actions">${btn("export", "Exportar mis datos", "file-down")}${isDemo() ? btn("reset", "Reiniciar demo", "refresh-cw") : btn("delete", "Eliminar mi cuenta", "trash-2", "danger")}</div></section>`;
+ <section>${heading("Datos y privacidad")}<p>${standalone ? "" : '<a href="/privacidad">Privacidad</a> · <a href="/condiciones">Condiciones</a><br>'}Exporta ambos espacios con sus adjuntos en formato JSON. Guarda tu copia en un lugar seguro.</p><div class="actions">${btn("export", "Exportar mis datos", "file-down")}${isDemo() ? btn("reset", "Reiniciar demo", "refresh-cw") : btn("delete", "Eliminar mi cuenta", "trash-2", "danger")}</div></section>`;
 }
 const options = (obj, value) =>
   Object.entries(obj)
@@ -607,7 +608,7 @@ function login(register) {
   const title = register ? "Crear cuenta" : "Iniciar sesión";
   modal(
     title,
-    `<p>Accede a tus datos privados. La demo es independiente.</p>${input("name", "Usuario", "", "text", 'minlength="3" pattern="[a-zA-Z0-9_.@+\\-]+" autocomplete="username"')}${input("password", "Contraseña de la aplicación (mínimo 10 caracteres)", "", "password", 'minlength="10" autocomplete="' + (register ? "new" : "current") + '"')}${btn(register ? "login" : "register", register ? "Ya tengo cuenta" : "Crear cuenta nueva", "", "link")}`,
+    `<p>Accede a tus datos privados. La demo es independiente.</p>${register && me.private ? input("invite", "Código de invitación", "", "password", 'autocomplete="off"') : ""}${input("name", "Usuario", "", "text", 'minlength="3" pattern="[a-zA-Z0-9_.@+\\-]+" autocomplete="username"')}${input("password", "Contraseña de la aplicación (mínimo 10 caracteres)", "", "password", 'minlength="10" autocomplete="' + (register ? "new" : "current") + '"')}${btn(register ? "login" : "register", register ? "Ya tengo cuenta" : "Crear cuenta nueva", "", "link")}`,
     title,
     async (data) => {
       await api(register ? "register" : "login", data);

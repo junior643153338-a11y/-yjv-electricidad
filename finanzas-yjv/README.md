@@ -101,3 +101,21 @@ python -m unittest -v
 ```
 
 Las pruebas utilizan usuarios temporales, una base separada y respuestas bancarias simuladas. Para validar un banco real hace falta completar la configuración y el consentimiento.
+
+## Instalación privada en Netlify
+
+El adaptador ejecuta Flask en una función con CPython para Linux x86-64. Lee la base SQLite de Netlify Blobs con consistencia fuerte y guarda los cambios mediante una escritura condicional. Si otro dispositivo ha guardado antes, recarga la página. Está pensado para un titular con pocos adjuntos. Cada petición carga la base completa y las funciones tienen límites de tiempo y tamaño. Mantén los tickets pequeños, en especial para la exportación JSON con adjuntos.
+
+1. Crea un sitio dedicado y configura en producción las variables de entorno de Netlify. Genera valores aleatorios independientes para `NEXO_INVITE` (invitación del titular) y `JOB_TOKEN` (mantenimiento). Configura `EB_REDIRECT` con la URL HTTPS del sitio seguida de `/api/callback`. Para activar el banco añade `EB_KEY` con el PEM privado multilínea y `EB_APP_ID` con el identificador de la aplicación registrada con su certificado público. Vuelve a desplegar cada vez que cambien las variables.
+2. En Linux x86-64 con Node 24, uv y el modelo español de Tesseract instalados, genera el paquete fuera del repositorio y despliega con el identificador del sitio en NETLIFY_SITE_ID y el token del administrador en NETLIFY_AUTH_TOKEN.
+
+```sh
+npm ci
+npm run build
+stage=$(mktemp -d)
+hosting/package.sh "$stage"
+(cd "$stage" && node_modules/.bin/netlify deploy --no-build --prod --site "$NETLIFY_SITE_ID")
+```
+
+3. Comprueba que `/api/me` devuelve `private: true`. Abre **Datos de prueba → Crear cuenta nueva** e introduce la invitación desde la configuración privada de Netlify. El registro se cierra mientras exista la cuenta. Las páginas públicas están en `/privacidad` y `/condiciones`.
+4. La función de mantenimiento se programa cada seis horas. Guarda hasta siete copias diarias en el almacén privado `private-ledger`, claves `backup-0` a `backup-6`. Para restaurar, detén las escrituras, descarga la copia elegida por el día UTC de sus metadatos, conserva una copia de `ledger`, comprueba la integridad con SQLite y borra las sesiones de la copia como en la restauración Docker. Sustituye `ledger` en el mismo almacén con la base verificada antes de reanudar el acceso.
