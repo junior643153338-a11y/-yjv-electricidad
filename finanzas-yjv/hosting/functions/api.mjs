@@ -4,7 +4,32 @@ import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const config = { path: "/api/*" };
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export const config = {
+  path: "/api/*",
+  rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ["ip", "domain"] },
+};
+
+// Reject fabricated session cookies before retrieving any ledger data.
+// Flask still validates the underlying token and expiry against SQLite.
+function sign(token) {
+  return createHmac("sha256", process.env.JOB_TOKEN)
+    .update("session:" + token)
+    .digest("hex");
+}
+
+function sessionCookie(req) {
+  const match = req.headers
+    .get("cookie")
+    ?.match(/(?:^|;\s*)__Host-nexo=([A-Za-z0-9_-]{54})\.([a-f0-9]{64})(?:;|$)/);
+  if (
+    !match ||
+    !timingSafeEqual(Buffer.from(match[2]), Buffer.from(sign(match[1])))
+  )
+    return "";
+  return "__Host-nexo=" + match[1];
+}
 
 function invoke(event, folder) {
   return new Promise((resolve, reject) => {
@@ -44,6 +69,7 @@ export default async function api(req, context) {
   const url = new URL(req.url);
   if (
     !process.env.NEXO_INVITE ||
+    !process.env.JOB_TOKEN ||
     url.origin !== process.env.URL ||
     !url.pathname.startsWith("/api/")
   )
@@ -57,6 +83,24 @@ export default async function api(req, context) {
     return new Response(null, { status: 403 });
   if (!["GET", "POST"].includes(req.method))
     return new Response(null, { status: 405 });
+  const cookie = sessionCookie(req);
+  const auth =
+    req.method === "POST" &&
+    ["/api/register", "/api/login"].includes(url.pathname);
+  if (
+    auth &&
+    (req.headers.get("x-nexo") !== "1" ||
+      !req.headers.get("content-type")?.startsWith("application/json"))
+  )
+    return new Response(null, { status: 403 });
+  if (!maintenance && !cookie && !auth) {
+    if (url.pathname === "/api/me" && req.method === "GET")
+      return Response.json(
+        { name: "", configured: false, private: true },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    return new Response(null, { status: 401 });
+  }
   const store = getStore({ name: "private-ledger", consistency: "strong" });
   const current = await store.getWithMetadata("ledger", {
     type: "arrayBuffer",
@@ -82,7 +126,7 @@ export default async function api(req, context) {
           headers: Object.fromEntries(
             ["cookie", "content-type", "x-nexo"].map((k) => [
               k,
-              req.headers.get(k) || "",
+              k === "cookie" ? cookie : req.headers.get(k) || "",
             ]),
           ),
           ip: context.ip,
@@ -102,6 +146,15 @@ export default async function api(req, context) {
       if (!saved.modified) return new Response(null, { status: 409 });
     }
     const headers = new Headers(result.headers);
+    const setCookie = headers.get("set-cookie");
+    if (setCookie)
+      headers.set(
+        "set-cookie",
+        setCookie.replace(
+          /^__Host-nexo=([A-Za-z0-9_-]{54});/,
+          (_, token) => "__Host-nexo=" + token + "." + sign(token) + ";",
+        ),
+      );
     headers.delete("content-length");
     return new Response(
       result.body ? Buffer.from(result.body, "base64") : null,
