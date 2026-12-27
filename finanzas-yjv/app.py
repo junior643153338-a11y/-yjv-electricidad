@@ -357,8 +357,24 @@ def export():
         for r in db().execute("select * from files where user=?", (g.uid,))
     }
     db().commit()
+    payload = json.dumps(result, ensure_ascii=False).encode()
+    if "offset" in request.args:
+        offset = request.args.get("offset", type=int)
+        require(offset is not None and 0 <= offset < len(payload))
+        version = hashlib.sha256(payload).hexdigest()
+        if offset and request.args.get("version") != version:
+            abort(409)
+        return (
+            payload[offset : offset + 2_000_000],
+            200,
+            {
+                "Content-Type": "application/octet-stream",
+                "X-Export-Version": version,
+                "X-Export-Length": str(len(payload)),
+            },
+        )
     return (
-        json.dumps(result, ensure_ascii=False),
+        payload,
         200,
         {
             "Content-Disposition": "attachment; filename=nexo.json",

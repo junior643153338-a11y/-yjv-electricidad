@@ -219,6 +219,25 @@ function notify(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => ($("#toast").textContent = ""), 4500);
 }
+async function downloadExport() {
+  const parts = [];
+  let offset = 0, version = "", total;
+  do {
+    const response = await fetch(`/api/export?offset=${offset}&version=${version}`);
+    if (!response.ok) throw Error("No se pudo completar la copia. Recarga y vuelve a intentarlo.");
+    version = response.headers.get("X-Export-Version");
+    total = Number(response.headers.get("X-Export-Length"));
+    const chunk = await response.blob();
+    if (!version || !chunk.size || !(total >= offset + chunk.size))
+      throw Error("Copia incompleta. Vuelve a intentarlo.");
+    parts.push(chunk);
+    offset += chunk.size;
+  } while (offset < total);
+  return (await import("./reports.js")).download(
+    new Blob(parts, {type:"application/json"}), "nexo.json",
+  );
+}
+
 async function api(path, body) {
   const r = await fetch("/api/" + path + "?scope=" + scope, {
     method: body ? "POST" : "GET",
@@ -1107,7 +1126,7 @@ async function handle(action, id) {
       await api("bank/" + action, {});
       return load();
     case "export":
-      if (!isDemo()) return location.assign("/api/export");
+      if (!isDemo()) return downloadExport();
       return (await import("./reports.js")).download(
         new Blob([JSON.stringify(demo)]),
         "demo.json",
