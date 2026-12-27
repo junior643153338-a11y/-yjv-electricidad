@@ -350,8 +350,9 @@ def export():
 
 @app.post("/api/scan")
 def scan():
-    caller = "user:" + str(g.uid) if g.user else "ip:" + request.remote_addr
-    limit("scan:" + caller, 30)
+    limit("scan:ip:" + request.remote_addr, 30)
+    if g.user:
+        limit("scan:user:" + str(g.uid), 30)
     try:
         mime, body = unpack(request.json["image"])
         img = ImageOps.exif_transpose(

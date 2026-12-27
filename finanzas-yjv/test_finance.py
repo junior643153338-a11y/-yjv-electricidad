@@ -157,6 +157,13 @@ class Privacy(unittest.TestCase):
     def post(self, path, data):
         return self.client.post("/api/" + path, json=data, headers=self.headers)
 
+    def test_scan_quotas(self):
+        with patch.object(app, "limit") as check:
+            self.post("scan", {})
+            keys = [call.args[0] for call in check.call_args_list]
+            self.assertIn("scan:ip:127.0.0.1", keys)
+            self.assertTrue(any(k.startswith("scan:user:") for k in keys))
+
     def test_session(self):
         self.post("logout", {})
         self.assertEqual(self.client.get("/api/book").status_code, 401)
