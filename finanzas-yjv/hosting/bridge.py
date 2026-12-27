@@ -31,6 +31,8 @@ def main():
             data=base64.b64decode(event["body"]),
             environ_overrides={"REMOTE_ADDR": event["ip"]},
         )
+        if event["path"].split("?")[0] == "/api/me" and response.is_json:
+            response.set_data(json.dumps(dict(response.json, uploadMB=3)))
         return {
             "status": response.status_code,
             "headers": dict(response.headers),

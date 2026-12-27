@@ -701,13 +701,16 @@ function accountForm(id, forceCash = false) {
   $("#type").onchange = change;
   change();
 }
+function uploadLimit() {
+  return me.uploadMB || 5;
+}
 function readFile(file) {
   if (
     !file ||
-    file.size > 5000000 ||
+    file.size > uploadLimit() * 1000000 ||
     !["image/jpeg", "image/png", "application/pdf"].includes(file.type)
   )
-    throw Error("Selecciona JPG, PNG o PDF de hasta 5 MB.");
+    throw Error(`Selecciona JPG, PNG o PDF de hasta ${uploadLimit()} MB.`);
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(r.result);
@@ -798,7 +801,7 @@ function movement(id, action) {
           `<label class="check"><input name="advance" type="checkbox" ${m?.advance ? "checked" : ""}>Es un anticipo</label>`
         : "") +
       `<div class="actions">${standalone ? "" : btn("pick", "Escanear ticket", "scan-line", "soft")}${btn("attach", "Adjuntar", "paperclip")}<input hidden type="file" id="scan" accept="image/jpeg,image/png" capture="environment"><input hidden type="file" id="attachment" accept="image/jpeg,image/png,application/pdf"></div>
- <small id="fileStatus">JPG, PNG o PDF · Hasta 5 MB. Oculta los datos bancarios antes de adjuntar.</small>${m?.file || m?.upload ? `<a download="ticket" href="${m.file ? "/api/file/" + esc(m.file) : esc(m.upload)}">Descargar adjunto</a>` : ""}`,
+ <small id="fileStatus">JPG, PNG o PDF · Hasta ${uploadLimit()} MB. Oculta los datos bancarios antes de adjuntar.</small>${m?.file || m?.upload ? `<a download="ticket" href="${m.file ? "/api/file/" + esc(m.file) : esc(m.upload)}">Descargar adjunto</a>` : ""}`,
     async (v) => {
       const t = v.kind === "transfer";
       if (t && (!v.to || (acc(v.account).bank || v.account) === v.to))

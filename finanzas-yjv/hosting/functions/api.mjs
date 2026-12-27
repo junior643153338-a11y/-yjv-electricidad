@@ -96,7 +96,7 @@ export default async function api(req, context) {
   if (!maintenance && !cookie && !auth) {
     if (url.pathname === "/api/me" && req.method === "GET")
       return Response.json(
-        { name: "", configured: false, private: true },
+        { name: "", configured: false, private: true, uploadMB: 3 },
         { headers: { "Cache-Control": "private, no-store" } },
       );
     return new Response(null, { status: 401 });
