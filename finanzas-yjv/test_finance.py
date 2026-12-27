@@ -72,6 +72,23 @@ class Imports(unittest.TestCase):
         self.assertEqual(out["to"], deposit["account"])
         self.assertEqual(deposit["to"], "a")
 
+    def test_credit_refund(self):
+        self.account["type"] = "credit"
+        self.data["moves"].append(
+            dict(
+                name="Mercadona",
+                kind="income",
+                account="a",
+                amount=5000,
+                date="2026-08-21",
+            )
+        )
+        refund = dict(
+            row(), credit_debit_indicator="CRDT", debtor={"name": "Mercadona"}
+        )
+        self.apply([refund])
+        self.assertEqual(len(self.data["moves"]), 1)
+
     def test_settlement(self):
         self.apply([row(merchant="Liquidación tarjeta")])
         self.assertEqual(self.data["moves"][0]["kind"], "adjust")

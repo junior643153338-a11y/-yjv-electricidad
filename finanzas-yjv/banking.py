@@ -189,7 +189,7 @@ def reconcile(data, account, link, rows):
             r"liquidaci[oó]n.*tarjeta|pago.*tarjeta de cr[eé]dito|credit card payment",
             text,
             re.I,
-        ) or (income and account["type"] == "credit"):
+        ):
             kind = "adjust"
         if match_manual(data["moves"], account_ids, day, amount, income, kind, name):
             continue
