@@ -1,0 +1,12 @@
+*
+!package*.json
+!requirements.txt
+!main.js
+!reports.js
+!logic.mjs
+!app.py
+!maintenance.py
+!banking.py
+!static
+!static/*
+static/dist

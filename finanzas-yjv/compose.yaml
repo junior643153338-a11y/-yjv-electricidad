@@ -1,0 +1,21 @@
+x-nexo: &nexo
+  build: .
+  restart: unless-stopped
+  volumes:
+    - datos:/data
+    - ${BANK_KEYS_DIR:-./keys}:/run/bank:ro
+  environment:
+    EB_APP_ID: ${EB_APP_ID:-}
+    EB_KEY_FILE: /run/bank/app.pem
+    EB_REDIRECT: ${EB_REDIRECT:-}
+    LOCAL_HTTP: ${LOCAL_HTTP:-0}
+services:
+  web:
+    <<: *nexo
+    ports:
+      - "127.0.0.1:8000:8000"
+  mantenimiento:
+    <<: *nexo
+    command: ["python", "maintenance.py", "--loop"]
+volumes:
+  datos:
